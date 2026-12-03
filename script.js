@@ -90,7 +90,6 @@ window.App = (function () {
     renderSubjects();
     initSettings();
     populateGenerateModal();
-    renderAdminMessage();
     // Firebase同期はmain.js (ES Module) が担当
   }
 
@@ -1249,7 +1248,7 @@ window.App = (function () {
       text = document.getElementById('gen-text').value.trim();
       if (!text) { UI.showToast('テキストを入力してください', 'warning'); return; }
     } else {
-      if (uploadedFiles.length === 0) { UI.showToast('ファイルをアップロードしてください', 'warning'); return; }
+      if (uploadedFiles.length === 0) { UI.showToast('ファイルを読み込んでください', 'warning'); return; }
       const processing = uploadedFiles.filter(f => f.status === 'processing');
       if (processing.length > 0) { UI.showToast(processing.length + '個のファイルを処理中です。しばらくお待ちください', 'info'); return; }
       const readyFiles = uploadedFiles.filter(f => f.status === 'ready' && f.content);
@@ -2030,69 +2029,18 @@ ${query}
       UI.showToast('Firebase未接続です', 'warning');
       return;
     }
-    UI.confirm('現在の全問題(' + allQuestions.length + '問)をFirebaseにアップロードしますか？', async () => {
+    UI.confirm('現在の全問題(' + allQuestions.length + '問)をFirebaseに同期しますか？', async () => {
       const statusEl = document.getElementById('sync-status');
-      if (statusEl) statusEl.textContent = '📤 アップロード中...';
+      if (statusEl) statusEl.textContent = '📤 同期中...';
       try {
         await window.FirebaseSyncModule.pushQuestions(allQuestions);
-        if (statusEl) statusEl.textContent = '✅ ' + allQuestions.length + '問をFirebaseにアップロードしました';
-        UI.showToast('アップロード完了！', 'success');
+        if (statusEl) statusEl.textContent = '✅ ' + allQuestions.length + '問をFirebaseに同期しました';
+        UI.showToast('同期完了！', 'success');
       } catch (e) {
-        if (statusEl) statusEl.textContent = '❌ アップロード失敗: ' + e.message;
-        UI.showToast('アップロードに失敗しました', 'error');
+        if (statusEl) statusEl.textContent = '❌ 同期失敗: ' + e.message;
+        UI.showToast('同期に失敗しました', 'error');
       }
     });
-  }
-
-  // === 管理者メッセージ機能 ===
-  const ADMIN_PASS_KEY = 'studyquest_admin_pass';
-  const ADMIN_MSG_KEY = 'studyquest_admin_msg';
-  const DEFAULT_ADMIN_PASS = 'bbalmbcc123';
-  const DEFAULT_ADMIN_MSG = '「みなさんこんにちは！管理者 <strong>bbalmbcc</strong> です。日々新しい知識とスキルを身につけることで、皆さんの試験対策や学習習慣形成を強力にサポートします。自学自習や試験前の総復習にぜひご活用ください！」';
-
-  function renderAdminMessage() {
-    const displayEl = document.getElementById('admin-message-display-text');
-    if (!displayEl) return;
-    const savedMsg = localStorage.getItem(ADMIN_MSG_KEY);
-    if (savedMsg) {
-      displayEl.innerHTML = savedMsg;
-    } else {
-      displayEl.innerHTML = DEFAULT_ADMIN_MSG;
-    }
-  }
-
-  function openAdminMsgModal() {
-    const savedMsg = localStorage.getItem(ADMIN_MSG_KEY);
-    const rawText = savedMsg ? savedMsg.replace(/^「|」$/g, '').replace(/<[^>]*>/g, '') : 'みなさんこんにちは！管理者 bbalmbcc です。日々新しい知識とスキルを身につけることで、皆さんの試験対策や学習習慣形成を強力にサポートします。自学自習や試験前の総復習にぜひご活用ください！';
-    const msgInput = document.getElementById('admin-msg-input');
-    const passInput = document.getElementById('admin-pass-input');
-    if (msgInput) msgInput.value = rawText;
-    if (passInput) passInput.value = '';
-    UI.openModal('modal-admin-msg');
-  }
-
-  function saveAdminMessage() {
-    const passInput = document.getElementById('admin-pass-input');
-    const msgInput = document.getElementById('admin-msg-input');
-    const inputPass = passInput ? passInput.value.trim() : '';
-    const inputMsg = msgInput ? msgInput.value.trim() : '';
-    const realPass = localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_ADMIN_PASS;
-
-    if (inputPass !== realPass) {
-      UI.showToast('パスワードが正しくありません（管理者専用機能です）', 'error');
-      return;
-    }
-
-    if (!inputMsg) {
-      UI.showToast('メッセージを入力してください', 'warning');
-      return;
-    }
-
-    const formattedMsg = '「' + UI.escapeHtml(inputMsg) + '」';
-    localStorage.setItem(ADMIN_MSG_KEY, formattedMsg);
-    renderAdminMessage();
-    UI.closeModal('modal-admin-msg');
-    UI.showToast('管理者メッセージを更新しました', 'success');
   }
 
   return {
@@ -2109,7 +2057,6 @@ ${query}
     openQuickStartModal, quickStartMixed, quickStartSubject,
     openFirebaseConfigModal, saveFirebaseConfig, deleteFirebaseConfig, uploadToFirebase,
     removeGenQuestion, renderFirebaseStatus,
-    openAdminMsgModal, saveAdminMessage,
     updateAppQuizData
   };
 })();
