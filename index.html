@@ -116,14 +116,12 @@
     <h2 style="font-size: 1.1rem; font-weight: 700; color: var(--accent-secondary); display: flex; align-items: center; gap: 8px; margin: 0;">
       📢 管理者からのメッセージ
     </h2>
-    <button class="btn btn-sm btn-secondary" onclick="if(window.App &amp;&amp; window.App.openAdminMsgModal){ App.openAdminMsgModal(); } else { UI.openModal('modal-admin-msg'); }" title="管理者専用メッセージ編集" style="font-size: 0.75rem; padding: 4px 8px;">✏️ 編集 (管理者専用)</button>
   </div>
   <p id="admin-message-display-text" style="font-size: 0.95rem; line-height: 1.6; color: var(--text-primary);">
     「みなさんこんにちは！管理者 <strong>bbalmbcc</strong> です。日々新しい知識とスキルを身につけることで、皆さんの試験対策や学習習慣形成を強力にサポートします。自学自習や試験前の総復習にぜひご活用ください！」
   </p>
   <div style="margin-top: 12px; font-size: 0.85rem; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
     <span>公式連絡先: <a href="mailto:wewe35104@gmail.com" style="color: var(--accent); font-weight: 600;">wewe35104@gmail.com</a> (<a href="#contact-section" style="color: var(--accent); text-decoration: underline;">お問い合わせ</a>)</span>
-    <span>開発者個人X: <a href="https://x.com/bbalmbcc_game" target="_blank" rel="noopener noreferrer" style="color: var(--text-muted);">@bbalmbcc_game 🔗</a></span>
   </div>
 </section>
 <div class="stats-row stagger" id="home-stats">
@@ -358,7 +356,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn btn-sm btn-secondary" disabled style="opacity: 0.5; cursor: not-allowed;" id="btn-firebase-config">⚙️ Firebase設定 (停止中)</button>
       <button class="btn btn-sm btn-secondary" disabled style="opacity: 0.5; cursor: not-allowed;" id="btn-sync">🔄 同期 (停止中)</button>
-      <button class="btn btn-sm btn-secondary" disabled style="opacity: 0.5; cursor: not-allowed;" id="btn-firebase-upload">📤 初期データアップロード (停止中)</button>
+      <button class="btn btn-sm btn-secondary" disabled style="opacity: 0.5; cursor: not-allowed;" id="btn-firebase-upload">📤 初期データ同期 (停止中)</button>
     </div>
   </div>
   <div id="sync-status" class="text-muted" style="font-size:.8rem;margin-top:8px">※ Firebase同期は現在一時的に完全にオフとなっています</div>
@@ -482,10 +480,10 @@
       <textarea class="textarea" id="gen-text" placeholder="学習内容をここに貼り付けてください&#10;例: 光合成は植物が光エネルギーを使って有機物を合成する反応である&#10;&#10;「キーワード：説明」や「A は B である」の形式が効果的です" rows="8"></textarea>
     </div>
   </div>
-  <!-- ファイルアップロードモード -->
+  <!-- ファイル読み込みモード -->
   <div id="gen-mode-file" class="gen-mode-content">
     <div class="form-group">
-      <label class="form-label">資料をアップロード</label>
+      <label class="form-label">資料を読み込む（端末内処理・外部送信なし）</label>
       <div class="file-drop-zone" id="file-drop-zone" onclick="document.getElementById('gen-file-input').click()">
         <span class="drop-icon">📄</span>
         <div class="drop-text">ファイルをドラッグ＆ドロップ</div>
@@ -514,6 +512,9 @@
           <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash</option>
           <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
         </select>
+      </div>
+      <div class="web-search-notice" style="font-size:0.8rem; line-height:1.5; color:var(--text-primary); background:rgba(108,99,255,0.08); border-left:3px solid var(--accent); padding:8px 12px; border-radius:6px; margin-bottom:10px;">
+        ※外部通信は、利用者自身が設定画面でGoogle Gemini APIキーを登録し、明示的に実行した場合のみ発生します。初期状態では外部サーバーへの通信は一切行われません。
       </div>
       <div class="web-search-input-row">
         <input type="text" class="input" id="web-search-query" placeholder="例: 光合成 仕組み, 関ヶ原の戦い, 二次方程式" onkeydown="if(event.key==='Enter')App.searchWeb()">
@@ -618,33 +619,12 @@
 </div>
 </div>
 
-<div class="modal" id="modal-admin-msg">
-<div class="modal-content" style="max-width:550px">
-  <div class="modal-header">
-    <h2>✏️ 管理者メッセージの編集</h2>
-    <button class="modal-close" onclick="UI.closeModal('modal-admin-msg')">✕</button>
-  </div>
-  <div class="form-group">
-    <label class="form-label">管理者パスワード</label>
-    <input type="password" class="input" id="admin-pass-input" placeholder="パスワードを入力">
-  </div>
-  <div class="form-group">
-    <label class="form-label">掲載メッセージ内容</label>
-    <textarea class="textarea" id="admin-msg-input" rows="5" placeholder="トップページに掲載するメッセージを入力"></textarea>
-  </div>
-  <div style="display:flex;gap:8px;margin-top:16px">
-    <button class="btn btn-primary" onclick="App.saveAdminMessage()" style="flex:1">💾 保存して更新</button>
-    <button class="btn btn-secondary" onclick="UI.closeModal('modal-admin-msg')">キャンセル</button>
-  </div>
-</div>
-</div>
-
 <div id="toast-container"></div>
 
 <script src="modules/storage.js?v=3"></script>
 <script src="modules/ui.js?v=5"></script>
 <script src="modules/questionGenerator.js?v=3"></script>
-<script src="script.js?v=12"></script>
+<script src="script.js?v=13"></script>
 <!-- <script type="module" src="main.js"></script> Firebase機能一時使用禁止中 -->
 <svg width="0" height="0" style="position:absolute">
   <defs>
