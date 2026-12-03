@@ -1,14 +1,23 @@
 /**
- * UI Module - 画面遷移・テーマ・通知・モーダル制御
+ * UI Module - 画面遷移・テーマ・通知・モーダル・フォーカス制御
  */
 window.UI = (function () {
   let currentScreen = 'home';
   const screens = ['home', 'subjects', 'quiz', 'results', 'settings'];
+  const modalOpenerStack = [];
+  let modalA11yInitialized = false;
+
+  function prefersReducedMotion() {
+    return typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
 
   function init() {
     applyTheme(window.Storage.getSettings().theme);
     setupNavigation();
-    // 初期画面以外の非表示制御 (Task 5: アクセシビリティ・i-FILTER構造化対策)
+    setupModalAccessibility();
+    // 初期画面以外の非表示制御 (アクセシビリティ・構造化対策)
     screens.forEach(s => {
       const el = document.getElementById('screen-' + s);
       if (!el) return;
@@ -20,6 +29,7 @@ window.UI = (function () {
         el.setAttribute('aria-hidden', 'true');
       }
     });
+    updateNavActive(currentScreen);
     updateFooterVisibility(currentScreen);
   }
 
@@ -39,13 +49,16 @@ window.UI = (function () {
     const next = document.getElementById('screen-' + screenId);
     if (!next) return;
 
-    if (current && current !== next) {
+    const fadeMs = prefersReducedMotion() ? 0 : 140;
+    const hasTransition = current && current !== next;
+
+    if (hasTransition) {
       current.classList.add('fade-out');
       setTimeout(() => {
         current.classList.remove('active', 'fade-out');
         current.setAttribute('hidden', '');
         current.setAttribute('aria-hidden', 'true');
-      }, 300);
+      }, fadeMs);
     }
 
     next.removeAttribute('hidden');
@@ -53,15 +66,18 @@ window.UI = (function () {
 
     setTimeout(() => {
       next.classList.add('active', 'fade-in');
-      setTimeout(() => next.classList.remove('fade-in'), 300);
-    }, (current && current !== next) ? 300 : 0);
+      if (typeof window.scrollTo === 'function' && hasTransition) {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
+      setTimeout(() => next.classList.remove('fade-in'), Math.max(fadeMs, 100));
+    }, hasTransition ? fadeMs : 0);
 
     currentScreen = screenId;
     updateNavActive(screenId);
     updateFooterVisibility(screenId);
 
     if (options && options.onEnter) {
-      setTimeout(options.onEnter, (current && current !== next) ? 350 : 50);
+      setTimeout(options.onEnter, hasTransition ? fadeMs + 30 : 30);
     }
   }
 
@@ -84,7 +100,7 @@ window.UI = (function () {
         e.preventDefault();
         const scrollToTarget = () => {
           const targetEl = document.getElementById(targetId);
-          if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (targetEl) targetEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
         };
         if (currentScreen !== 'home') {
           navigateTo('home', { onEnter: scrollToTarget });
@@ -100,13 +116,31 @@ window.UI = (function () {
 
   function updateNavActive(screenId) {
     document.querySelectorAll('[data-nav]').forEach(el => {
-      el.classList.toggle('active', el.dataset.nav === screenId);
+      const isActive = el.dataset.nav === screenId;
+      el.classList.toggle('active', isActive);
+      if (typeof el.setAttribute === 'function') {
+        if (isActive) {
+          el.setAttribute('aria-current', 'page');
+        } else if (typeof el.removeAttribute === 'function') {
+          el.removeAttribute('aria-current');
+        }
+      }
     });
   }
 
-  // --- テーマ ---
+  // --- テーマ切替（切替時の遷移滲み抑制） ---
   function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
+    const root = document.documentElement;
+    if (root && root.classList && typeof window.requestAnimationFrame === 'function') {
+      root.classList.add('theme-switching');
+      root.setAttribute('data-theme', theme);
+      void root.offsetHeight;
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => root.classList.remove('theme-switching'));
+      });
+    } else if (root) {
+      root.setAttribute('data-theme', theme);
+    }
     const settings = window.Storage.getSettings();
     settings.theme = theme;
     window.Storage.saveSettings(settings);
@@ -131,35 +165,139 @@ window.UI = (function () {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = 'toast toast-' + type;
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
     const icons = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
-    toast.innerHTML = '<span class="toast-icon">' + (icons[type] || '') + '</span><span class="toast-message">' + message + '</span>';
+    toast.innerHTML = '<span class="toast-icon" aria-hidden="true">' + (icons[type] || '') + '</span><span class="toast-message">' + escapeHtml(message) + '</span>';
     container.appendChild(toast);
-    requestAnimationFrame(() => toast.classList.add('show'));
+    const showFn = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (cb) => setTimeout(cb, 0);
+    showFn(() => toast.classList.add('show'));
     setTimeout(() => {
       toast.classList.remove('show');
       toast.classList.add('hide');
-      setTimeout(() => toast.remove(), 400);
+      setTimeout(() => toast.remove(), 260);
     }, duration);
   }
 
-  // --- モーダル ---
+  // --- モーダルフォーカス管理・Escape・背景クリック制御 ---
+  function getFocusableElements(container) {
+    if (!container || typeof container.querySelectorAll !== 'function') return [];
+    const selector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const nodes = Array.from(container.querySelectorAll(selector));
+    return nodes.filter(el => {
+      if (el.offsetParent === null && (!el.style || el.style.position !== 'fixed')) {
+        // Node VM モック等で offsetParent が undefined の場合は可視とみなす
+        if (el.offsetParent === null) return false;
+      }
+      return !(el.closest && el.closest('.hidden'));
+    });
+  }
+
+  function setupModalAccessibility() {
+    if (modalA11yInitialized) return;
+    modalA11yInitialized = true;
+
+    document.addEventListener('click', (e) => {
+      const target = e && e.target;
+      if (!target || !target.classList) return;
+      if (target.classList.contains('modal') && target.classList.contains('active')) {
+        if (target.id === 'modal-confirm') {
+          const cancelBtn = target.querySelector('.btn-confirm-cancel');
+          if (cancelBtn && typeof cancelBtn.click === 'function') cancelBtn.click();
+          else closeModal(target.id);
+        } else {
+          closeModal(target.id);
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!e) return;
+      const activeModals = Array.from(document.querySelectorAll('.modal.active'));
+      if (activeModals.length === 0) return;
+      const topModal = activeModals[activeModals.length - 1];
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (topModal.id === 'modal-confirm') {
+          const cancelBtn = topModal.querySelector('.btn-confirm-cancel');
+          if (cancelBtn && typeof cancelBtn.click === 'function') cancelBtn.click();
+          else closeModal(topModal.id);
+        } else {
+          closeModal(topModal.id);
+        }
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const focusables = getFocusableElements(topModal);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || document.activeElement === topModal || !topModal.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !topModal.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
+
   function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
+    const opener = (typeof document !== 'undefined' && document.activeElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : null;
+    if (!modal.classList.contains('active')) {
+      modalOpenerStack.push({ modalId, opener });
+    }
     modal.classList.add('active');
     document.body.classList.add('modal-open');
+
+    const focusTarget = () => {
+      if (!modal.classList.contains('active')) return;
+      const focusables = getFocusableElements(modal);
+      const target = focusables[0] || (typeof modal.querySelector === 'function' ? modal.querySelector('.modal-content') : null);
+      if (target && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(focusTarget);
+    } else {
+      focusTarget();
+    }
   }
 
   function closeModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
     modal.classList.remove('active');
-    document.body.classList.remove('modal-open');
+    const remaining = document.querySelectorAll('.modal.active');
+    if (!remaining || remaining.length === 0) {
+      document.body.classList.remove('modal-open');
+    }
+    const idx = modalOpenerStack.map(x => x.modalId).lastIndexOf(modalId);
+    if (idx !== -1) {
+      const [{ opener }] = modalOpenerStack.splice(idx, 1);
+      if (opener && typeof opener.focus === 'function' && (!document.contains || document.contains(opener))) {
+        opener.focus({ preventScroll: true });
+      }
+    }
   }
 
   function closeAllModals() {
     document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
     document.body.classList.remove('modal-open');
+    const last = modalOpenerStack.pop();
+    modalOpenerStack.length = 0;
+    if (last && last.opener && typeof last.opener.focus === 'function' && (!document.contains || document.contains(last.opener))) {
+      last.opener.focus({ preventScroll: true });
+    }
   }
 
   // --- 確認ダイアログ ---
@@ -169,7 +307,11 @@ window.UI = (function () {
     modal.querySelector('.confirm-message').textContent = message;
     const btnOk = modal.querySelector('.btn-confirm-ok');
     const btnCancel = modal.querySelector('.btn-confirm-cancel');
-    const cleanup = () => { closeModal('modal-confirm'); btnOk.replaceWith(btnOk.cloneNode(true)); btnCancel.replaceWith(btnCancel.cloneNode(true)); };
+    const cleanup = () => {
+      closeModal('modal-confirm');
+      btnOk.replaceWith(btnOk.cloneNode(true));
+      btnCancel.replaceWith(btnCancel.cloneNode(true));
+    };
     btnOk.addEventListener('click', () => { cleanup(); onConfirm && onConfirm(); }, { once: true });
     btnCancel.addEventListener('click', () => { cleanup(); onCancel && onCancel(); }, { once: true });
     openModal('modal-confirm');
@@ -179,7 +321,12 @@ window.UI = (function () {
   function updateProgress(current, total) {
     const bar = document.getElementById('quiz-progress-fill');
     const text = document.getElementById('quiz-progress-text');
-    if (bar) bar.style.width = (current / total * 100) + '%';
+    const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+    if (bar) bar.style.width = pct + '%';
+    const progressWrap = typeof document.querySelector === 'function' ? document.querySelector('.quiz-progress') : null;
+    if (progressWrap && typeof progressWrap.setAttribute === 'function') {
+      progressWrap.setAttribute('aria-valuenow', String(pct));
+    }
     if (text) text.textContent = current + ' / ' + total;
   }
 
@@ -190,7 +337,11 @@ window.UI = (function () {
   }
 
   function animateCounter(element, target, duration) {
-    duration = duration || 1000;
+    if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
+      element.textContent = target;
+      return;
+    }
+    duration = duration || 600;
     const start = parseInt(element.textContent) || 0;
     const diff = target - start;
     const startTime = performance.now();

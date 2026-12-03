@@ -454,22 +454,21 @@ window.App = (function () {
       const st = stats[s.id] || { total: 0, correct: 0, rate: 0 };
       const qCount = allQuestions.filter(q => q.subjectId === s.id).length;
       const metaText = s.textbook ? [s.textbook.publisher, s.textbook.code].filter(Boolean).join(' / ') : '';
-      return '<div class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + s.id + '\')">' +
-        '<div class="subject-icon" style="--subject-color:' + color + '">' + emoji + '</div>' +
+      return '<button type="button" class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + s.id + '\')">' +
+        '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
         '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
         '<div class="subject-meta">' + escapeHtml(metaText) + '</div>' +
-        '<div class="subject-stats"><span>📝 ' + qCount + '問</span><span>✅ ' + st.rate + '%</span></div></div>';
+        '<div class="subject-stats"><span>📝 ' + qCount + '問</span><span>✅ ' + st.rate + '%</span></div></button>';
     }).join('');
   }
 
   function renderCategoryFilter(active) {
     const cats = [...new Set(subjects.map(s => s.category))];
     const el = document.getElementById('category-filter');
-    el.innerHTML = '<button class="category-btn' + (!active ? ' active' : '') + '" onclick="App.filterCategory(null)" style="' + (!active ? 'background:var(--accent);color:#fff' : '') + '">すべて</button>' +
+    el.innerHTML = '<button type="button" class="category-btn' + (!active ? ' active' : '') + '" aria-pressed="' + (!active ? 'true' : 'false') + '" onclick="App.filterCategory(null)">すべて</button>' +
       cats.map(c => {
         const isActive = active === c;
-        const color = getCategoryColor(c);
-        return '<button class="category-btn' + (isActive ? ' active' : '') + '" onclick="App.filterCategory(\'' + c + '\')" style="' + (isActive ? 'background:' + color + ';color:#fff;border-color:' + color : '') + '">' + c + '</button>';
+        return '<button type="button" class="category-btn' + (isActive ? ' active' : '') + '" aria-pressed="' + (isActive ? 'true' : 'false') + '" onclick="App.filterCategory(\'' + c + '\')">' + c + '</button>';
       }).join('');
   }
 
@@ -961,10 +960,13 @@ window.App = (function () {
     const settings = Storage.getSettings();
     const fb = document.getElementById('quiz-feedback');
     fb.classList.remove('hidden');
-    let html = '<div style="text-align:center;margin-top:16px"><span style="font-size:2rem">' + (isCorrect ? '🎉' : '😢') + '</span><div style="font-size:1.2rem;font-weight:700;margin-top:8px;color:' + (isCorrect ? 'var(--correct)' : 'var(--incorrect)') + '">' + (isCorrect ? '正解！' : '不正解') + '</div></div>';
+    let html = '<div class="quiz-feedback-banner ' + (isCorrect ? 'is-correct' : 'is-incorrect') + '">' +
+      '<span class="quiz-feedback-emoji" aria-hidden="true">' + (isCorrect ? '🎉' : '😢') + '</span>' +
+      '<span class="quiz-feedback-title">' + (isCorrect ? '正解！' : '不正解') + '</span>' +
+      '</div>';
 
     if (!isCorrect && q.type === '記述') {
-      html += '<div style="text-align:center;margin-top:8px;color:var(--text-secondary)">正解: <strong>' + escapeHtml(q.answer) + '</strong></div>';
+      html += '<div class="quiz-correct-answer">正解: <strong>' + escapeHtml(q.answer) + '</strong></div>';
     }
     if (settings.showExplanation && q.explanation) {
       html += '<div class="explanation-box"><strong>解説:</strong> ' + escapeHtml(q.explanation) + '</div>';
@@ -1050,11 +1052,19 @@ window.App = (function () {
 
   function switchGenMode(mode) {
     currentGenMode = mode;
-    document.querySelectorAll('.gen-mode-tab').forEach(t => t.classList.remove('active'));
+    const tabs = document.querySelectorAll('.gen-mode-tab');
+    tabs.forEach(t => {
+      t.classList.remove('active');
+      if (typeof t.setAttribute === 'function') t.setAttribute('aria-selected', 'false');
+    });
     document.querySelectorAll('.gen-mode-content').forEach(c => c.classList.remove('active'));
     const tabIndex = mode === 'text' ? 0 : mode === 'file' ? 1 : 2;
-    document.querySelectorAll('.gen-mode-tab')[tabIndex].classList.add('active');
-    document.getElementById('gen-mode-' + mode).classList.add('active');
+    if (tabs[tabIndex]) {
+      tabs[tabIndex].classList.add('active');
+      if (typeof tabs[tabIndex].setAttribute === 'function') tabs[tabIndex].setAttribute('aria-selected', 'true');
+    }
+    const modeEl = document.getElementById('gen-mode-' + mode);
+    if (modeEl) modeEl.classList.add('active');
   }
 
   function initFileDropZone() {
@@ -1228,9 +1238,9 @@ window.App = (function () {
       const status = statusLabels[f.status] || '';
       const errorMsg = f.error ? '<div style="font-size:0.7rem;color:var(--incorrect);margin-top:2px">' + escapeHtml(f.error) + '</div>' : '';
       return '<div class="attached-file' + (f.status === 'processing' ? ' processing' : '') + '">' +
-        '<span class="file-icon">' + icon + '</span>' +
+        '<span class="file-icon" aria-hidden="true">' + icon + '</span>' +
         '<div class="file-info"><div class="file-name">' + escapeHtml(f.name) + '</div><div class="file-size">' + sizeStr + ' ' + status + '</div>' + errorMsg + '</div>' +
-        '<button class="file-remove" onclick="App.removeFile(' + i + ')" title="削除">✕</button></div>';
+        '<button type="button" class="file-remove" onclick="App.removeFile(' + i + ')" title="削除" aria-label="' + escapeAttr(f.name) + ' を削除">✕</button></div>';
     }).join('');
   }
 
@@ -1318,8 +1328,18 @@ window.App = (function () {
   // === 設定 ===
   function initSettings() {
     const s = Storage.getSettings();
-    document.getElementById('toggle-theme').classList.toggle('active', s.theme === 'dark');
-    document.getElementById('toggle-explanation').classList.toggle('active', s.showExplanation !== false);
+    const themeToggle = document.getElementById('toggle-theme');
+    const expToggle = document.getElementById('toggle-explanation');
+    const isDark = s.theme === 'dark';
+    const showExp = s.showExplanation !== false;
+    if (themeToggle) {
+      themeToggle.classList.toggle('active', isDark);
+      if (typeof themeToggle.setAttribute === 'function') themeToggle.setAttribute('aria-checked', String(isDark));
+    }
+    if (expToggle) {
+      expToggle.classList.toggle('active', showExp);
+      if (typeof expToggle.setAttribute === 'function') expToggle.setAttribute('aria-checked', String(showExp));
+    }
     renderFirebaseStatus();
     const count = s.questionCount || 10;
     const numEl = document.getElementById('setting-count-num');
@@ -1332,7 +1352,9 @@ window.App = (function () {
 
   function toggleTheme(el) {
     const theme = UI.toggleTheme();
-    el.classList.toggle('active', theme === 'dark');
+    const isDark = theme === 'dark';
+    el.classList.toggle('active', isDark);
+    if (typeof el.setAttribute === 'function') el.setAttribute('aria-checked', String(isDark));
   }
 
   function toggleSetting(el, key) {
@@ -1340,6 +1362,7 @@ window.App = (function () {
     s[key] = !s[key];
     Storage.saveSettings(s);
     el.classList.toggle('active', s[key]);
+    if (typeof el.setAttribute === 'function') el.setAttribute('aria-checked', String(Boolean(s[key])));
   }
 
   function updateQuestionCount(val) {
