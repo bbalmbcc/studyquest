@@ -1,5 +1,5 @@
 /**
- * StudyQuest - メインアプリケーション
+ * Manabits（マナビッツ） - メインアプリケーション
  */
 window.App = (function () {
   let subjects = [];
@@ -82,8 +82,28 @@ window.App = (function () {
     return cfg.maxNum;
   }
 
+  // 旧ブランド（StudyQuest）のLocalStorageキーをManabits用へ安全に引き継ぐ
+  function migrateLegacyStorageKeys() {
+    if (typeof localStorage === 'undefined') return;
+    const keyPairs = [
+      ['studyquest_geminiApiKey', 'manabits_geminiApiKey'],
+      ['studyquest_geminiSearchCount', 'manabits_geminiSearchCount'],
+      ['studyquest_geminiRPM', 'manabits_geminiRPM'],
+      ['studyquest_firebaseConfig', 'manabits_firebaseConfig']
+    ];
+    for (const [oldKey, newKey] of keyPairs) {
+      try {
+        if (!localStorage.getItem(newKey)) {
+          const val = localStorage.getItem(oldKey);
+          if (val !== null) localStorage.setItem(newKey, val);
+        }
+      } catch (e) {}
+    }
+  }
+
   // === 初期化 ===
   async function init() {
+    migrateLegacyStorageKeys();
     UI.init();
     await loadData();
     renderHome();
@@ -1396,8 +1416,14 @@ window.App = (function () {
   function toggleTheme(el) {
     const theme = UI.toggleTheme();
     const isDark = theme === 'dark';
-    el.classList.toggle('active', isDark);
-    if (typeof el.setAttribute === 'function') el.setAttribute('aria-checked', String(isDark));
+    if (el) {
+      el.classList.toggle('active', isDark);
+      if (typeof el.setAttribute === 'function') el.setAttribute('aria-checked', String(isDark));
+    }
+  }
+
+  function toggleThemeFromHeader() {
+    UI.toggleTheme();
   }
 
   function toggleSetting(el, key) {
@@ -1419,7 +1445,7 @@ window.App = (function () {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'studyquest_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'manabits_backup_' + new Date().toISOString().slice(0, 10) + '.json';
     a.click();
     URL.revokeObjectURL(a.href);
     UI.showToast('データをエクスポートしました', 'success');
@@ -1615,7 +1641,7 @@ window.App = (function () {
   }
 
   // === Gemini API + Search Grounding 設定 ===
-  const GEMINI_API_KEY_STORAGE = 'studyquest_geminiApiKey';
+  const GEMINI_API_KEY_STORAGE = 'manabits_geminiApiKey';
   const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 
   function getGeminiApiKey() {
@@ -1645,7 +1671,7 @@ window.App = (function () {
       const masked = key.slice(0, 8) + '••••••••' + key.slice(-4);
       container.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
         '<span style="color:var(--correct);font-weight:600">✅ 設定済み</span>' +
-        '<code style="font-size:0.8rem;background:rgba(255,255,255,0.05);padding:4px 10px;border-radius:6px;color:var(--text-muted)">' + escapeHtml(masked) + '</code>' +
+        '<code style="font-size:0.8rem;background:var(--bg-subtle);border:1px solid var(--border-color);padding:4px 10px;border-radius:6px;color:var(--text-muted)">' + escapeHtml(masked) + '</code>' +
         '<button class="btn btn-sm btn-danger" onclick="App.deleteApiKey()" style="padding:6px 14px;font-size:0.8rem">🗑️ 削除</button>' +
         '</div>';
     } else {
@@ -1670,8 +1696,8 @@ window.App = (function () {
       UI.showToast('APIキーを削除しました', 'info');
     });
   }
-  const SEARCH_COUNT_KEY = 'studyquest_geminiSearchCount';
-  const SEARCH_RPM_KEY = 'studyquest_geminiRPM';
+  const SEARCH_COUNT_KEY = 'manabits_geminiSearchCount';
+  const SEARCH_RPM_KEY = 'manabits_geminiRPM';
   const DAILY_LIMIT = 1500;  // 無料枠: 1日1500リクエスト
   const RPM_LIMIT = 15;      // 無料枠: 1分間15リクエスト
 
@@ -2037,9 +2063,9 @@ ${query}
     if (syncBadge && syncBadge.textContent.includes('同期済み')) {
       el.innerHTML = '<span style="color:var(--correct);font-weight:600">✅ Firebase接続済み</span>';
     } else {
-      const saved = localStorage.getItem('studyquest_firebaseConfig');
+      const saved = localStorage.getItem('manabits_firebaseConfig');
       if (saved) {
-        el.innerHTML = '<span style="color:var(--success);font-weight:600">✅ カスタム設定済み（サイトから入力済）</span>';
+        el.innerHTML = '<span style="color:var(--correct);font-weight:600">✅ カスタム設定済み（サイトから入力済）</span>';
       } else {
         el.innerHTML = '<span style="color:var(--warning);font-weight:600">⚠️ デフォルト設定使用中（独自のFirebaseを使用する場合は「⚙️ Firebase設定」ボタンから入力してください）</span>';
       }
@@ -2047,7 +2073,7 @@ ${query}
   }
 
   function openFirebaseConfigModal() {
-    const saved = localStorage.getItem('studyquest_firebaseConfig');
+    const saved = localStorage.getItem('manabits_firebaseConfig');
     const input = document.getElementById('firebase-config-input');
     if (saved && input) input.value = saved;
     UI.openModal('modal-firebase-config');
@@ -2069,7 +2095,7 @@ ${query}
       }
       if (!config.databaseURL) { UI.showToast('databaseURLを自動推測できませんでした', 'error'); return; }
       // LocalStorageに保存 → ページリロードでfirebase-config.jsが読み込む
-      localStorage.setItem('studyquest_firebaseConfig', JSON.stringify(config));
+      localStorage.setItem('manabits_firebaseConfig', JSON.stringify(config));
       UI.showToast('Firebase設定を保存しました。ページをリロードして接続します。', 'success');
       UI.closeModal('modal-firebase-config');
       renderFirebaseStatus();
@@ -2082,7 +2108,7 @@ ${query}
 
   function deleteFirebaseConfig() {
     UI.confirm('Firebase設定を削除しますか？', () => {
-      localStorage.removeItem('studyquest_firebaseConfig');
+      localStorage.removeItem('manabits_firebaseConfig');
       UI.showToast('Firebase設定を削除しました。ページをリロードします。', 'info');
       renderFirebaseStatus();
       UI.closeModal('modal-firebase-config');
@@ -2113,7 +2139,7 @@ ${query}
     quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, setDifficulty, setQuizDirection,
     startQuizFromSetup, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz,
     retryQuiz, retryWrong, generateQuestions, saveGeneratedQuestions,
-    toggleTheme, toggleSetting, updateQuestionCount,
+    toggleTheme, toggleThemeFromHeader, toggleSetting, updateQuestionCount,
     exportData, importData, clearAllData, filterCategory, onNavigate,
     openVocabList, renderVocabUnit,
     switchGenMode, handleFileUpload, removeFile, searchWeb,

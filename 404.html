@@ -3,49 +3,113 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ページが見つかりません (404 Not Found) | StudyQuest</title>
+<title>ページが見つかりません (404 Not Found) | Manabits（マナビッツ）</title>
 <meta name="description" content="お探しのページは見つかりませんでした。URLが正しく入力されているかご確認ください。">
 <meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#1B8A9C" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)">
 
 <!-- Favicon & Manifest -->
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/style.css?v=5">
+<link rel="stylesheet" href="/style.css?v=10">
+
+<script>
+(function(){
+  try {
+    var raw = localStorage.getItem('quizApp_settings');
+    var parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark')) {
+      document.documentElement.setAttribute('data-theme', parsed.theme);
+    }
+  } catch (e) {}
+})();
+function toggleStaticTheme() {
+  var root = document.documentElement;
+  var cur = root.getAttribute('data-theme') || 'dark';
+  var next = cur === 'dark' ? 'light' : 'dark';
+  root.classList.add('theme-switching');
+  root.setAttribute('data-theme', next);
+  void root.offsetHeight;
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.remove('theme-switching'); }); });
+  try {
+    var s = JSON.parse(localStorage.getItem('quizApp_settings') || '{}');
+    s.theme = next;
+    localStorage.setItem('quizApp_settings', JSON.stringify(s));
+  } catch (e) {}
+  syncStaticThemeBtn(next);
+}
+function syncStaticThemeBtn(theme) {
+  var btn = document.getElementById('btn-header-theme');
+  if (!btn) return;
+  var icon = btn.querySelector('.theme-toggle-icon');
+  var txt = btn.querySelector('.theme-toggle-text');
+  if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+  if (txt) txt.textContent = theme === 'dark' ? 'Ocean Glass' : 'Abyss';
+  btn.setAttribute('aria-pressed', String(theme === 'dark'));
+}
+document.addEventListener('DOMContentLoaded', function(){ syncStaticThemeBtn(document.documentElement.getAttribute('data-theme') || 'dark'); });
+</script>
 </head>
 <body>
-<div class="app-container">
-  <!-- Header Navigation -->
-  <header class="dashboard-header" style="padding: 24px 0 16px;">
-    <h1><a href="/" style="color: inherit; text-decoration: none;">📚 StudyQuest</a></h1>
-    <p>高校生向け定期試験対策・学習支援</p>
+<div class="app-container" style="padding-bottom: 24px;">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a href="/" aria-label="Manabits ホーム" style="display: inline-flex; align-items: center; text-decoration: none; color: inherit;">
+        <svg width="184" height="36" viewBox="0 0 184 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="manabits-ocean-logo">
+          <title id="manabits-ocean-logo">Manabits</title>
+          <defs>
+            <linearGradient id="ocean-glass-logo" x1="2" y1="4" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#2DD4BF" />
+              <stop offset="55%" stop-color="#1B8A9C" />
+              <stop offset="100%" stop-color="#0E4F60" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="4" width="28" height="28" rx="7.5" fill="url(#ocean-glass-logo)" />
+          <rect x="9" y="8.5" width="15.5" height="19" rx="2.2" fill="#E8FFF7" />
+          <rect x="6.8" y="11.8" width="4" height="2.2" rx="1.1" fill="#0E4F60" />
+          <rect x="6.8" y="16.9" width="4" height="2.2" rx="1.1" fill="#0E4F60" />
+          <rect x="6.8" y="22" width="4" height="2.2" rx="1.1" fill="#0E4F60" />
+          <circle cx="16.8" cy="17.5" r="3.8" stroke="#1B8A9C" stroke-width="2.2" />
+          <path d="M19.1 19.8L21.2 21.9" stroke="#1B8A9C" stroke-width="2.2" stroke-linecap="round" />
+          <rect x="20.5" y="10.4" width="2.5" height="2.5" rx="0.6" fill="#2DD4BF" />
+          <text x="38" y="25" fill="currentColor" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" letter-spacing="-0.03em">
+            <tspan font-weight="800">Mana</tspan><tspan font-weight="600" style="fill: var(--brand-accent, #1B8A9C);">bits</tspan>
+          </text>
+        </svg>
+      </a>
+      <div class="app-header-actions">
+        <button type="button" class="theme-toggle-btn" id="btn-header-theme" onclick="toggleStaticTheme()" aria-label="テーマ切り替え" aria-pressed="true">
+          <span class="theme-toggle-icon" aria-hidden="true">☀️</span>
+          <span class="theme-toggle-text">Ocean Glass</span>
+        </button>
+      </div>
+    </div>
   </header>
 
-  <!-- Breadcrumb -->
-  <nav aria-label="パンくずリスト">
-    <ol class="breadcrumb">
-      <li><a href="/">ホーム</a></li>
-      <li><span class="breadcrumb-separator">/</span></li>
-      <li aria-current="page">404 Not Found</li>
-    </ol>
-  </nav>
+  <main class="static-page-container static-content text-center" style="text-align: center; padding: 36px 20px;">
+    <nav aria-label="パンくずリスト" style="text-align: start;">
+      <ol class="breadcrumb">
+        <li><a href="/">ホーム</a></li>
+        <li><span class="breadcrumb-separator">/</span></li>
+        <li aria-current="page">404 Not Found</li>
+      </ol>
+    </nav>
 
-  <!-- Main Content -->
-  <main class="static-page-container static-content text-center" style="text-align: center; padding: 60px 20px;">
-    <div style="font-size: 4rem; margin-bottom: 16px;">🔍 404</div>
-    <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 16px;">お探しのページが見つかりません</h1>
-    <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 32px; line-height: 1.7;">
+    <div style="font-size: 3.5rem; margin: 24px 0 12px;">🔍 404</div>
+    <h1 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 14px;">お探しのページが見つかりません</h1>
+    <p style="color: var(--text-sub); max-width: 560px; margin: 0 auto 28px; line-height: 1.7;">
       アクセスしようとしたページは削除されたか、URLが変更された可能性があります。<br>
       入力されたURLが正しいかもう一度ご確認ください。
     </p>
 
-    <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
-      <a href="/" class="btn btn-primary" style="padding: 12px 24px; text-decoration: none;">🏠 トップページへ戻る</a>
-      <a href="/sitemap/" class="btn btn-secondary" style="padding: 12px 24px; text-decoration: none;">🗺️ サイトマップを見る</a>
+    <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
+      <a href="/" class="btn btn-primary" style="text-decoration: none;">🏠 トップページへ戻る</a>
+      <a href="/sitemap/" class="btn btn-secondary" style="text-decoration: none;">🗺️ サイトマップを見る</a>
     </div>
   </main>
 
-  <!-- Common Footer -->
   <footer class="site-footer">
     <div class="site-footer-inner">
       <nav class="site-footer-nav" aria-label="フッターナビゲーション">
@@ -56,7 +120,7 @@
         <a href="/sitemap/">サイトマップ</a>
       </nav>
       <div class="site-footer-copyright">
-        &copy; 2026 StudyQuest. All Rights Reserved.
+        &copy; 2026 Manabits. All Rights Reserved.
       </div>
     </div>
   </footer>
