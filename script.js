@@ -228,8 +228,12 @@ window.App = (function () {
 
     const shuffleDeterministic = (arr, seed) => {
       const copy = arr.slice();
+      let s = (seed | 0) + 0x9e3779b9;
       for (let i = copy.length - 1; i > 0; i--) {
-        const j = (seed * (i + 13) + i * 7) % (i + 1);
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        const j = ((t ^ (t >>> 14)) >>> 0) % (i + 1);
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
       return copy;
@@ -425,20 +429,58 @@ window.App = (function () {
     // 教科別正答率
     renderSubjectAccuracy();
 
-    // 最近の学習
-    renderRecentActivity(history.slice(0, 10));
+    // 最近の学習（同一教科の連続回答をまとめて最新10件表示）
+    renderRecentActivity(history);
   }
 
   function renderRecentActivity(items) {
     const el = document.getElementById('recent-list');
-    if (items.length === 0) { el.innerHTML = '<p class="text-muted" style="padding:20px;text-align:center">まだ学習記録がありません</p>'; return; }
+    if (!items || items.length === 0) {
+      el.innerHTML = '<p class="text-muted" style="padding:20px;text-align:center">最近の学習履歴がここに表示されます。</p>';
+      return;
+    }
     const subjectMap = {};
     subjects.forEach(s => subjectMap[s.id] = s);
-    el.innerHTML = items.map(item => {
-      const subj = subjectMap[item.subjectId];
+
+    // 連続する同一教科の回答を1件のまとまりとして集計する
+    const grouped = [];
+    for (const item of items) {
+      const prev = grouped[grouped.length - 1];
+      if (prev && prev.subjectId === item.subjectId) {
+        prev.total += 1;
+        if (item.correct) prev.correct += 1;
+        if (item.timestamp > prev.latestTimestamp) prev.latestTimestamp = item.timestamp;
+      } else {
+        if (grouped.length >= 10) break;
+        grouped.push({
+          subjectId: item.subjectId,
+          total: 1,
+          correct: item.correct ? 1 : 0,
+          latestTimestamp: item.timestamp
+        });
+      }
+    }
+
+    el.innerHTML = grouped.map(group => {
+      const subj = subjectMap[group.subjectId];
       const color = subj ? getCategoryColor(subj.category) : '#6C63FF';
       const name = subj ? subj.name : '不明';
-      return '<div class="activity-item"><div class="activity-dot" style="background:' + (item.correct ? 'var(--correct)' : 'var(--incorrect)') + '"></div><div style="flex:1"><span style="color:' + color + ';font-weight:500">' + name + '</span><span class="text-muted" style="margin-left:8px;font-size:.8rem">' + (item.correct ? '✓ 正解' : '✕ 不正解') + '</span></div><div class="text-muted" style="font-size:.75rem">' + UI.formatDate(item.timestamp) + '</div></div>';
+      let dotColor;
+      let summaryText;
+      if (group.total === 1) {
+        dotColor = group.correct === 1 ? 'var(--correct)' : 'var(--incorrect)';
+        summaryText = group.correct === 1 ? '✓ 正解' : '✕ 不正解';
+      } else {
+        const rate = Math.round((group.correct / group.total) * 100);
+        dotColor = rate >= 80 ? 'var(--correct)' : (rate >= 50 ? 'var(--warning)' : 'var(--incorrect)');
+        summaryText = group.total + '問回答（正解 ' + group.correct + '問・' + rate + '%）';
+      }
+      return '<div class="activity-item">' +
+        '<div class="activity-dot" style="background:' + dotColor + ';color:' + dotColor + '"></div>' +
+        '<div style="flex:1;min-width:0"><span style="color:' + color + ';font-weight:600">' + escapeHtml(name) + '</span>' +
+        '<span class="text-muted" style="margin-left:8px;font-size:.82rem">' + summaryText + '</span></div>' +
+        '<div class="text-muted" style="font-size:.78rem;font-variant-numeric:tabular-nums;flex-shrink:0">' + UI.formatDate(group.latestTimestamp) + '</div>' +
+        '</div>';
     }).join('');
   }
 
@@ -886,7 +928,8 @@ window.App = (function () {
     let html = '<div class="card quiz-question-card"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div><div class="question-text">' + escapeHtml(q.question) + '</div>';
 
     if (q.type === '選択') {
-      html += '<div class="choices-list">' + q.choices.map((c, i) => '<button class="choice-btn" data-choice="' + escapeAttr(c) + '" onclick="App.selectChoice(this)">' + escapeHtml(c) + '</button>').join('') + '</div>';
+      const displayChoices = shuffleArray(q.choices || []);
+      html += '<div class="choices-list">' + displayChoices.map((c, i) => '<button class="choice-btn" data-choice="' + escapeAttr(c) + '" onclick="App.selectChoice(this)">' + escapeHtml(c) + '</button>').join('') + '</div>';
     } else if (q.type === '○×') {
       html += '<div class="tf-buttons"><button class="tf-btn" data-tf="○" onclick="App.selectTF(this)">○</button><button class="tf-btn" data-tf="×" onclick="App.selectTF(this)">×</button></div>';
     } else {
