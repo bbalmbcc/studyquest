@@ -128,6 +128,32 @@ window.UI = (function () {
     });
   }
 
+  function syncThemeControls(theme) {
+    const isDark = theme === 'dark';
+    const headerBtn = typeof document.getElementById === 'function' ? document.getElementById('btn-header-theme') : null;
+    if (headerBtn) {
+      if (typeof headerBtn.setAttribute === 'function') {
+        headerBtn.setAttribute('aria-pressed', String(isDark));
+        headerBtn.setAttribute('aria-label', isDark ? 'ライトモード（Ocean Glass）へ切り替え' : 'ダークモード（Abyss）へ切り替え');
+      }
+      if (typeof headerBtn.querySelector === 'function') {
+        const icon = headerBtn.querySelector('.theme-toggle-icon');
+        const txt = headerBtn.querySelector('.theme-toggle-text');
+        if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+        if (txt) txt.textContent = isDark ? 'Ocean Glass' : 'Abyss';
+      }
+    }
+    const settingsToggle = typeof document.getElementById === 'function' ? document.getElementById('toggle-theme') : null;
+    if (settingsToggle) {
+      if (settingsToggle.classList && typeof settingsToggle.classList.toggle === 'function') {
+        settingsToggle.classList.toggle('active', isDark);
+      }
+      if (typeof settingsToggle.setAttribute === 'function') {
+        settingsToggle.setAttribute('aria-checked', String(isDark));
+      }
+    }
+  }
+
   // --- テーマ切替（切替時の遷移滲み抑制） ---
   function applyTheme(theme) {
     const root = document.documentElement;
@@ -144,6 +170,7 @@ window.UI = (function () {
     const settings = window.Storage.getSettings();
     settings.theme = theme;
     window.Storage.saveSettings(settings);
+    syncThemeControls(theme);
   }
 
   function toggleTheme() {
