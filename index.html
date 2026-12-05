@@ -144,13 +144,6 @@
   </div>
 </section>
 
-<div class="stats-row stagger" id="home-stats">
-  <button type="button" class="card stat-card stat-card-interactive" onclick="App.openSubjectAnswerBreakdown()" title="教科別内訳を表示" aria-label="総回答数（教科別内訳を表示）"><div class="stat-icon" aria-hidden="true">📝</div><div class="stat-number" id="stat-total">0</div><div class="stat-desc">総回答数 <span style="font-size:0.75rem;color:var(--accent-text)">▼詳細</span></div></button>
-  <div class="card stat-card"><div class="stat-icon" aria-hidden="true">✅</div><div class="stat-number" id="stat-correct">0</div><div class="stat-desc">正解数</div></div>
-  <div class="card stat-card"><div class="stat-icon" aria-hidden="true">📊</div><div class="stat-number" id="stat-rate">0%</div><div class="stat-desc">正答率</div></div>
-  <div class="card stat-card"><div class="stat-icon" aria-hidden="true">🔥</div><div class="stat-number" id="stat-streak">0</div><div class="stat-desc">連続正解</div></div>
-</div>
-
 <div class="quick-actions stagger">
   <button type="button" class="card btn-block" onclick="App.openQuickStartModal()" id="btn-quick-start" style="text-align:center">
     <div style="font-size:1.5rem;margin-bottom:6px" aria-hidden="true">🚀</div><div style="font-weight:700">クイックスタート</div><div style="font-size:.82rem;color:var(--text-muted);margin-top:4px">モード・教科を選んで演習</div>
@@ -170,6 +163,20 @@
   </div>
   <div class="recent-activity">
     <h2>🕒 最近の学習</h2>
+    <ul class="recent-legend" aria-label="最近の学習ドットの凡例">
+      <li class="recent-legend-item">
+        <span class="recent-legend-dot recent-legend-dot--correct" aria-hidden="true"></span>
+        <span>正解 / 80%以上</span>
+      </li>
+      <li class="recent-legend-item">
+        <span class="recent-legend-dot recent-legend-dot--warning" aria-hidden="true"></span>
+        <span>正答率 50〜79%</span>
+      </li>
+      <li class="recent-legend-item">
+        <span class="recent-legend-dot recent-legend-dot--incorrect" aria-hidden="true"></span>
+        <span>不正解 / 50%未満</span>
+      </li>
+    </ul>
     <div id="recent-list" class="mt-8"><p class="text-muted" style="padding:20px;text-align:center">最近の学習履歴がここに表示されます。</p></div>
   </div>
 </div>

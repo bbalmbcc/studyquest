@@ -1830,3 +1830,103 @@ svg { display: block; }
     animation: none !important;
   }
 }
+
+/* === SWARM: HOME UPDATES === */
+.subject-accuracy .accuracy-detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.accuracy-counts {
+  font-variant-numeric: tabular-nums;
+}
+
+.accuracy-streak-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.accuracy-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.accuracy-streak-pill.is-active {
+  background: var(--status-review-bg);
+  border-color: rgba(180, 83, 9, 0.28);
+  color: var(--status-review);
+}
+
+[data-theme="dark"] .accuracy-streak-pill.is-active {
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.accuracy-best-streak {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.recent-activity h2 {
+  margin-bottom: 10px;
+}
+
+.recent-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+
+.recent-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+
+.recent-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.recent-legend-dot--correct {
+  background: var(--correct);
+}
+
+.recent-legend-dot--warning {
+  background: var(--warning);
+}
+
+.recent-legend-dot--incorrect {
+  background: var(--incorrect);
+}

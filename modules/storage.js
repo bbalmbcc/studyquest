@@ -68,13 +68,31 @@ window.Storage = (function () {
   function getSubjectStats() {
     const history = getHistory();
     const stats = {};
+    // 各教科の現在連続正解数・最高連続正解数を算出するための内部状態（historyはunshiftにより先頭が最新）
+    const tracker = {};
+
     history.forEach(h => {
-      if (!stats[h.subjectId]) {
-        stats[h.subjectId] = { total: 0, correct: 0 };
+      if (!h || !h.subjectId) return;
+      const sid = h.subjectId;
+      if (!stats[sid]) {
+        stats[sid] = { total: 0, correct: 0, rate: 0, streak: 0, maxStreak: 0 };
+        tracker[sid] = { streakClosed: false, running: 0 };
       }
-      stats[h.subjectId].total++;
-      if (h.correct) stats[h.subjectId].correct++;
+      const st = stats[sid];
+      const tr = tracker[sid];
+      st.total++;
+      if (h.correct) {
+        st.correct++;
+        // 先頭（最新）から最初の誤答までの連続正解数をカウント
+        if (!tr.streakClosed) st.streak++;
+        tr.running++;
+        if (tr.running > st.maxStreak) st.maxStreak = tr.running;
+      } else {
+        tr.streakClosed = true;
+        tr.running = 0;
+      }
     });
+
     Object.keys(stats).forEach(key => {
       stats[key].rate = stats[key].total > 0
         ? Math.round((stats[key].correct / stats[key].total) * 100) : 0;
