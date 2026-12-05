@@ -1,12 +1,18 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="512" height="512" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Manabits</title>
   <defs>
-    <linearGradient id="ocean-glass-fav" x1="1" y1="1" x2="31" y2="31" gradientUnits="userSpaceOnUse">
+    <linearGradient id="ocean-glass-fav" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#2DD4BF" />
       <stop offset="55%" stop-color="#1B8A9C" />
       <stop offset="100%" stop-color="#0E4F60" />
     </linearGradient>
+    <linearGradient id="ocean-glass-rim" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8FFF7" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.14" />
+    </linearGradient>
   </defs>
-  <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#ocean-glass-fav)" />
+  <rect x="0" y="0" width="32" height="32" rx="8" fill="url(#ocean-glass-fav)" />
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="url(#ocean-glass-rim)" stroke-width="1" />
   <rect x="8.5" y="6" width="17" height="20" rx="2.5" fill="#E8FFF7" />
   <rect x="6" y="9.5" width="4.5" height="2.4" rx="1.2" fill="#0E4F60" />
   <rect x="6" y="14.8" width="4.5" height="2.4" rx="1.2" fill="#0E4F60" />

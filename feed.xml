@@ -1,19 +1,19 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
   <title>Manabits（マナビッツ） - お知らせ・更新情報</title>
-  <link>https://studyquestbeta.bbalmbcc.workers.dev/</link>
+  <link>http://studyquest.me/studyquest/</link>
   <description>高校生向け定期試験対策問題・単語学習アプリ Manabits（マナビッツ） の最新更新情報</description>
   <language>ja</language>
   <lastBuildDate>Fri, 04 Dec 2026 23:00:00 +0900</lastBuildDate>
-  <atom:link href="https://studyquestbeta.bbalmbcc.workers.dev/feed.xml" rel="self" type="application/rss+xml" />
+  <atom:link href="http://studyquest.me/studyquest/feed.xml" rel="self" type="application/rss+xml" />
   
   <item>
     <title>Manabits（マナビッツ）へのブランドリニューアルおよびサイト情報の更新</title>
-    <link>https://studyquestbeta.bbalmbcc.workers.dev/about/</link>
+    <link>http://studyquest.me/studyquest/about/</link>
     <description>ブランドを「Manabits（マナビッツ）」へ刷新し、運営方針、お問い合わせ窓口、プライバシーポリシー、利用規約を更新しました。</description>
     <pubDate>Fri, 04 Dec 2026 23:00:00 +0900</pubDate>
-    <guid>https://studyquestbeta.bbalmbcc.workers.dev/about/#update-2026-12-04</guid>
+    <guid>http://studyquest.me/studyquest/about/#update-2026-12-04</guid>
   </item>
 </channel>
 </rss>
