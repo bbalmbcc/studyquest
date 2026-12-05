@@ -523,19 +523,68 @@ window.App = (function () {
   function renderSubjects(filterCat) {
     renderCategoryFilter(filterCat);
     const grid = document.getElementById('subjects-grid');
+    if (!grid) return;
     const stats = Storage.getSubjectStats();
+    const unitStats = typeof Storage.getUnitStats === 'function' ? Storage.getUnitStats(allQuestions) : {};
     const filtered = filterCat ? subjects.filter(s => s.category === filterCat) : subjects;
     grid.innerHTML = filtered.map(s => {
       const color = getCategoryColor(s.category);
       const emoji = getCategoryEmoji(s.category);
       const st = stats[s.id] || { total: 0, correct: 0, rate: 0 };
+      const safeRate = Number.isFinite(st.rate) ? st.rate : 0;
       const qCount = allQuestions.filter(q => q.subjectId === s.id).length;
-      const metaText = s.textbook ? [s.textbook.publisher, s.textbook.code].filter(Boolean).join(' / ') : '';
-      return '<button type="button" class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + s.id + '\')">' +
-        '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
-        '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
-        '<div class="subject-meta">' + escapeHtml(metaText) + '</div>' +
-        '<div class="subject-stats"><span>📝 ' + qCount + '問</span><span>✅ ' + st.rate + '%</span></div></button>';
+      const units = Array.isArray(s.units) ? s.units : [];
+      let subjAnswered = 0;
+      let subjTotalQ = 0;
+
+      const unitItemsHtml = units.map(u => {
+        const ust = unitStats[u.id] || {
+          attempts: 0,
+          correct: 0,
+          rate: null,
+          answeredQuestions: 0,
+          totalQuestions: 0,
+          completionRate: 0
+        };
+        subjAnswered += Number.isFinite(ust.answeredQuestions) ? ust.answeredQuestions : 0;
+        subjTotalQ += Number.isFinite(ust.totalQuestions) ? ust.totalQuestions : 0;
+        const rateText = ust.rate !== null && Number.isFinite(ust.rate)
+          ? ('正答率: ' + ust.rate + '%')
+          : '正答率: —（未学習）';
+        const compRate = Number.isFinite(ust.completionRate) ? Math.min(100, Math.max(0, ust.completionRate)) : 0;
+        const compText = '完了率: ' + compRate + '%';
+        return '<div class="unit-progress-item">' +
+          '<div class="unit-progress-header">' +
+            '<span class="unit-progress-name">' + escapeHtml(u.name) + '</span>' +
+            '<span class="unit-progress-metrics">' +
+              '<span class="unit-metric-rate' + (ust.rate === null ? ' is-unstudied' : '') + '">' + rateText + '</span>' +
+              '<span class="unit-metric-comp">' + compText + '</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="unit-progress-bar" aria-hidden="true">' +
+            '<div class="unit-progress-fill" style="width:' + compRate + '%;background:' + color + '"></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      const effectiveTotal = subjTotalQ > 0 ? subjTotalQ : qCount;
+      const subjCompletion = effectiveTotal > 0 ? Math.min(100, Math.round((subjAnswered / effectiveTotal) * 100)) : 0;
+      const unitDetailsHtml = units.length > 0
+        ? '<details class="subject-unit-progress" onclick="event.stopPropagation()">' +
+            '<summary onclick="event.stopPropagation()"><span>単元別の正答率・完了率 (' + units.length + '単元)</span><span class="unit-toggle-chevron" aria-hidden="true">▾</span></summary>' +
+            '<div class="unit-progress-list">' + unitItemsHtml + '</div>' +
+          '</details>'
+        : '';
+
+      const safeIdAttr = escapeAttr(String(s.id || ''));
+      return '<div class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
+        '<button type="button" class="subject-card-trigger" onclick="event.stopPropagation();App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
+          '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
+          '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
+          '<div class="subject-stats"><span>📝 ' + qCount + '問</span><span>✅ ' + safeRate + '%</span><span>📊 完了 ' + subjCompletion + '%</span></div>' +
+        '</button>' +
+        unitDetailsHtml +
+      '</div>';
     }).join('');
   }
 
@@ -594,7 +643,7 @@ window.App = (function () {
 
     document.getElementById('setup-subject-title').textContent = subj.name + ' - 出題設定';
     const unitSelect = document.getElementById('setup-unit');
-    unitSelect.innerHTML = '<option value="all">すべて</option>' + subj.units.map(u => '<option value="' + u.id + '">' + u.name + '</option>').join('');
+    unitSelect.innerHTML = '<option value="all">すべて</option>' + subj.units.map(u => '<option value="' + escapeAttr(String(u.id || '')) + '">' + escapeHtml(u.name) + '</option>').join('');
     unitSelect.value = 'all';
     quizTypeFilter = 'all';
     difficultyFilter = 'all';
@@ -602,6 +651,53 @@ window.App = (function () {
     document.querySelectorAll('#filter-type-group [data-type]').forEach(b => b.classList.toggle('active', b.dataset.type === 'all'));
     document.querySelectorAll('#filter-diff-group [data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === 'all'));
     document.querySelectorAll('#filter-direction-group [data-dir]').forEach(b => b.classList.toggle('active', b.dataset.dir === 'random'));
+
+    // 出題数の初期化と双方向同期（設定画面の入力とも同期）
+    const settings = Storage.getSettings() || {};
+    const parsedSettingCount = parseInt(settings.questionCount, 10);
+    const initialCount = !isNaN(parsedSettingCount) && parsedSettingCount >= 1 ? parsedSettingCount : 10;
+    const setupCountNum = document.getElementById('setup-count-num');
+    const setupCountRange = document.getElementById('setup-count-range');
+    const syncQuestionCountControls = (val, updateNumInput) => {
+      if (setupCountNum && updateNumInput) setupCountNum.value = val;
+      if (setupCountRange) setupCountRange.value = Math.min(val, 200);
+      const settingNumEl = document.getElementById('setting-count-num');
+      const settingRangeEl = document.getElementById('setting-count-range');
+      if (settingNumEl) settingNumEl.value = val;
+      if (settingRangeEl) settingRangeEl.value = Math.min(val, 200);
+    };
+    if (setupCountNum) {
+      setupCountNum.value = initialCount;
+      setupCountNum.oninput = function () {
+        const raw = parseInt(this.value, 10);
+        if (isNaN(raw)) return;
+        const clamped = Math.max(1, Math.min(500, raw));
+        if (raw > 500) this.value = clamped;
+        syncQuestionCountControls(clamped, false);
+        updateQuestionCount(clamped);
+        updateFilterSummary();
+      };
+      setupCountNum.onchange = function () {
+        const raw = parseInt(this.value, 10);
+        const cur = parseInt((Storage.getSettings() || {}).questionCount, 10);
+        const fallback = !isNaN(cur) && cur >= 1 ? cur : 10;
+        const clamped = Math.max(1, Math.min(500, isNaN(raw) ? fallback : raw));
+        syncQuestionCountControls(clamped, true);
+        updateQuestionCount(clamped);
+        updateFilterSummary();
+      };
+    }
+    if (setupCountRange) {
+      setupCountRange.value = Math.min(initialCount, 200);
+      setupCountRange.oninput = function () {
+        const raw = parseInt(this.value, 10);
+        const clamped = isNaN(raw) ? 10 : Math.max(1, Math.min(200, raw));
+        syncQuestionCountControls(clamped, true);
+        updateQuestionCount(clamped);
+        updateFilterSummary();
+      };
+      setupCountRange.onchange = setupCountRange.oninput;
+    }
 
     // 範囲指定単語帳専用UIの切り替え（難易度廃止・範囲指定・出題方式追加）
     const diffContainer = document.getElementById('setup-diff-group-container');
@@ -706,6 +802,8 @@ window.App = (function () {
     const summaryDir = document.getElementById('summary-dir');
     const summaryRange = document.getElementById('summary-range');
     const summaryCount = document.getElementById('summary-count');
+    const summaryQuizCount = document.getElementById('summary-quiz-count');
+    const unitStatsHint = document.getElementById('setup-unit-stats');
     if (summaryType) summaryType.textContent = typeLabels[quizTypeFilter] || quizTypeFilter;
     if (summaryDiff) summaryDiff.textContent = diffLabels[difficultyFilter] || difficultyFilter;
     if (summaryDir) summaryDir.textContent = dirLabels[quizDirectionFilter] || quizDirectionFilter;
@@ -715,16 +813,98 @@ window.App = (function () {
     }
     const pool = getFilteredSetupPool();
     if (summaryCount) summaryCount.textContent = pool.length + '問';
+
+    const setupCountNum = document.getElementById('setup-count-num');
+    const settingsCount = parseInt((Storage.getSettings() || {}).questionCount, 10);
+    const rawCount = setupCountNum ? parseInt(setupCountNum.value, 10) : NaN;
+    const requestedCount = !isNaN(rawCount)
+      ? rawCount
+      : (!isNaN(settingsCount) && settingsCount >= 1 ? settingsCount : 10);
+    const effectiveQuizCount = pool.length > 0 ? Math.min(pool.length, Math.max(1, requestedCount)) : 0;
+    if (summaryQuizCount) summaryQuizCount.textContent = effectiveQuizCount + '問';
+
+    if (unitStatsHint) {
+      const subj = subjects.find(s => s.id === selectedSubjectId);
+      const unitSelectEl = document.getElementById('setup-unit');
+      const unitId = unitSelectEl ? unitSelectEl.value : 'all';
+      const unitStatsMap = typeof Storage.getUnitStats === 'function' ? Storage.getUnitStats(allQuestions) : {};
+      let hintLabel = '単元';
+      let attempts = 0;
+      let correct = 0;
+      let answeredQuestions = 0;
+      let totalQuestions = 0;
+      let rate = null;
+      let completionRate = 0;
+
+      if (unitId && unitId !== 'all') {
+        const unitObj = subj && Array.isArray(subj.units) ? subj.units.find(u => u.id === unitId) : null;
+        hintLabel = unitObj ? unitObj.name : unitId;
+        const ust = unitStatsMap[unitId];
+        if (ust) {
+          attempts = ust.attempts || 0;
+          correct = ust.correct || 0;
+          answeredQuestions = ust.answeredQuestions || 0;
+          totalQuestions = ust.totalQuestions || 0;
+          rate = ust.rate;
+          completionRate = Number.isFinite(ust.completionRate) ? ust.completionRate : 0;
+        } else {
+          totalQuestions = allQuestions.filter(q => q.subjectId === selectedSubjectId && q.unitId === unitId).length;
+        }
+      } else {
+        hintLabel = '全単元';
+        const units = subj && Array.isArray(subj.units) ? subj.units : [];
+        for (let i = 0; i < units.length; i++) {
+          const ust = unitStatsMap[units[i].id];
+          if (ust) {
+            attempts += ust.attempts || 0;
+            correct += ust.correct || 0;
+            answeredQuestions += ust.answeredQuestions || 0;
+            totalQuestions += ust.totalQuestions || 0;
+          }
+        }
+        if (totalQuestions === 0) {
+          totalQuestions = allQuestions.filter(q => q.subjectId === selectedSubjectId).length;
+        }
+        rate = attempts > 0 ? Math.round((correct / attempts) * 100) : null;
+        completionRate = totalQuestions > 0 ? Math.min(100, Math.round((answeredQuestions / totalQuestions) * 100)) : 0;
+      }
+
+      const safeRateText = rate !== null && Number.isFinite(rate) ? (rate + '%') : '—（未学習）';
+      const safeCompRate = Number.isFinite(completionRate) ? Math.min(100, Math.max(0, completionRate)) : 0;
+      const color = subj ? getCategoryColor(subj.category) : 'var(--accent-solid)';
+      unitStatsHint.innerHTML =
+        '<div class="setup-unit-stats-row">' +
+          '<span class="setup-unit-stats-title">' + escapeHtml(hintLabel) + '</span>' +
+          '<span class="setup-unit-stats-metrics">' +
+            '<span>正答率: <strong>' + safeRateText + '</strong></span>' +
+            '<span>完了率: <strong>' + safeCompRate + '%</strong>（' + answeredQuestions + '/' + totalQuestions + '問）</span>' +
+          '</span>' +
+        '</div>' +
+        '<div class="unit-progress-bar" aria-hidden="true">' +
+          '<div class="unit-progress-fill" style="width:' + safeCompRate + '%;background:' + color + '"></div>' +
+        '</div>';
+    }
   }
 
   // === クイズエンジン ===
   function startQuizFromSetup() {
-    const unitId = document.getElementById('setup-unit').value;
+    const unitEl = document.getElementById('setup-unit');
+    const unitId = unitEl ? unitEl.value : 'all';
     const extraOpts = getVocabBookConfig(selectedSubjectId)
       ? { directionFilter: quizDirectionFilter, range: getSetupRange(selectedSubjectId) }
       : null;
+    const pool = getFilteredSetupPool();
+    const setupCountEl = document.getElementById('setup-count-num');
+    const settingsCount = parseInt((Storage.getSettings() || {}).questionCount, 10);
+    const rawCount = setupCountEl ? parseInt(setupCountEl.value, 10) : NaN;
+    const requestedCount = !isNaN(rawCount)
+      ? rawCount
+      : (!isNaN(settingsCount) && settingsCount >= 1 ? settingsCount : 10);
+    const selectedCount = pool.length > 0
+      ? Math.min(pool.length, Math.max(1, requestedCount))
+      : Math.max(1, requestedCount);
     UI.closeModal('modal-subject-setup');
-    startQuiz(selectedSubjectId, unitId, quizTypeFilter, difficultyFilter, extraOpts);
+    startQuiz(selectedSubjectId, unitId, quizTypeFilter, difficultyFilter, extraOpts, selectedCount);
   }
 
   function openQuestionList() {
@@ -824,7 +1004,7 @@ window.App = (function () {
     });
   }
 
-  function startQuiz(subjectId, unitId, typeFilter, diffFilter, extraOpts) {
+  function startQuiz(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount) {
     let pool = allQuestions.filter(q => q.subjectId === subjectId);
     const vocabCfg = getVocabBookConfig(subjectId);
     if (vocabCfg && extraOpts) {
@@ -842,8 +1022,15 @@ window.App = (function () {
 
     if (pool.length === 0) { UI.showToast('該当する問題がありません', 'warning'); return; }
 
-    const settings = Storage.getSettings();
-    const count = Math.min(pool.length, settings.questionCount);
+    const settings = Storage.getSettings() || {};
+    const overrideCount = questionCount != null
+      ? parseInt(questionCount, 10)
+      : (extraOpts && extraOpts.questionCount != null ? parseInt(extraOpts.questionCount, 10) : NaN);
+    const settingsCount = parseInt(settings.questionCount, 10);
+    const targetCount = !isNaN(overrideCount)
+      ? overrideCount
+      : (!isNaN(settingsCount) ? settingsCount : 10);
+    const count = Math.min(pool.length, Math.max(1, targetCount));
     const shuffled = shuffleArray(pool).slice(0, count);
 
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: subjectId, config: { unitId, typeFilter, diffFilter, extraOpts } };
