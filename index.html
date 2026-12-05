@@ -462,7 +462,11 @@
 <div class="modal" id="modal-subject-setup" role="dialog" aria-modal="true" aria-labelledby="setup-subject-title">
 <div class="modal-content" tabindex="-1">
   <div class="modal-header"><h2 id="setup-subject-title">出題設定</h2><button type="button" class="modal-close" aria-label="出題設定モーダルを閉じる" onclick="UI.closeModal('modal-subject-setup')">✕</button></div>
-  <div class="form-group"><label class="form-label" for="setup-unit">単元を選択</label><select class="select" id="setup-unit"><option value="all">すべて</option></select></div>
+  <div class="form-group">
+    <label class="form-label" for="setup-unit">単元を選択</label>
+    <select class="select" id="setup-unit"><option value="all">すべて</option></select>
+    <div class="setup-unit-stats" id="setup-unit-stats" aria-live="polite"></div>
+  </div>
   <!-- 単語帳（ターゲット1900・英検準1級 単熟語EX・古文単語330）用 番号範囲指定 -->
   <div class="form-group" id="setup-range-group-container" style="display:none">
     <label class="form-label" id="setup-range-label" for="setup-range-start">出題番号の範囲指定（1〜1900）</label>
@@ -488,12 +492,24 @@
   <div class="form-group" id="setup-diff-group-container"><span class="form-label" id="label-setup-diff">難易度</span>
     <div class="filter-btn-group" id="filter-diff-group" role="group" aria-labelledby="label-setup-diff"><button type="button" class="btn btn-sm active" data-diff="all" onclick="App.setDifficulty(this)">すべて</button><button type="button" class="btn btn-sm" data-diff="1" onclick="App.setDifficulty(this)">🟢 基礎</button><button type="button" class="btn btn-sm" data-diff="2" onclick="App.setDifficulty(this)">🟡 標準</button><button type="button" class="btn btn-sm" data-diff="3" onclick="App.setDifficulty(this)">🔴 応用</button></div>
   </div>
+  <div class="form-group setup-count-group" id="setup-count-group-container">
+    <div class="setup-count-header">
+      <div>
+        <label class="form-label" for="setup-count-num" style="margin-bottom:2px">出題数</label>
+        <div class="setup-count-desc">1回のクイズで出題される問題数</div>
+      </div>
+      <input type="number" class="input setup-count-num" id="setup-count-num" min="1" max="500" value="10" aria-label="出題数">
+    </div>
+    <input type="range" class="setup-count-range" id="setup-count-range" min="1" max="200" value="10" aria-label="出題数スライダー">
+    <div class="setup-count-ticks" aria-hidden="true"><span>1</span><span>50</span><span>100</span><span>200</span></div>
+  </div>
   <div class="filter-summary" id="filter-summary">
     <div class="filter-summary-item">📋 タイプ: <span class="filter-summary-value" id="summary-type">すべて</span></div>
     <div class="filter-summary-item" id="summary-diff-item">📊 難易度: <span class="filter-summary-value" id="summary-diff">すべて</span></div>
     <div class="filter-summary-item" id="summary-dir-item" style="display:none">🔄 方式: <span class="filter-summary-value" id="summary-dir">ランダム</span></div>
     <div class="filter-summary-item" id="summary-range-item" style="display:none">🔢 範囲: <span class="filter-summary-value" id="summary-range">No.1〜1900</span></div>
     <div class="filter-summary-item">📝 対象: <span class="filter-summary-value" id="summary-count">0問</span></div>
+    <div class="filter-summary-item">🎯 出題数: <span class="filter-summary-value" id="summary-quiz-count">10問</span></div>
   </div>
   <button type="button" class="btn btn-primary btn-block mt-16" onclick="App.startQuizFromSetup()">🚀 スタート</button>
   <button type="button" class="btn btn-secondary btn-block mt-8" onclick="App.openQuestionList()">問題一覧を見る</button>
