@@ -938,6 +938,9 @@ window.App = (function () {
   }
 
   function renderQuestion() {
+    if (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.cleanup === 'function') {
+      window.Handwriting.cleanup();
+    }
     const q = currentQuiz.questions[currentQuiz.currentIndex];
     if (!q) { showResults(); return; }
     UI.updateProgress(currentQuiz.currentIndex + 1, currentQuiz.questions.length);
@@ -946,6 +949,7 @@ window.App = (function () {
     const area = document.getElementById('quiz-area');
     const typeLabel = { '選択': '選択問題', '記述': '記述問題', '○×': '○×問題' };
     let html = '<div class="card quiz-question-card"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div><div class="question-text">' + escapeHtml(q.question) + '</div>';
+    let isDescriptive = false;
 
     if (q.type === '選択') {
       const displayChoices = shuffleArray(q.choices || []);
@@ -953,10 +957,23 @@ window.App = (function () {
     } else if (q.type === '○×') {
       html += '<div class="tf-buttons"><button class="tf-btn" data-tf="○" onclick="App.selectTF(this)">○</button><button class="tf-btn" data-tf="×" onclick="App.selectTF(this)">×</button></div>';
     } else {
-      html += '<div class="answer-input"><input type="text" class="input" id="answer-text" placeholder="回答を入力..." onkeydown="if(event.key===\'Enter\')App.submitAnswer()"><button class="btn btn-primary btn-block mt-8" onclick="App.submitAnswer()">回答する</button></div>';
+      isDescriptive = true;
+      html += '<div class="answer-input" id="descriptive-answer-box">' +
+        '<div id="handwriting-host"></div>' +
+        '<input type="text" class="input" id="answer-text" placeholder="回答を入力..." onkeydown="if(event.key===\'Enter\')App.submitAnswer()">' +
+        '<button class="btn btn-primary btn-block mt-8" onclick="App.submitAnswer()">回答する</button>' +
+        '</div>';
     }
     html += '</div>';
     area.innerHTML = html;
+
+    if (isDescriptive && typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.mount === 'function') {
+      window.Handwriting.mount({
+        host: document.getElementById('handwriting-host'),
+        input: document.getElementById('answer-text'),
+        question: q
+      });
+    }
   }
 
   function selectChoice(btn) {
@@ -976,6 +993,9 @@ window.App = (function () {
   function submitAnswer() {
     const input = document.getElementById('answer-text');
     if (!input) return;
+    if (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.flushRecognition === 'function') {
+      window.Handwriting.flushRecognition(input);
+    }
     const value = input.value.trim();
     if (!value) { UI.showToast('回答を入力してください', 'warning'); return; }
     checkAnswer(value);
@@ -986,8 +1006,31 @@ window.App = (function () {
     let isCorrect = false;
 
     if (q.type === '記述') {
-      // 空白除去・波ダッシュ表記ゆれ統一のうえで正誤判定する
-      const normalize = s => s.replace(/\s+/g, '').replace(/[〜～]/g, '〜').toLowerCase();
+      // 空白除去・波ダッシュ表記ゆれ・全角半角・数式/イオン上付き下付き表記の統一のうえで正誤判定する
+      const normalize = (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.normalizeAnswer === 'function')
+        ? window.Handwriting.normalizeAnswer
+        : function (s) {
+            const subMap = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-', '₌': '=', '₍': '(', '₎': ')' };
+            const supMap = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', '⁼': '=', '⁽': '(', '⁾': ')', 'ⁿ': 'n', 'ⁱ': 'i' };
+            return String(s == null ? '' : s)
+              .replace(/\u3000/g, ' ')
+              .replace(/[\uFF01-\uFF5D]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+              .replace(/[〜～\uFF5E]/g, '〜')
+              .replace(/[−‐‑–—―]/g, '-')
+              .replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi')
+              .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎]/g, ch => subMap[ch] || ch)
+              .replace(/_{([0-9]+)}/g, '$1').replace(/_([0-9]+)/g, '$1')
+              .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ]+/g, run => '^' + run.split('').map(c => supMap[c] || c).join(''))
+              .replace(/\^\{([^}]+)\}/g, '^$1')
+              .replace(/\^([0-9]*[+-])(?![A-Za-z0-9.(])/g, '$1')
+              .replace(/√\s*\(([^)]+)\)/g, 'sqrt($1)')
+              .replace(/√\s*([A-Za-z0-9]+)/g, 'sqrt($1)')
+              .replace(/√/g, 'sqrt')
+              .replace(/\bsqrt\s+([A-Za-z0-9]+)/gi, 'sqrt($1)')
+              .replace(/\bsqrt([0-9]+|[A-Za-z])(?![A-Za-z0-9(])/gi, 'sqrt($1)')
+              .replace(/\s+/g, '')
+              .toLowerCase();
+          };
       isCorrect = normalize(userAnswer) === normalize(q.answer);
       if (!isCorrect && q.alternativeAnswers) {
         isCorrect = q.alternativeAnswers.some(a => normalize(userAnswer) === normalize(a));
