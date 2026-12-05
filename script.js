@@ -431,20 +431,14 @@ window.App = (function () {
 
   // === ホーム画面 ===
   function renderHome() {
-    const stats = Storage.getStats();
-    document.getElementById('stat-total').textContent = stats.total;
-    document.getElementById('stat-correct').textContent = stats.correct;
-    document.getElementById('stat-rate').textContent = stats.rate + '%';
-
-    // 連続正解計算
     const history = Storage.getHistory();
-    let streak = 0;
-    for (const h of history) { if (h.correct) streak++; else break; }
-    document.getElementById('stat-streak').textContent = streak;
 
     // 間違い数
-    const wrongIds = Storage.getWrongQuestionIds();
-    document.getElementById('wrong-count-label').textContent = wrongIds.length + '問';
+    const wrongCountEl = document.getElementById('wrong-count-label');
+    if (wrongCountEl) {
+      const wrongIds = Storage.getWrongQuestionIds();
+      wrongCountEl.textContent = wrongIds.length + '問';
+    }
 
     // 教科別正答率
     renderSubjectAccuracy();
@@ -455,6 +449,7 @@ window.App = (function () {
 
   function renderRecentActivity(items) {
     const el = document.getElementById('recent-list');
+    if (!el) return;
     if (!items || items.length === 0) {
       el.innerHTML = '<p class="text-muted" style="padding:20px;text-align:center">最近の学習履歴がここに表示されます。</p>';
       return;
@@ -465,11 +460,14 @@ window.App = (function () {
     // 連続する同一教科の回答を1件のまとまりとして集計する
     const grouped = [];
     for (const item of items) {
+      if (!item || !item.subjectId) continue;
       const prev = grouped[grouped.length - 1];
       if (prev && prev.subjectId === item.subjectId) {
         prev.total += 1;
         if (item.correct) prev.correct += 1;
-        if (item.timestamp > prev.latestTimestamp) prev.latestTimestamp = item.timestamp;
+        if (item.timestamp && (!prev.latestTimestamp || item.timestamp > prev.latestTimestamp)) {
+          prev.latestTimestamp = item.timestamp;
+        }
       } else {
         if (grouped.length >= 10) break;
         grouped.push({
@@ -481,22 +479,39 @@ window.App = (function () {
       }
     }
 
+    if (grouped.length === 0) {
+      el.innerHTML = '<p class="text-muted" style="padding:20px;text-align:center">最近の学習履歴がここに表示されます。</p>';
+      return;
+    }
+
     el.innerHTML = grouped.map(group => {
       const subj = subjectMap[group.subjectId];
       const color = subj ? getCategoryColor(subj.category) : '#6C63FF';
       const name = subj ? subj.name : '不明';
       let dotColor;
+      let dotStatusText;
       let summaryText;
       if (group.total === 1) {
-        dotColor = group.correct === 1 ? 'var(--correct)' : 'var(--incorrect)';
-        summaryText = group.correct === 1 ? '✓ 正解' : '✕ 不正解';
+        const isCorrect = group.correct === 1;
+        dotColor = isCorrect ? 'var(--correct)' : 'var(--incorrect)';
+        dotStatusText = isCorrect ? '正解' : '不正解';
+        summaryText = isCorrect ? '✓ 正解' : '✕ 不正解';
       } else {
         const rate = Math.round((group.correct / group.total) * 100);
-        dotColor = rate >= 80 ? 'var(--correct)' : (rate >= 50 ? 'var(--warning)' : 'var(--incorrect)');
+        if (rate >= 80) {
+          dotColor = 'var(--correct)';
+          dotStatusText = '正答率 80%以上';
+        } else if (rate >= 50) {
+          dotColor = 'var(--warning)';
+          dotStatusText = '正答率 50〜79%';
+        } else {
+          dotColor = 'var(--incorrect)';
+          dotStatusText = '正答率 50%未満';
+        }
         summaryText = group.total + '問回答（正解 ' + group.correct + '問・' + rate + '%）';
       }
       return '<div class="activity-item">' +
-        '<div class="activity-dot" style="background:' + dotColor + ';color:' + dotColor + '"></div>' +
+        '<div class="activity-dot" aria-hidden="true" title="' + dotStatusText + '" style="background:' + dotColor + ';color:' + dotColor + '"></div>' +
         '<div style="flex:1;min-width:0"><span style="color:' + color + ';font-weight:600">' + escapeHtml(name) + '</span>' +
         '<span class="text-muted" style="margin-left:8px;font-size:.82rem">' + summaryText + '</span></div>' +
         '<div class="text-muted" style="font-size:.78rem;font-variant-numeric:tabular-nums;flex-shrink:0">' + UI.formatDate(group.latestTimestamp) + '</div>' +
@@ -1616,6 +1631,7 @@ window.App = (function () {
   function renderSubjectAccuracy() {
     const subjectStats = Storage.getSubjectStats();
     const el = document.getElementById('subject-accuracy-list');
+    if (!el) return;
     const statsEntries = subjects.map(s => {
       const st = subjectStats[s.id];
       if (!st || st.total === 0) return null;
@@ -1623,19 +1639,31 @@ window.App = (function () {
     }).filter(Boolean);
 
     if (statsEntries.length === 0) {
-      el.innerHTML = '<p class="text-muted" style="padding:20px;text-align:center">まだ学習記録がありません</p>';
+      el.innerHTML = '<p class="text-muted" style="padding:20px;text-align:center">まだ学習記録がありません。「教科」または「クイックスタート」から演習を始めましょう。</p>';
       return;
     }
 
     el.innerHTML = statsEntries.map(e => {
       const color = getCategoryColor(e.subject.category);
+      const streak = Number(e.stats.streak) || 0;
+      const maxStreak = Number(e.stats.maxStreak) || 0;
+      const streakClass = streak > 0 ? 'accuracy-streak-pill is-active' : 'accuracy-streak-pill';
+      const bestHtml = maxStreak > streak
+        ? '<span class="accuracy-best-streak" title="これまでの最高連続正解数">最高 ' + maxStreak + '問</span>'
+        : '';
       return '<div class="accuracy-item">' +
         '<div class="accuracy-header">' +
-        '<span class="accuracy-name" style="color:' + color + '">' + e.subject.name + '</span>' +
+        '<span class="accuracy-name" style="color:' + color + '">' + escapeHtml(e.subject.name) + '</span>' +
         '<span class="accuracy-rate">' + e.stats.rate + '%</span>' +
         '</div>' +
         '<div class="accuracy-bar"><div class="accuracy-bar-fill" style="width:' + e.stats.rate + '%;background:' + color + '"></div></div>' +
-        '<div class="accuracy-detail text-muted">' + e.stats.correct + ' / ' + e.stats.total + ' 正解</div>' +
+        '<div class="accuracy-detail text-muted">' +
+        '<span class="accuracy-counts">' + e.stats.correct + ' / ' + e.stats.total + ' 正解</span>' +
+        '<span class="accuracy-streak-wrap">' +
+        '<span class="' + streakClass + '"><span aria-hidden="true">🔥</span> 連続正解: ' + streak + '問</span>' +
+        bestHtml +
+        '</span>' +
+        '</div>' +
         '</div>';
     }).join('');
   }
