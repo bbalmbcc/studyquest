@@ -68,17 +68,105 @@ window.Storage = (function () {
   function getSubjectStats() {
     const history = getHistory();
     const stats = {};
+    // 各教科の現在連続正解数・最高連続正解数を算出するための内部状態（historyはunshiftにより先頭が最新）
+    const tracker = {};
+
     history.forEach(h => {
-      if (!stats[h.subjectId]) {
-        stats[h.subjectId] = { total: 0, correct: 0 };
+      if (!h || !h.subjectId) return;
+      const sid = h.subjectId;
+      if (!stats[sid]) {
+        stats[sid] = { total: 0, correct: 0, rate: 0, streak: 0, maxStreak: 0 };
+        tracker[sid] = { streakClosed: false, running: 0 };
       }
-      stats[h.subjectId].total++;
-      if (h.correct) stats[h.subjectId].correct++;
+      const st = stats[sid];
+      const tr = tracker[sid];
+      st.total++;
+      if (h.correct) {
+        st.correct++;
+        // 先頭（最新）から最初の誤答までの連続正解数をカウント
+        if (!tr.streakClosed) st.streak++;
+        tr.running++;
+        if (tr.running > st.maxStreak) st.maxStreak = tr.running;
+      } else {
+        tr.streakClosed = true;
+        tr.running = 0;
+      }
     });
+
     Object.keys(stats).forEach(key => {
       stats[key].rate = stats[key].total > 0
         ? Math.round((stats[key].correct / stats[key].total) * 100) : 0;
     });
+    return stats;
+  }
+
+  /**
+   * 単元別の正答率と完了率を集計する（unitId を持たない旧履歴にも対応）
+   * @param {Array<Object>} allQuestions
+   * @returns {Object<string, {attempts:number, correct:number, rate:number|null, answeredQuestions:number, totalQuestions:number, completionRate:number}>}
+   */
+  function getUnitStats(allQuestions) {
+    const questions = Array.isArray(allQuestions) ? allQuestions : [];
+    const history = getHistory();
+    const stats = {};
+    const questionToUnit = Object.create(null);
+    const answeredSets = Object.create(null);
+
+    function ensureUnit(unitId) {
+      if (!Object.prototype.hasOwnProperty.call(stats, unitId)) {
+        stats[unitId] = {
+          attempts: 0,
+          correct: 0,
+          rate: null,
+          answeredQuestions: 0,
+          totalQuestions: 0,
+          completionRate: 0
+        };
+        answeredSets[unitId] = new Set();
+      }
+      return stats[unitId];
+    }
+
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      if (!q || typeof q !== 'object') continue;
+      const unitId = q.unitId;
+      if (typeof unitId !== 'string' || unitId.length === 0) continue;
+      ensureUnit(unitId).totalQuestions++;
+      if (q.id != null && q.id !== '') {
+        questionToUnit[String(q.id)] = unitId;
+      }
+    }
+
+    for (let i = 0; i < history.length; i++) {
+      const entry = history[i];
+      if (!entry || typeof entry !== 'object') continue;
+      const qKey = entry.questionId != null && entry.questionId !== '' ? String(entry.questionId) : '';
+      const mappedUnitId = qKey && Object.prototype.hasOwnProperty.call(questionToUnit, qKey)
+        ? questionToUnit[qKey]
+        : '';
+      const fallbackUnitId = typeof entry.unitId === 'string' && entry.unitId.length > 0 ? entry.unitId : '';
+      const unitId = mappedUnitId || fallbackUnitId;
+      if (!unitId) continue;
+
+      const unitStat = ensureUnit(unitId);
+      unitStat.attempts++;
+      if (entry.correct) unitStat.correct++;
+      if (qKey) answeredSets[unitId].add(qKey);
+    }
+
+    const unitIds = Object.keys(stats);
+    for (let i = 0; i < unitIds.length; i++) {
+      const uid = unitIds[i];
+      const u = stats[uid];
+      const answeredCount = answeredSets[uid].size;
+      u.answeredQuestions = answeredCount;
+      u.rate = u.attempts > 0 ? Math.round((u.correct / u.attempts) * 100) : null;
+      u.completionRate = u.totalQuestions > 0
+        ? Math.min(100, Math.round((answeredCount / u.totalQuestions) * 100))
+        : 0;
+    }
+
     return stats;
   }
 
@@ -179,7 +267,7 @@ window.Storage = (function () {
 
   return {
     getHistory, addHistoryEntry, clearHistory,
-    getStats, getSubjectStats,
+    getStats, getSubjectStats, getUnitStats,
     getWrongAnswers, addWrongAnswer, removeWrongAnswer, getWrongQuestionIds,
     getSettings, saveSettings,
     getCustomQuestions, addCustomQuestions, deleteCustomQuestion, clearCustomQuestions,
