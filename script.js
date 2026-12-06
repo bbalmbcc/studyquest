@@ -359,31 +359,60 @@ window.App = (function () {
     return generated;
   }
 
+  const EXTRA_QUESTION_FILES = [
+    'data/questions_common_test.json',
+    'data/questions_science_past.json',
+    'data/questions_highschool.json'
+  ];
+
   async function loadData() {
     try {
       const vocabEntries = Object.entries(VOCAB_BOOK_CONFIG);
       const ts = Date.now();
-      const [subRes, qRes, ...vocabResults] = await Promise.all([
+      const [subRes, qRes, ...restResults] = await Promise.all([
         fetch('data/subjects.json?t=' + ts).then(r => r.json()),
         fetch('data/questions.json?t=' + ts).then(r => r.json()),
+        ...EXTRA_QUESTION_FILES.map(file =>
+          fetch(file + '?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null)
+        ),
         ...vocabEntries.map(([, cfg]) =>
           fetch(cfg.file + '?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null)
         )
       ]);
+      const extraResults = restResults.slice(0, EXTRA_QUESTION_FILES.length);
+      const vocabResults = restResults.slice(EXTRA_QUESTION_FILES.length);
       subjects = subRes.subjects || [];
-      allQuestions = qRes.questions || [];
+      allQuestions = (qRes.questions || []).slice();
+      const seenQuestionIds = new Set(allQuestions.map(q => q.id));
+      for (const extraJson of extraResults) {
+        if (extraJson && Array.isArray(extraJson.questions)) {
+          for (const eq of extraJson.questions) {
+            if (eq && eq.id && !seenQuestionIds.has(eq.id)) {
+              seenQuestionIds.add(eq.id);
+              allQuestions.push(eq);
+            }
+          }
+        }
+      }
       vocabEntries.forEach(([sid], idx) => {
         const vJson = vocabResults[idx];
         if (vJson) {
           vocabCache[sid] = vJson;
-          allQuestions = allQuestions.concat(buildVocabBookQuestions(sid, vJson));
+          for (const vq of buildVocabBookQuestions(sid, vJson)) {
+            if (!seenQuestionIds.has(vq.id)) {
+              seenQuestionIds.add(vq.id);
+              allQuestions.push(vq);
+            }
+          }
         }
       });
       // カスタム問題を追加（サーバーにまだ反映されていないもの）
       const custom = Storage.getCustomQuestions();
-      const serverIds = new Set(allQuestions.map(q => q.id));
       for (const cq of custom) {
-        if (!serverIds.has(cq.id)) allQuestions.push(cq);
+        if (!seenQuestionIds.has(cq.id)) {
+          seenQuestionIds.add(cq.id);
+          allQuestions.push(cq);
+        }
       }
     } catch (e) {
       console.error('データ読み込みエラー:', e);
@@ -1045,6 +1074,7 @@ window.App = (function () {
     }
     document.getElementById('quiz-unit-name').textContent = unitLabel;
 
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1074,6 +1104,7 @@ window.App = (function () {
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: 'mixed', config: {} };
     document.getElementById('quiz-subject-name').textContent = '教科混合モード';
     document.getElementById('quiz-unit-name').textContent = '';
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1088,6 +1119,7 @@ window.App = (function () {
     const subj = subjects.find(s => s.id === subjectId);
     document.getElementById('quiz-subject-name').textContent = '教科統一: ' + (subj ? subj.name : '');
     document.getElementById('quiz-unit-name').textContent = '';
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1136,6 +1168,7 @@ window.App = (function () {
     const subj = subjectId ? subjects.find(s => s.id === subjectId) : null;
     document.getElementById('quiz-subject-name').textContent = '間違い復習' + (subj ? ' - ' + subj.name : '');
     document.getElementById('quiz-unit-name').textContent = shuffled.length + '問';
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1163,22 +1196,49 @@ window.App = (function () {
       html += '<div class="answer-input" id="descriptive-answer-box">' +
         '<div id="handwriting-host"></div>' +
         '<input type="text" class="input" id="answer-text" placeholder="回答を入力..." onkeydown="if(event.key===\'Enter\')App.submitAnswer()">' +
-        '<button class="btn btn-primary btn-block mt-8" onclick="App.submitAnswer()">回答する</button>' +
+        '<button type="button" class="btn btn-primary btn-block mt-8" id="btn-submit-answer" onclick="App.submitAnswer()">回答する</button>' +
         '</div>';
     }
     html += '</div>';
     area.innerHTML = html;
 
-    if (isDescriptive && typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.mount === 'function') {
-      window.Handwriting.mount({
-        host: document.getElementById('handwriting-host'),
-        input: document.getElementById('answer-text'),
-        question: q
-      });
+    if (isDescriptive) {
+      const answerInput = document.getElementById('answer-text');
+      if (answerInput) {
+        answerInput.disabled = false;
+        if (typeof answerInput.removeAttribute === 'function') {
+          answerInput.removeAttribute('aria-disabled');
+        }
+      }
+      const submitBtn = document.getElementById('btn-submit-answer');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        if (submitBtn.style) submitBtn.style.pointerEvents = '';
+        if (typeof submitBtn.removeAttribute === 'function') {
+          submitBtn.removeAttribute('aria-disabled');
+        }
+      }
+      if (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.mount === 'function') {
+        window.Handwriting.mount({
+          host: document.getElementById('handwriting-host'),
+          input: answerInput,
+          question: q
+        });
+      }
     }
   }
 
+  function canAnswerCurrentQuestion() {
+    if (typeof UI !== 'undefined' && typeof UI.isQuizActive === 'function' && !UI.isQuizActive()) return false;
+    if (!currentQuiz || !Array.isArray(currentQuiz.questions)) return false;
+    if (currentQuiz.currentIndex < 0 || currentQuiz.currentIndex >= currentQuiz.questions.length) return false;
+    if (!currentQuiz.questions[currentQuiz.currentIndex]) return false;
+    if (Array.isArray(currentQuiz.answers) && currentQuiz.answers.length > currentQuiz.currentIndex) return false;
+    return true;
+  }
+
   function selectChoice(btn) {
+    if (!canAnswerCurrentQuestion()) return;
     if (btn.classList.contains('correct') || btn.classList.contains('incorrect')) return;
     document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
@@ -1186,6 +1246,7 @@ window.App = (function () {
   }
 
   function selectTF(btn) {
+    if (!canAnswerCurrentQuestion()) return;
     if (btn.classList.contains('correct') || btn.classList.contains('incorrect')) return;
     document.querySelectorAll('.tf-btn').forEach(b => { b.classList.remove('selected-o', 'selected-x'); });
     btn.classList.add(btn.dataset.tf === '○' ? 'selected-o' : 'selected-x');
@@ -1193,18 +1254,21 @@ window.App = (function () {
   }
 
   function submitAnswer() {
+    if (!canAnswerCurrentQuestion()) return;
     const input = document.getElementById('answer-text');
-    if (!input) return;
+    if (!input || input.disabled) return;
     if (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.flushRecognition === 'function') {
       window.Handwriting.flushRecognition(input);
     }
-    const value = input.value.trim();
+    const value = (input.value || '').trim();
     if (!value) { UI.showToast('回答を入力してください', 'warning'); return; }
     checkAnswer(value);
   }
 
   function checkAnswer(userAnswer) {
+    if (!canAnswerCurrentQuestion()) return;
     const q = currentQuiz.questions[currentQuiz.currentIndex];
+    if (!q) return;
     let isCorrect = false;
 
     if (q.type === '記述') {
@@ -1249,6 +1313,7 @@ window.App = (function () {
   }
 
   function showFeedback(q, isCorrect, userAnswer) {
+    if (!q) return;
     // ボタンの色を変える
     if (q.type === '選択') {
       document.querySelectorAll('.choice-btn').forEach(b => {
@@ -1263,6 +1328,19 @@ window.App = (function () {
         else if (b.dataset.tf === userAnswer && !isCorrect) b.classList.add('incorrect');
         b.style.pointerEvents = 'none';
       });
+    } else {
+      const input = document.getElementById('answer-text');
+      if (input) {
+        input.disabled = true;
+        if (typeof input.setAttribute === 'function') input.setAttribute('aria-disabled', 'true');
+      }
+      const box = document.getElementById('descriptive-answer-box');
+      const submitBtn = document.getElementById('btn-submit-answer') ||
+        (box && typeof box.querySelector === 'function' ? box.querySelector('button[onclick*="submitAnswer"]') : null);
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        if (submitBtn.style) submitBtn.style.pointerEvents = 'none';
+      }
     }
 
     const settings = Storage.getSettings();
@@ -1286,6 +1364,7 @@ window.App = (function () {
   }
 
   function nextQuestion() {
+    if (typeof UI !== 'undefined' && typeof UI.isQuizActive === 'function' && !UI.isQuizActive()) return;
     currentQuiz.currentIndex++;
     if (currentQuiz.currentIndex >= currentQuiz.questions.length) { showResults(); return; }
     renderQuestion();
@@ -1293,8 +1372,13 @@ window.App = (function () {
 
   function quitQuiz() {
     UI.confirm('クイズを終了しますか？', () => {
-      if (currentQuiz.answers.length > 0) showResults();
-      else UI.navigateTo('home', { onEnter: renderHome });
+      if (currentQuiz.answers.length > 0) {
+        showResults();
+      } else {
+        currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
+        UI.navigateTo('home', { onEnter: renderHome });
+        UI.setQuizActive(false);
+      }
     });
   }
 
@@ -1314,6 +1398,7 @@ window.App = (function () {
         renderReviewList();
       }
     });
+    UI.setQuizActive(false);
   }
 
   function renderReviewList() {
@@ -1328,9 +1413,15 @@ window.App = (function () {
   }
 
   function retryQuiz() {
+    if (!currentQuiz.questions || currentQuiz.questions.length === 0) {
+      UI.setQuizActive(false);
+      UI.navigateTo('home');
+      return;
+    }
     currentQuiz.currentIndex = 0;
     currentQuiz.answers = [];
     currentQuiz.questions = shuffleArray(currentQuiz.questions);
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: renderQuestion });
   }
 
@@ -1340,6 +1431,7 @@ window.App = (function () {
     currentQuiz.questions = shuffleArray(wrongQs);
     currentQuiz.currentIndex = 0;
     currentQuiz.answers = [];
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: renderQuestion });
   }
 
@@ -1726,6 +1818,13 @@ window.App = (function () {
 
   // === ナビゲーション ===
   function onNavigate(screen) {
+    if (screen === 'quiz') {
+      if (!UI.isQuizActive()) {
+        UI.navigateTo('home');
+        renderHome();
+      }
+      return;
+    }
     if (screen === 'home') renderHome();
     if (screen === 'subjects') renderSubjects();
     if (screen === 'settings') { initSettings(); document.getElementById('storage-usage').textContent = Storage.getStorageUsage().formatted; }

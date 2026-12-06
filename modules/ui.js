@@ -6,6 +6,139 @@ window.UI = (function () {
   const screens = ['home', 'subjects', 'quiz', 'results', 'settings'];
   const modalOpenerStack = [];
   let modalA11yInitialized = false;
+  let quizActive = false;
+  let hashGuardInitialized = false;
+
+  function isQuizActive() {
+    return quizActive;
+  }
+
+  function syncQuizTabVisibility() {
+    if (typeof document === 'undefined') return;
+    const navQuiz = (typeof document.getElementById === 'function' ? document.getElementById('nav-quiz') : null) ||
+      (typeof document.querySelector === 'function' ? document.querySelector('[data-nav="quiz"]') : null);
+    if (!navQuiz) return;
+
+    if (quizActive) {
+      navQuiz.hidden = false;
+      if (typeof navQuiz.removeAttribute === 'function') {
+        navQuiz.removeAttribute('hidden');
+        navQuiz.removeAttribute('aria-hidden');
+      }
+    } else {
+      navQuiz.hidden = true;
+      if (typeof navQuiz.setAttribute === 'function') {
+        navQuiz.setAttribute('hidden', '');
+        navQuiz.setAttribute('aria-hidden', 'true');
+      }
+      if (typeof navQuiz.removeAttribute === 'function') {
+        navQuiz.removeAttribute('aria-current');
+      }
+      if (navQuiz.classList && typeof navQuiz.classList.remove === 'function') {
+        navQuiz.classList.remove('active');
+      }
+    }
+  }
+
+  function hasQuizUrlIntent() {
+    if (typeof window === 'undefined' || !window.location) return false;
+    const hash = typeof window.location.hash === 'string' ? window.location.hash.trim().toLowerCase() : '';
+    if (hash === '#quiz' || hash === '#screen-quiz') return true;
+    const search = typeof window.location.search === 'string' ? window.location.search : '';
+    if (!search) return false;
+    if (typeof URLSearchParams === 'function') {
+      try {
+        const params = new URLSearchParams(search);
+        const screenParam = (params.get('screen') || '').trim().toLowerCase();
+        const tabParam = (params.get('tab') || '').trim().toLowerCase();
+        if (screenParam === 'quiz' || tabParam === 'quiz') return true;
+      } catch (e) {}
+    } else if (/[?&](?:screen|tab)=quiz(?:&|$)/i.test(search)) {
+      return true;
+    }
+    return false;
+  }
+
+  function clearQuizUrlParams() {
+    if (typeof window === 'undefined' || !window.location) return;
+    const rawHash = typeof window.location.hash === 'string' ? window.location.hash : '';
+    const hashLower = rawHash.trim().toLowerCase();
+    const isQuizHash = (hashLower === '#quiz' || hashLower === '#screen-quiz');
+
+    let nextSearch = typeof window.location.search === 'string' ? window.location.search : '';
+    let searchChanged = false;
+    if (nextSearch && typeof URLSearchParams === 'function') {
+      try {
+        const params = new URLSearchParams(nextSearch);
+        if ((params.get('screen') || '').trim().toLowerCase() === 'quiz') {
+          params.delete('screen');
+          searchChanged = true;
+        }
+        if ((params.get('tab') || '').trim().toLowerCase() === 'quiz') {
+          params.delete('tab');
+          searchChanged = true;
+        }
+        if (searchChanged) {
+          const qs = params.toString();
+          nextSearch = qs ? ('?' + qs) : '';
+        }
+      } catch (e) {}
+    }
+
+    if (!isQuizHash && !searchChanged) return;
+
+    const nextHash = isQuizHash ? '' : rawHash;
+    let replaced = false;
+    if (typeof window.history !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
+      try {
+        const pathname = typeof window.location.pathname === 'string' ? window.location.pathname : '';
+        if (pathname) {
+          window.history.replaceState(null, '', pathname + nextSearch + nextHash);
+          replaced = true;
+        }
+      } catch (e) {}
+    }
+    if (!replaced && isQuizHash) {
+      try { window.location.hash = ''; } catch (e) {}
+    }
+  }
+
+  function setQuizActive(active) {
+    quizActive = Boolean(active);
+    syncQuizTabVisibility();
+    if (!quizActive && currentScreen === 'quiz') {
+      clearQuizUrlParams();
+      currentScreen = 'home';
+      navigateTo('home');
+    }
+    return quizActive;
+  }
+
+  function handleHashChange() {
+    if (typeof window === 'undefined' || !window.location) return;
+    const hash = typeof window.location.hash === 'string' ? window.location.hash.trim().toLowerCase() : '';
+    if (hash !== '#quiz' && hash !== '#screen-quiz') return;
+
+    if (!isQuizActive()) {
+      clearQuizUrlParams();
+      syncQuizTabVisibility();
+      if (currentScreen !== 'home') {
+        if (currentScreen === 'quiz') currentScreen = 'home';
+        navigateTo('home');
+      } else {
+        updateNavActive('home');
+        updateFooterVisibility('home');
+      }
+      if (typeof window.App !== 'undefined' && window.App && typeof window.App.onNavigate === 'function') {
+        window.App.onNavigate('home');
+      }
+    } else if (currentScreen !== 'quiz') {
+      navigateTo('quiz');
+      if (typeof window.App !== 'undefined' && window.App && typeof window.App.onNavigate === 'function') {
+        window.App.onNavigate('quiz');
+      }
+    }
+  }
 
   function prefersReducedMotion() {
     return typeof window !== 'undefined' &&
@@ -17,10 +150,22 @@ window.UI = (function () {
     applyTheme(window.Storage.getSettings().theme);
     setupNavigation();
     setupModalAccessibility();
+
+    // クイズ進行中でない場合の直接URLアクセス（#quiz / ?screen=quiz / ?tab=quiz）をホームへフォールバック
+    if (!isQuizActive() && (currentScreen === 'quiz' || hasQuizUrlIntent())) {
+      clearQuizUrlParams();
+      currentScreen = 'home';
+    }
+
+    syncQuizTabVisibility();
+
     // 初期画面以外の非表示制御 (アクセシビリティ・構造化対策)
     screens.forEach(s => {
       const el = document.getElementById('screen-' + s);
       if (!el) return;
+      if (el.classList && typeof el.classList.toggle === 'function') {
+        el.classList.toggle('active', s === currentScreen);
+      }
       if (s === currentScreen) {
         el.removeAttribute('hidden');
         el.removeAttribute('aria-hidden');
@@ -31,6 +176,11 @@ window.UI = (function () {
     });
     updateNavActive(currentScreen);
     updateFooterVisibility(currentScreen);
+
+    if (!hashGuardInitialized && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      hashGuardInitialized = true;
+      window.addEventListener('hashchange', handleHashChange);
+    }
   }
 
   // クイズ画面ではフッターのAbout/Contact等を非表示にする
@@ -43,41 +193,118 @@ window.UI = (function () {
   }
 
   // --- 画面遷移 ---
+  let navOutTimer = null;
+  let navCleanupTimer = null;
+
   function navigateTo(screenId, options) {
     if (!screens.includes(screenId)) return;
+    if (screenId === 'quiz' && !isQuizActive()) {
+      clearQuizUrlParams();
+      syncQuizTabVisibility();
+      if (currentScreen === 'quiz') {
+        currentScreen = 'home';
+      }
+      navigateTo('home');
+      return;
+    }
     const current = document.querySelector('.screen.active');
     const next = document.getElementById('screen-' + screenId);
     if (!next) return;
 
-    const fadeMs = prefersReducedMotion() ? 0 : 140;
-    const hasTransition = current && current !== next;
-
-    if (hasTransition) {
-      current.classList.add('fade-out');
-      setTimeout(() => {
-        current.classList.remove('active', 'fade-out');
-        current.setAttribute('hidden', '');
-        current.setAttribute('aria-hidden', 'true');
-      }, fadeMs);
+    // 進行中の遷移タイマーを解除し、連打・途中切替時の取りこぼしを防ぐ
+    if (navOutTimer) {
+      clearTimeout(navOutTimer);
+      navOutTimer = null;
+    }
+    if (navCleanupTimer) {
+      clearTimeout(navCleanupTimer);
+      navCleanupTimer = null;
+    }
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('.screen.fade-out, .screen.fade-in').forEach(el => {
+        if (el !== current && el !== next && el.classList) {
+          el.classList.remove('active', 'fade-out', 'fade-in');
+          if (typeof el.setAttribute === 'function') {
+            el.setAttribute('hidden', '');
+            el.setAttribute('aria-hidden', 'true');
+          }
+        }
+      });
     }
 
-    next.removeAttribute('hidden');
-    next.removeAttribute('aria-hidden');
+    const reducedMotion = prefersReducedMotion();
+    const fadeOutMs = reducedMotion ? 0 : 120;
+    const fadeInMs = reducedMotion ? 120 : 200;
+    const hasTransition = Boolean(current && current !== next);
 
-    setTimeout(() => {
-      next.classList.add('active', 'fade-in');
+    const activateNext = () => {
       if (typeof window.scrollTo === 'function' && hasTransition) {
-        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
-      setTimeout(() => next.classList.remove('fade-in'), Math.max(fadeMs, 100));
-    }, hasTransition ? fadeMs : 0);
+
+      const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+      const hasActiveModal = typeof document.querySelector === 'function' && Boolean(document.querySelector('.modal.active'));
+      const mainEl = typeof document.getElementById === 'function' ? document.getElementById('main-content') : null;
+      const shouldMoveFocus = hasTransition && !hasActiveModal && (
+        !activeEl ||
+        activeEl === document.body ||
+        (current && typeof current.contains === 'function' && current.contains(activeEl)) ||
+        (activeEl && activeEl.closest && Boolean(activeEl.closest('.bottom-nav')))
+      );
+
+      if (next.classList) {
+        next.classList.remove('fade-out');
+        if (typeof next.removeAttribute === 'function') {
+          next.removeAttribute('hidden');
+          next.removeAttribute('aria-hidden');
+        }
+        next.classList.add('active');
+        if (hasTransition) {
+          next.classList.add('fade-in');
+        }
+      }
+
+      if (current && current !== next && current.classList) {
+        current.classList.remove('active', 'fade-out', 'fade-in');
+      }
+
+      // aria-hidden付与前に退場画面内のフォーカスをmainへ移動しa11y警告を防ぐ
+      if (shouldMoveFocus && mainEl && typeof mainEl.focus === 'function') {
+        mainEl.focus({ preventScroll: true });
+      }
+
+      if (current && current !== next && typeof current.setAttribute === 'function') {
+        current.setAttribute('hidden', '');
+        current.setAttribute('aria-hidden', 'true');
+      }
+
+      if (options && typeof options.onEnter === 'function') {
+        options.onEnter();
+      }
+
+      if (hasTransition && next.classList) {
+        navCleanupTimer = setTimeout(() => {
+          navCleanupTimer = null;
+          next.classList.remove('fade-in');
+        }, fadeInMs + 20);
+      }
+    };
 
     currentScreen = screenId;
     updateNavActive(screenId);
     updateFooterVisibility(screenId);
 
-    if (options && options.onEnter) {
-      setTimeout(options.onEnter, hasTransition ? fadeMs + 30 : 30);
+    if (hasTransition && fadeOutMs > 0) {
+      if (current.classList) {
+        current.classList.remove('fade-in');
+        current.classList.add('fade-out');
+      }
+      navOutTimer = setTimeout(() => {
+        navOutTimer = null;
+        activateNext();
+      }, fadeOutMs);
+    } else {
+      activateNext();
     }
   }
 
@@ -85,9 +312,19 @@ window.UI = (function () {
     document.querySelectorAll('[data-nav]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.preventDefault();
-        navigateTo(el.dataset.nav);
+        const targetScreen = el.dataset.nav;
+        if (targetScreen === 'quiz' && !isQuizActive()) {
+          clearQuizUrlParams();
+          syncQuizTabVisibility();
+          navigateTo('home');
+          if (typeof window.App !== 'undefined' && window.App.onNavigate) {
+            window.App.onNavigate('home');
+          }
+          return;
+        }
+        navigateTo(targetScreen);
         if (typeof window.App !== 'undefined' && window.App.onNavigate) {
-          window.App.onNavigate(el.dataset.nav);
+          window.App.onNavigate(targetScreen);
         }
       });
     });
@@ -187,22 +424,93 @@ window.UI = (function () {
   // --- トースト通知 ---
   function showToast(message, type, duration) {
     type = type || 'info';
-    duration = duration || 3000;
+    const baseDuration = duration || (type === 'error' ? 4200 : 3000);
     const container = document.getElementById('toast-container');
     if (!container) return;
+
     const toast = document.createElement('div');
     toast.className = 'toast toast-' + type;
     toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
     const icons = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
     toast.innerHTML = '<span class="toast-icon" aria-hidden="true">' + (icons[type] || '') + '</span><span class="toast-message">' + escapeHtml(message) + '</span>';
+
+    let dismissTimer = null;
+    let removeTimer = null;
+    let dismissed = false;
+    let startedAt = Date.now();
+    let remaining = baseDuration;
+
+    const removeToastEl = () => {
+      if (typeof toast.remove === 'function') {
+        toast.remove();
+      } else if (toast.parentNode && typeof toast.parentNode.removeChild === 'function') {
+        toast.parentNode.removeChild(toast);
+      }
+    };
+
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      if (dismissTimer) {
+        clearTimeout(dismissTimer);
+        dismissTimer = null;
+      }
+      if (toast.classList) {
+        toast.classList.remove('show');
+        toast.classList.add('hide');
+      }
+      const hideDelay = prefersReducedMotion() ? 160 : 220;
+      removeTimer = setTimeout(removeToastEl, hideDelay);
+    };
+
+    const scheduleDismiss = (ms) => {
+      if (dismissed) return;
+      if (dismissTimer) clearTimeout(dismissTimer);
+      startedAt = Date.now();
+      remaining = ms;
+      dismissTimer = setTimeout(dismiss, ms);
+    };
+
+    const pauseDismiss = () => {
+      if (dismissed || !dismissTimer) return;
+      clearTimeout(dismissTimer);
+      dismissTimer = null;
+      remaining = Math.max(1200, remaining - (Date.now() - startedAt));
+    };
+
+    const resumeDismiss = () => {
+      if (dismissed || dismissTimer) return;
+      scheduleDismiss(remaining);
+    };
+
+    toast._dismissToast = dismiss;
+    if (typeof toast.addEventListener === 'function') {
+      toast.addEventListener('mouseenter', pauseDismiss);
+      toast.addEventListener('mouseleave', resumeDismiss);
+      toast.addEventListener('focusin', pauseDismiss);
+      toast.addEventListener('focusout', resumeDismiss);
+    }
+
+    // 過剰なトースト積み上がりを防ぐため、古い通知を順次退場させる
+    if (container.children && container.children.length >= 4) {
+      const oldest = container.children[0];
+      if (oldest && typeof oldest._dismissToast === 'function') {
+        oldest._dismissToast();
+      }
+    }
+
     container.appendChild(toast);
+    if (typeof toast.offsetWidth !== 'undefined') {
+      void toast.offsetWidth;
+    }
+
     const showFn = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (cb) => setTimeout(cb, 0);
-    showFn(() => toast.classList.add('show'));
-    setTimeout(() => {
-      toast.classList.remove('show');
-      toast.classList.add('hide');
-      setTimeout(() => toast.remove(), 260);
-    }, duration);
+    showFn(() => {
+      if (!dismissed && toast.classList) {
+        toast.classList.add('show');
+      }
+    });
+    scheduleDismiss(baseDuration);
   }
 
   // --- モーダルフォーカス管理・Escape・背景クリック制御 ---
@@ -282,13 +590,23 @@ window.UI = (function () {
     if (!modal.classList.contains('active')) {
       modalOpenerStack.push({ modalId, opener });
     }
+    if (typeof modal.removeAttribute === 'function') {
+      modal.removeAttribute('aria-hidden');
+    }
     modal.classList.add('active');
-    document.body.classList.add('modal-open');
+    if (document.body && document.body.classList) {
+      document.body.classList.add('modal-open');
+    }
 
     const focusTarget = () => {
       if (!modal.classList.contains('active')) return;
       const focusables = getFocusableElements(modal);
-      const target = focusables[0] || (typeof modal.querySelector === 'function' ? modal.querySelector('.modal-content') : null);
+      const cancelBtn = modalId === 'modal-confirm' && typeof modal.querySelector === 'function'
+        ? modal.querySelector('.btn-confirm-cancel')
+        : null;
+      const target = (cancelBtn && focusables.includes(cancelBtn))
+        ? cancelBtn
+        : (focusables[0] || (typeof modal.querySelector === 'function' ? modal.querySelector('.modal-content') : null));
       if (target && typeof target.focus === 'function') {
         target.focus({ preventScroll: true });
       }
@@ -300,30 +618,68 @@ window.UI = (function () {
     }
   }
 
+  // モーダル閉鎖時にフォーカスをトリガー要素または main へ安全に戻す
+  function restoreFocusFromModal(opener, shouldEvacuateFocus) {
+    if (opener && typeof opener.focus === 'function' && (!document.contains || document.contains(opener))) {
+      opener.focus({ preventScroll: true });
+      return;
+    }
+    if (!shouldEvacuateFocus) return;
+    const mainEl = typeof document.getElementById === 'function' ? document.getElementById('main-content') : null;
+    if (mainEl && typeof mainEl.focus === 'function') {
+      mainEl.focus({ preventScroll: true });
+    } else if (typeof document !== 'undefined' && document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+  }
+
   function closeModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
-    modal.classList.remove('active');
-    const remaining = document.querySelectorAll('.modal.active');
-    if (!remaining || remaining.length === 0) {
-      document.body.classList.remove('modal-open');
-    }
     const idx = modalOpenerStack.map(x => x.modalId).lastIndexOf(modalId);
+    let opener = null;
     if (idx !== -1) {
-      const [{ opener }] = modalOpenerStack.splice(idx, 1);
-      if (opener && typeof opener.focus === 'function' && (!document.contains || document.contains(opener))) {
-        opener.focus({ preventScroll: true });
+      [{ opener }] = modalOpenerStack.splice(idx, 1);
+    }
+
+    // visibility:hidden / aria-hidden 適用前にフォーカスをモーダル外へ戻す
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    const focusInsideModal = Boolean(activeEl && typeof modal.contains === 'function' && modal.contains(activeEl));
+    restoreFocusFromModal(opener, focusInsideModal);
+
+    modal.classList.remove('active');
+    if (typeof modal.setAttribute === 'function') {
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    const remaining = typeof document.querySelectorAll === 'function' ? document.querySelectorAll('.modal.active') : [];
+    if (!remaining || remaining.length === 0) {
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('modal-open');
       }
     }
   }
 
   function closeAllModals() {
-    document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
-    document.body.classList.remove('modal-open');
-    const last = modalOpenerStack.pop();
+    const activeModals = typeof document.querySelectorAll === 'function'
+      ? Array.from(document.querySelectorAll('.modal.active'))
+      : [];
+    const rootEntry = modalOpenerStack.length > 0 ? modalOpenerStack[0] : null;
     modalOpenerStack.length = 0;
-    if (last && last.opener && typeof last.opener.focus === 'function' && (!document.contains || document.contains(last.opener))) {
-      last.opener.focus({ preventScroll: true });
+
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    const focusInsideAnyModal = Boolean(
+      activeEl && activeModals.some(m => typeof m.contains === 'function' && m.contains(activeEl))
+    );
+    restoreFocusFromModal(rootEntry ? rootEntry.opener : null, focusInsideAnyModal);
+
+    activeModals.forEach(m => {
+      m.classList.remove('active');
+      if (typeof m.setAttribute === 'function') {
+        m.setAttribute('aria-hidden', 'true');
+      }
+    });
+    if (document.body && document.body.classList) {
+      document.body.classList.remove('modal-open');
     }
   }
 
@@ -348,13 +704,21 @@ window.UI = (function () {
   function updateProgress(current, total) {
     const bar = document.getElementById('quiz-progress-fill');
     const text = document.getElementById('quiz-progress-text');
-    const pct = total > 0 ? Math.round((current / total) * 100) : 0;
-    if (bar) bar.style.width = pct + '%';
+    const safeTotal = Number(total) > 0 ? Number(total) : 0;
+    const safeCurrent = Math.max(0, Number(current) || 0);
+    const ratio = safeTotal > 0 ? Math.min(1, safeCurrent / safeTotal) : 0;
+    const pct = Math.round(ratio * 100);
+    if (bar && bar.style) {
+      if (typeof bar.style.setProperty === 'function') {
+        bar.style.setProperty('--progress', String(ratio));
+      }
+      bar.style.transform = 'scaleX(' + ratio + ')';
+    }
     const progressWrap = typeof document.querySelector === 'function' ? document.querySelector('.quiz-progress') : null;
     if (progressWrap && typeof progressWrap.setAttribute === 'function') {
       progressWrap.setAttribute('aria-valuenow', String(pct));
     }
-    if (text) text.textContent = current + ' / ' + total;
+    if (text) text.textContent = safeCurrent + ' / ' + safeTotal;
   }
 
   // --- ユーティリティ ---
@@ -364,22 +728,40 @@ window.UI = (function () {
   }
 
   function animateCounter(element, target, duration) {
+    if (!element) return;
+    if (element._counterRafId && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(element._counterRafId);
+      element._counterRafId = null;
+    }
+    const numTarget = Number.isFinite(Number(target)) ? Number(target) : 0;
     if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
-      element.textContent = target;
+      element.textContent = numTarget;
       return;
     }
     duration = duration || 600;
-    const start = parseInt(element.textContent) || 0;
-    const diff = target - start;
-    const startTime = performance.now();
-    function step(currentTime) {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      element.textContent = Math.round(start + diff * eased);
-      if (progress < 1) requestAnimationFrame(step);
+    const start = parseInt(element.textContent, 10) || 0;
+    if (start === numTarget) {
+      element.textContent = numTarget;
+      return;
     }
-    requestAnimationFrame(step);
+    const diff = numTarget - start;
+    const now = () => (typeof performance !== 'undefined' && typeof performance.now === 'function')
+      ? performance.now()
+      : Date.now();
+    const startTime = now();
+    function step(currentTime) {
+      const elapsed = Math.max(0, (currentTime || now()) - startTime);
+      const progress = Math.min(elapsed / duration, 1);
+      // --ease-out に揃えた強めの減速イージング
+      const eased = 1 - Math.pow(1 - progress, 4);
+      element.textContent = Math.round(start + diff * eased);
+      if (progress < 1) {
+        element._counterRafId = requestAnimationFrame(step);
+      } else {
+        element._counterRafId = null;
+      }
+    }
+    element._counterRafId = requestAnimationFrame(step);
   }
 
   function escapeHtml(str) {
@@ -395,6 +777,7 @@ window.UI = (function () {
   return {
     init, navigateTo, applyTheme, toggleTheme, getTheme,
     showToast, openModal, closeModal, closeAllModals, confirm,
-    updateProgress, formatDate, animateCounter, escapeHtml, currentScreen: () => currentScreen
+    updateProgress, formatDate, animateCounter, escapeHtml, currentScreen: () => currentScreen,
+    setQuizActive, isQuizActive
   };
 })();

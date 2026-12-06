@@ -1,6 +1,12 @@
 /* === フォント定義 === */
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
+@property --score {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 /* === 配色テーマ変数（ライト: Ocean Glass / ダーク: Abyss） === */
 :root, [data-theme="light"] {
   /* Ocean Glass ブランドカラー（ライトモード） */
@@ -94,7 +100,20 @@
   --radius: 20px;
   --radius-sm: 12px;
   --radius-xs: 8px;
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  /* 統一モーション・トークン（Emil Kowalski 設計準拠） */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-toast: ease;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+  --dur-modal-in: 250ms;
+  --dur-modal-out: 180ms;
+  --dur-toast-in: 400ms;
+  --dur-toast-out: 200ms;
+  --press-scale: 0.97;
+  --press-scale-card: 0.98;
   --font-main: 'Outfit', 'Noto Sans JP', sans-serif;
 }
 
@@ -226,7 +245,8 @@ a {
   color: var(--accent-text);
   text-decoration: none;
   text-underline-offset: 3px;
-  transition: color 150ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 button {
@@ -276,7 +296,7 @@ textarea:focus-visible,
   font-size: 0.9rem;
   box-shadow: var(--shadow-lg);
   transform: translateY(-220%);
-  transition: transform 150ms var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .skip-link:focus-visible {
   transform: translateY(0);
@@ -347,9 +367,12 @@ textarea:focus-visible,
   white-space: nowrap;
   flex-shrink: 0;
   box-shadow: var(--shadow);
-  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.theme-toggle-btn:not(:disabled):active { transform: scale(0.96); }
 
 /* === レイアウト === */
 .app-container {
@@ -371,10 +394,35 @@ textarea:focus-visible,
 
 .screen {
   display: none;
-  animation: scaleIn 220ms var(--ease-out);
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
 }
-.screen.active { display: block; }
-.screen.fade-out { opacity: 0; transition: opacity 140ms var(--ease-out); }
+.screen.active {
+  display: block;
+}
+.screen.active.fade-in {
+  animation: screenEnter var(--dur-base) var(--ease-out) both;
+}
+#screen-results.active.fade-in {
+  animation: reducedFadeIn var(--dur-base) var(--ease-out) both;
+}
+.screen.active.fade-out {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+/* 画面切替時は親コンテナの入場のみを実行し、内部のstaggerと二重再生しない */
+.screen.active.fade-in .hero-banner,
+.screen.active.fade-in .stagger > *,
+.screen.active.fade-in .accuracy-item,
+.screen.active.fade-in .activity-item {
+  animation: none;
+}
 
 /* === 下部ナビゲーション === */
 .bottom-nav {
@@ -398,40 +446,71 @@ textarea:focus-visible,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 6px 14px;
-  min-width: 68px;
+  padding: 6px 12px;
+  min-width: 64px;
   min-height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
   color: var(--text-muted);
   gap: 4px;
   position: relative;
 }
-.nav-item:not(:disabled):active { transform: scale(0.96); }
+.bottom-nav .nav-item[hidden] {
+  display: none !important;
+}
+.bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+@starting-style {
+  .bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+}
+.nav-item::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0.4);
+  width: 26px;
+  height: 3px;
+  background: var(--brand-gradient);
+  border-radius: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    opacity var(--dur-fast) var(--ease-out);
+}
 .nav-item.active {
   color: var(--text-main);
   background: var(--accent-subtle);
   border-color: var(--accent-border);
 }
 .nav-item.active::before {
-  content: '';
-  position: absolute;
-  top: -9px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 26px;
-  height: 3px;
-  background: var(--brand-gradient);
-  border-radius: 3px;
+  opacity: 1;
+  transform: translateX(-50%) scaleX(1);
 }
 .nav-item svg {
   width: 22px;
   height: 22px;
-  transition: transform 180ms var(--ease-out);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    stroke var(--dur-fast) var(--ease-out);
 }
 .nav-item.active svg {
-  transform: scale(1.08);
+  transform: translateY(-1px) scale(1.06);
   stroke: var(--accent-text);
 }
 .nav-label {
@@ -451,7 +530,9 @@ textarea:focus-visible,
   box-shadow: var(--shadow);
   position: relative;
   overflow: hidden;
-  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 button.card,
@@ -460,12 +541,11 @@ button.card,
 .quick-actions .card,
 .quick-start-mode {
   cursor: pointer;
-}
-
-button.card:not(:disabled):active,
-.subject-card:not(:disabled):active,
-.quick-actions .card:not(:disabled):active {
-  transform: scale(0.98);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .card-grid {
@@ -487,6 +567,7 @@ button.card:not(:disabled):active,
   gap: 16px;
   position: relative;
   overflow: hidden;
+  animation: slideUpLead var(--dur-slow) var(--ease-out) both;
 }
 .hero-badge {
   display: inline-flex;
@@ -554,10 +635,14 @@ button.card:not(:disabled):active,
   font-weight: 700;
   font-size: 0.95rem;
   letter-spacing: 0.02em;
-  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), filter 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
   position: relative;
 }
-.btn:not(:disabled):active { transform: scale(0.96); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .btn-primary {
@@ -668,7 +753,9 @@ button.card:not(:disabled):active,
   border-radius: var(--radius-sm);
   color: var(--text-main);
   font-size: 1rem;
-  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 .input:focus, .textarea:focus, .select:focus {
   outline: none;
@@ -715,7 +802,7 @@ button.card:not(:disabled):active,
   right: 0;
   height: 4px;
   background: var(--subject-color, var(--brand-primary));
-  transition: opacity 180ms var(--ease-out);
+  transition: opacity var(--dur-base) var(--ease-out);
 }
 .subject-card .subject-icon {
   width: 50px;
@@ -728,7 +815,7 @@ button.card:not(:disabled):active,
   background: var(--bg-elevated);
   border: 1px solid var(--border-color);
   margin-bottom: 14px;
-  transition: transform 200ms var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .subject-card .subject-name {
   font-size: 1.15rem;
@@ -779,9 +866,12 @@ button.card:not(:disabled):active,
   background: var(--bg-surface);
   border: 1.5px solid var(--border);
   color: var(--text-sub);
-  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.category-btn:not(:disabled):active { transform: scale(0.96); }
 .category-btn.active {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
@@ -812,10 +902,13 @@ button.card:not(:disabled):active,
   margin: 6px 0;
 }
 .quiz-progress-fill {
+  width: 100%;
   height: 100%;
   background: var(--brand-gradient);
   border-radius: 999px;
-  transition: width 260ms var(--ease-out);
+  transform-origin: left center;
+  transform: scaleX(var(--progress, 0));
+  transition: transform var(--dur-slow) var(--ease-out);
 }
 
 .quiz-question-card {
@@ -867,9 +960,12 @@ button.card:not(:disabled):active,
   align-items: center;
   position: relative;
   overflow-wrap: break-word;
-  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.choice-btn:not(:disabled):active { transform: scale(0.98); }
 .choice-btn.selected {
   border-color: var(--brand-primary);
   background: var(--accent-subtle);
@@ -880,12 +976,13 @@ button.card:not(:disabled):active,
   background: var(--status-correct-bg);
   color: var(--status-correct);
   font-weight: 700;
+  animation: choiceConfirm var(--dur-base) var(--ease-spring) both;
 }
 .choice-btn.incorrect {
   border-color: var(--status-wrong);
   background: var(--status-wrong-bg);
   color: var(--status-wrong);
-  animation: shake 320ms var(--ease-out);
+  animation: feedbackShake 260ms var(--ease-out) both;
 }
 
 .answer-input {
@@ -910,13 +1007,26 @@ button.card:not(:disabled):active,
   background: var(--bg-input);
   color: var(--text-main);
   box-shadow: var(--shadow);
-  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.tf-btn:not(:disabled):active { transform: scale(0.96); }
 .tf-btn.selected-o { border-color: var(--status-correct); background: var(--status-correct-bg); color: var(--status-correct); }
 .tf-btn.selected-x { border-color: var(--status-wrong); background: var(--status-wrong-bg); color: var(--status-wrong); }
-.tf-btn.correct { border-color: var(--status-correct); background: var(--status-correct-bg); color: var(--status-correct); }
-.tf-btn.incorrect { border-color: var(--status-wrong); background: var(--status-wrong-bg); color: var(--status-wrong); animation: shake 320ms var(--ease-out); }
+.tf-btn.correct {
+  border-color: var(--status-correct);
+  background: var(--status-correct-bg);
+  color: var(--status-correct);
+  animation: choiceConfirm var(--dur-base) var(--ease-spring) both;
+}
+.tf-btn.incorrect {
+  border-color: var(--status-wrong);
+  background: var(--status-wrong-bg);
+  color: var(--status-wrong);
+  animation: feedbackShake 260ms var(--ease-out) both;
+}
 
 .quiz-actions-bar {
   max-width: 620px;
@@ -927,6 +1037,9 @@ button.card:not(:disabled):active,
 }
 .quiz-actions-bar .btn {
   box-shadow: 0 8px 22px rgba(2, 6, 23, 0.24), 0 4px 14px var(--accent-glow);
+}
+#quiz-actions:not(.hidden) .btn {
+  animation: slideUp var(--dur-base) var(--ease-out) both;
 }
 
 .quiz-feedback-banner {
@@ -944,12 +1057,15 @@ button.card:not(:disabled):active,
   font-size: 1.05rem;
   font-weight: 700;
   box-shadow: var(--shadow);
-  animation: slideUp 180ms var(--ease-out);
+  animation: feedbackEnter var(--dur-base) var(--ease-out) both;
 }
 .quiz-feedback-banner.is-correct {
   border-left-color: var(--status-correct);
   background: var(--status-correct-bg);
   color: var(--status-correct);
+}
+.quiz-feedback-banner.is-correct .quiz-feedback-emoji {
+  animation: choiceConfirm 240ms var(--ease-spring) both;
 }
 .quiz-feedback-banner.is-incorrect {
   border-left-color: var(--status-wrong);
@@ -964,6 +1080,7 @@ button.card:not(:disabled):active,
   text-align: center;
   color: var(--text-sub);
   font-size: 0.95rem;
+  animation: slideUpSubtle var(--dur-fast) var(--ease-out) 40ms both;
 }
 
 .explanation-box {
@@ -980,7 +1097,7 @@ button.card:not(:disabled):active,
   color: var(--text-main);
   text-wrap: pretty;
   overflow-wrap: break-word;
-  animation: slideUp 220ms var(--ease-out);
+  animation: slideUp var(--dur-base) var(--ease-out) 55ms both;
 }
 
 /* === 結果画面 === */
@@ -996,7 +1113,17 @@ button.card:not(:disabled):active,
   background: conic-gradient(var(--brand-primary) calc(var(--score) * 3.6deg), var(--bg-elevated) 0);
   position: relative;
   box-shadow: var(--shadow-lg);
+  transition: --score 600ms var(--ease-out);
 }
+#screen-results.active.fade-in .result-score-circle {
+  animation: scoreCircleIn 300ms var(--ease-spring) both;
+}
+#screen-results.active.fade-in .result-stat {
+  animation: slideUpSubtle var(--dur-base) var(--ease-out) both;
+}
+#screen-results.active.fade-in .result-stat:nth-child(1) { animation-delay: 35ms; }
+#screen-results.active.fade-in .result-stat:nth-child(2) { animation-delay: 75ms; }
+#screen-results.active.fade-in .result-stat:nth-child(3) { animation-delay: 105ms; }
 .result-score-circle::before {
   content: '';
   position: absolute;
@@ -1133,7 +1260,7 @@ button.card:not(:disabled):active,
   gap: 12px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--border-color);
-  transition: background-color 150ms var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 .vocab-row:last-child { border-bottom: none; }
 .vocab-word {
@@ -1221,7 +1348,9 @@ button.card:not(:disabled):active,
   font-size: 0.92rem;
   font-weight: 500;
   border-radius: var(--radius-xs);
-  transition: background-color 150ms var(--ease-out);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 .activity-item:last-child { border-bottom: none; }
 .activity-dot {
@@ -1268,7 +1397,10 @@ button.card:not(:disabled):active,
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 .toggle.active {
   background: var(--accent-solid);
@@ -1283,7 +1415,7 @@ button.card:not(:disabled):active,
   height: 23px;
   border-radius: 50%;
   background: #FFFFFF;
-  transition: transform 200ms var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-spring);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
 }
 .toggle.active::after { transform: translateX(22px); }
@@ -1300,10 +1432,20 @@ button.card:not(:disabled):active,
   justify-content: center;
   z-index: 200;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 160ms var(--ease-out);
+  transition:
+    opacity var(--dur-modal-out) var(--ease-out),
+    visibility 0ms linear var(--dur-modal-out);
 }
-.modal.active { opacity: 1; pointer-events: auto; }
+.modal.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity var(--dur-modal-in) var(--ease-out),
+    visibility 0ms linear 0ms;
+}
 .modal-content {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -1315,11 +1457,24 @@ button.card:not(:disabled):active,
   max-height: 85dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  transform: translateY(8px) scale(0.985);
-  transition: transform 220ms var(--ease-out);
+  transform-origin: center;
+  opacity: 0;
+  transform: translateY(10px) scale(0.975);
+  transition:
+    transform var(--dur-modal-out) var(--ease-out),
+    opacity var(--dur-modal-out) var(--ease-out);
   box-shadow: var(--shadow-lg);
 }
-.modal.active .modal-content { transform: translateY(0) scale(1); }
+.modal-content:focus:not(:focus-visible) {
+  outline: none;
+}
+.modal.active .modal-content {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform var(--dur-modal-in) var(--ease-spring),
+    opacity var(--dur-modal-in) var(--ease-out);
+}
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -1333,6 +1488,7 @@ button.card:not(:disabled):active,
   color: var(--text-main);
 }
 .modal-close {
+  position: relative;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -1344,9 +1500,17 @@ button.card:not(:disabled):active,
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
   flex-shrink: 0;
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 150ms var(--ease-out);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
-.modal-close:not(:disabled):active { transform: scale(0.96); }
+.modal-close::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
 
 #qlist-container,
 #vocab-container,
@@ -1367,6 +1531,7 @@ button.card:not(:disabled):active,
   flex-direction: column;
   gap: 10px;
   max-width: calc(100vw - 40px);
+  pointer-events: none;
 }
 .toast {
   padding: 14px 20px;
@@ -1379,34 +1544,105 @@ button.card:not(:disabled):active,
   border: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 0.92rem;
   font-weight: 600;
-  transform: translateX(120%);
-  transition: transform 240ms var(--ease-out), opacity 180ms var(--ease-out);
+  opacity: 0;
+  transform: translateY(-14px) scale(0.97);
+  transition:
+    transform var(--dur-toast-in) var(--ease-toast),
+    opacity var(--dur-base) var(--ease-out);
   box-shadow: var(--shadow-lg);
-  min-width: 260px;
+  min-width: min(260px, calc(100vw - 32px));
+  pointer-events: auto;
 }
 .toast-info { background: #0E4F60; }
 .toast-success { background: #047857; }
 .toast-warning { background: #B45309; }
 .toast-error { background: #E11D48; }
-.toast.show { transform: translateX(0); }
-.toast.hide { transform: translateX(120%); opacity: 0; }
+.toast.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.toast.hide {
+  opacity: 0;
+  transform: translateY(-14px) scale(0.97);
+  transition:
+    transform var(--dur-toast-out) var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
 
 /* === アニメーション === */
-@keyframes scaleIn { from { opacity: 0; transform: scale(0.99); } to { opacity: 1; transform: scale(1); } }
-@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes screenEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUpLead {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUpSubtle {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes feedbackEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes choiceConfirm {
+  0% { transform: scale(0.98); }
+  55% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+@keyframes scoreCircleIn {
+  from { opacity: 0; transform: scale(0.93); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes barRevealX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
 @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes shake { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes feedbackShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .stagger > * {
-    animation: slideUp 260ms var(--ease-out) both;
+    animation: slideUp var(--dur-base) var(--ease-out) both;
   }
-  .stagger > *:nth-child(1) { animation-delay: 0.03s; }
-  .stagger > *:nth-child(2) { animation-delay: 0.06s; }
-  .stagger > *:nth-child(3) { animation-delay: 0.09s; }
-  .stagger > *:nth-child(4) { animation-delay: 0.12s; }
-  .stagger > *:nth-child(5) { animation-delay: 0.15s; }
-  .stagger > *:nth-child(n+6) { animation-delay: 0.18s; }
+  .stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger > *:nth-child(2) { animation-delay: 45ms; }
+  .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 105ms; }
+  .stagger > *:nth-child(5) { animation-delay: 125ms; }
+  .stagger > *:nth-child(n+6) { animation-delay: 140ms; }
+
+  #subject-accuracy-list .accuracy-item,
+  #recent-list .activity-item {
+    animation: slideUpSubtle 180ms var(--ease-out) both;
+  }
+  #subject-accuracy-list .accuracy-item:nth-child(1),
+  #recent-list .activity-item:nth-child(1) { animation-delay: 0ms; }
+  #subject-accuracy-list .accuracy-item:nth-child(2),
+  #recent-list .activity-item:nth-child(2) { animation-delay: 35ms; }
+  #subject-accuracy-list .accuracy-item:nth-child(3),
+  #recent-list .activity-item:nth-child(3) { animation-delay: 60ms; }
+  #subject-accuracy-list .accuracy-item:nth-child(4),
+  #recent-list .activity-item:nth-child(4) { animation-delay: 80ms; }
+  #subject-accuracy-list .accuracy-item:nth-child(n+5),
+  #recent-list .activity-item:nth-child(n+5) { animation-delay: 95ms; }
+
+  .accuracy-bar-fill {
+    animation: barRevealX var(--dur-slow) var(--ease-out) both;
+  }
+  .subject-unit-progress[open] .unit-progress-fill,
+  .setup-unit-stats .unit-progress-fill {
+    animation: barRevealX var(--dur-slow) var(--ease-out) both;
+  }
 }
 
 /* === レスポンシブ === */
@@ -1449,7 +1685,10 @@ button.card:not(:disabled):active,
   padding: 28px 20px;
   text-align: center;
   cursor: pointer;
-  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
   background: var(--bg-subtle);
   position: relative;
 }
@@ -1484,6 +1723,7 @@ button.card:not(:disabled):active,
 }
 .attached-file .file-size { font-size: 0.8rem; color: var(--text-muted); }
 .attached-file .file-remove {
+  position: relative;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1496,7 +1736,15 @@ button.card:not(:disabled):active,
   flex-shrink: 0;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.attached-file .file-remove::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
 }
 .attached-file.processing { border-left: 3px solid var(--brand-primary); }
 
@@ -1519,14 +1767,17 @@ button.card:not(:disabled):active,
   border-radius: calc(var(--radius-sm) - 4px);
   text-align: center;
   color: var(--text-sub);
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 .gen-mode-tab.active {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
 }
 .gen-mode-content { display: none; }
-.gen-mode-content.active { display: block; animation: slideUp 180ms var(--ease-out); }
+.gen-mode-content.active { display: block; animation: slideUpSubtle var(--dur-fast) var(--ease-out) both; }
 
 .gen-processing { text-align: center; padding: 28px; }
 .gen-processing .spinner {
@@ -1556,14 +1807,16 @@ svg { display: block; }
   padding: 12px 14px;
   margin-bottom: 10px;
   border: 1px solid var(--border-color);
-  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 .accuracy-item:last-child { margin-bottom: 0; }
 .accuracy-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
 .accuracy-name { font-size: 0.92rem; font-weight: 600; color: var(--text-main); }
 .accuracy-rate { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
 .accuracy-bar { height: 6px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; margin-bottom: 6px; }
-.accuracy-bar-fill { height: 100%; border-radius: 999px; transition: width 360ms var(--ease-out); min-width: 2px; }
+.accuracy-bar-fill { height: 100%; border-radius: 999px; transform-origin: left center; min-width: 2px; }
 .accuracy-detail { font-size: 0.8rem; }
 
 /* === 間違い復習教科選択モーダル === */
@@ -1582,9 +1835,11 @@ svg { display: block; }
   color: var(--text-main);
   font-family: inherit;
   font-size: 1rem;
-  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
-.wrong-review-item:not(:disabled):active { transform: scale(0.98); }
 .wrong-review-icon {
   width: 44px;
   height: 44px;
@@ -1599,7 +1854,7 @@ svg { display: block; }
 .wrong-review-info { flex: 1; min-width: 0; }
 .wrong-review-name { font-weight: 600; font-size: 0.95rem; margin-bottom: 2px; }
 .wrong-review-count { font-size: 0.82rem; color: var(--text-muted); }
-.wrong-review-arrow { font-size: 1.15rem; color: var(--text-muted); transition: transform 150ms var(--ease-out), color 150ms var(--ease-out); }
+.wrong-review-arrow { font-size: 1.15rem; color: var(--text-muted); transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 
 /* === AI検索モード === */
 .web-search-input-row { display: flex; gap: 8px; }
@@ -1639,7 +1894,7 @@ svg { display: block; }
   border-radius: var(--radius-xs);
   margin-bottom: 8px;
   background: var(--bg-surface);
-  transition: border-color 150ms var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
 .web-result-title { font-weight: 600; font-size: 0.9rem; color: var(--accent-text); margin-bottom: 4px; }
 .web-result-snippet { font-size: 0.84rem; color: var(--text-sub); line-height: 1.5; margin-bottom: 4px; }
@@ -1659,7 +1914,11 @@ svg { display: block; }
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 150ms var(--ease-out);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 .btn-delete-question {
   color: var(--status-wrong);
@@ -1682,7 +1941,10 @@ svg { display: block; }
 .quick-start-subject-btn {
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
-  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 /* === 問題生成レビューモーダル === */
@@ -1781,54 +2043,164 @@ svg { display: block; }
 /* === ホバー対応ポインタデバイス専用のインタラクティブ状態（タッチ固着防止） === */
 @media (hover: hover) and (pointer: fine) {
   a:hover { text-decoration: underline; }
-  .theme-toggle-btn:hover { background: var(--bg-surface-hover); border-color: var(--border-hover); }
-  .nav-item:hover { color: var(--text-main); transform: translateY(-2px); }
-  button.card:hover,
+  .theme-toggle-btn:not(:disabled):hover { background: var(--bg-surface-hover); border-color: var(--border-hover); }
+  .nav-item:not(:disabled):hover { color: var(--text-main); transform: translateY(-2px); }
+  button.card:not(:disabled):hover,
   .subject-card:hover,
   .stat-card-interactive:hover,
-  .quick-actions .card:hover {
+  .quick-actions .card:not(:disabled):hover {
     background: var(--bg-surface-hover);
     border-color: var(--border-hover);
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     box-shadow: var(--shadow-lg);
   }
-  .subject-card:hover .subject-icon { transform: scale(1.06); }
-  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
-  .btn-secondary:hover { background: var(--bg-surface-hover); border-color: var(--border-hover); }
-  .btn-danger:hover, .btn-success:hover { filter: brightness(1.08); transform: translateY(-1px); }
-  .filter-btn-group .btn:hover { border-color: var(--border-hover); color: var(--text-main); }
-  .category-btn:hover { border-color: var(--border-hover); color: var(--text-main); }
-  .choice-btn:hover { border-color: var(--brand-primary); background: var(--accent-subtle); }
-  .tf-btn:hover { transform: translateY(-2px); border-color: var(--brand-primary); }
+  .subject-card:hover .subject-icon { transform: scale(1.05); }
+  .btn-primary:not(:disabled):hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .btn-secondary:not(:disabled):hover { background: var(--bg-surface-hover); border-color: var(--border-hover); }
+  .btn-danger:not(:disabled):hover, .btn-success:not(:disabled):hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .filter-btn-group .btn:not(.active):not(:disabled):hover { border-color: var(--border-hover); color: var(--text-main); }
+  .category-btn:not(.active):not(:disabled):hover { border-color: var(--border-hover); color: var(--text-main); }
+  .choice-btn:not(.correct):not(.incorrect):not(:disabled):hover { border-color: var(--brand-primary); background: var(--accent-subtle); }
+  .tf-btn:not(.correct):not(.incorrect):not(:disabled):hover { transform: translateY(-2px); border-color: var(--brand-primary); }
   .vocab-row:hover { background: var(--bg-subtle); }
   .activity-item:hover { background: var(--bg-subtle); }
-  .modal-close:hover { background: var(--status-wrong-bg); color: var(--status-wrong); }
+  .toggle:not(:disabled):hover { border-color: var(--border-hover); }
+  .modal-close:not(:disabled):hover { background: var(--status-wrong-bg); color: var(--status-wrong); }
   .file-drop-zone:hover { border-color: var(--brand-primary); background: var(--accent-subtle); }
-  .attached-file .file-remove:hover { background: var(--status-wrong-bg); color: var(--status-wrong); }
-  .gen-mode-tab:hover { color: var(--text-main); }
-  .wrong-review-item:hover { border-color: var(--brand-primary); transform: translateX(3px); }
-  .wrong-review-item:hover .wrong-review-arrow { transform: translateX(3px); color: var(--accent-text); }
+  .attached-file .file-remove:not(:disabled):hover { background: var(--status-wrong-bg); color: var(--status-wrong); }
+  .gen-mode-tab:not(.active):not(:disabled):hover { color: var(--text-main); }
+  .wrong-review-item:not(:disabled):hover { border-color: var(--brand-primary); transform: translateX(3px); }
+  .wrong-review-item:not(:disabled):hover .wrong-review-arrow { transform: translateX(3px); color: var(--accent-text); }
   .web-result-item:hover { border-color: var(--brand-primary); }
-  .btn-delete-question:hover { background: rgba(225, 29, 72, 0.22); }
-  .btn-edit-question:hover { background: var(--accent-border); }
-  .quick-start-mode:hover { border-color: var(--brand-primary); }
-  .quick-start-subject-btn:hover { border-color: var(--subject-color, var(--brand-primary)); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .btn-delete-question:not(:disabled):hover { background: rgba(225, 29, 72, 0.22); }
+  .btn-edit-question:not(:disabled):hover { background: var(--accent-border); }
+  .quick-start-mode:not(:disabled):hover { border-color: var(--brand-primary); }
+  .quick-start-subject-btn:not(:disabled):hover { border-color: var(--subject-color, var(--brand-primary)); transform: translateY(-2px); box-shadow: var(--shadow); }
   .breadcrumb a:hover { text-decoration: underline; }
   .site-footer-nav a:hover { color: var(--accent-text); }
+}
+
+/* === 統一タクタイルプレス（:hover より後に配置してマウス押下時も確実に効かせる） === */
+.btn:not(:disabled):active,
+.theme-toggle-btn:not(:disabled):active,
+.nav-item:not(:disabled):active,
+.category-btn:not(:disabled):active,
+.choice-btn:not(:disabled):not(.correct):not(.incorrect):active,
+.tf-btn:not(:disabled):not(.correct):not(.incorrect):active,
+.modal-close:not(:disabled):active,
+.gen-mode-tab:not(:disabled):active,
+.wrong-review-item:not(:disabled):active,
+.btn-delete-question:not(:disabled):active,
+.btn-edit-question:not(:disabled):active,
+.attached-file .file-remove:not(:disabled):active,
+.quick-start-subject-btn:not(:disabled):active,
+.toggle:not(:disabled):active {
+  transform: scale(var(--press-scale));
+}
+
+button.card:not(:disabled):active,
+.subject-card:not(:has(.subject-unit-progress:active)):active,
+.quick-actions .card:not(:disabled):active,
+.quick-start-mode:not(:disabled):active {
+  transform: scale(var(--press-scale-card));
 }
 
 /* === モーション軽減設定への配慮（prefers-reduced-motion） === */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+
+  /* 移動・スケール・揺れアニメーションを無効化し、理解を助ける穏やかな不透明度変化のみ保持 */
+  .hero-banner,
+  .stagger > *,
+  #subject-accuracy-list .accuracy-item,
+  #recent-list .activity-item,
+  .accuracy-bar-fill,
+  .unit-progress-fill,
+  .choice-btn.correct,
+  .choice-btn.incorrect,
+  .tf-btn.correct,
+  .tf-btn.incorrect,
+  .quiz-feedback-banner.is-correct .quiz-feedback-emoji,
+  #screen-results.active.fade-in .result-score-circle,
+  #screen-results.active.fade-in .result-stat {
+    animation: none !important;
+    transform: none !important;
   }
+
+  .screen.active.fade-in {
+    animation: reducedFadeIn 120ms ease-out both;
+  }
+  .screen.active.fade-out {
+    transform: none;
+    transition: opacity 100ms ease-out;
+  }
+
+  .quiz-feedback-banner,
+  .quiz-correct-answer,
+  .explanation-box,
+  #quiz-actions:not(.hidden) .btn,
+  .gen-mode-content.active {
+    animation: reducedFadeIn 140ms ease-out both;
+    animation-delay: 0ms;
+  }
+
+  .modal {
+    transition:
+      opacity 120ms ease-out,
+      visibility 0ms linear 120ms;
+  }
+  .modal.active {
+    transition:
+      opacity 120ms ease-out,
+      visibility 0ms linear 0ms;
+  }
+  .modal-content,
+  .modal.active .modal-content {
+    transform: none;
+    transition: opacity 120ms ease-out;
+  }
+
+  .toast,
+  .toast.show,
+  .toast.hide {
+    transform: none;
+    transition: opacity 140ms ease-out;
+  }
+
+  .bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
+    transition: opacity 140ms ease-out;
+  }
+  @starting-style {
+    .bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  .nav-item::before,
+  .nav-item svg,
+  .toggle::after,
+  .subject-card .subject-icon,
+  .wrong-review-arrow,
+  .subject-unit-progress .unit-toggle-chevron {
+    transition: opacity 120ms ease-out, color 120ms ease-out;
+  }
+
+  /* プログレスバー・スコア円は遅滞なく即時更新 */
+  .quiz-progress-fill,
+  .result-score-circle {
+    transition: none !important;
+  }
+
+  /* 処理中スピナーは静止誤認を防ぐため低速回転を維持 */
   .gen-processing .spinner,
   .web-search-loading .spinner {
-    animation: none !important;
+    animation: rotate 1.2s linear infinite;
   }
+}
+
+@keyframes reducedFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* === SWARM: HOME UPDATES === */
@@ -1983,7 +2355,10 @@ svg { display: block; }
   font-size: 0.82rem;
   font-weight: 600;
   user-select: none;
-  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .subject-unit-progress summary::-webkit-details-marker {
   display: none;
@@ -1994,7 +2369,7 @@ svg { display: block; }
 }
 .subject-unit-progress .unit-toggle-chevron {
   font-size: 0.8rem;
-  transition: transform 180ms var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
   flex-shrink: 0;
 }
 .subject-unit-progress[open] .unit-toggle-chevron {
@@ -2007,6 +2382,7 @@ svg { display: block; }
   gap: 8px;
   max-height: 240px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 2px;
 }
 .unit-progress-item {
@@ -2063,7 +2439,7 @@ svg { display: block; }
 .unit-progress-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 300ms var(--ease-out);
+  transform-origin: left center;
 }
 .setup-unit-stats {
   margin-top: 8px;
@@ -2178,7 +2554,11 @@ svg { display: block; }
   color: var(--text-sub);
   font-size: 0.9rem;
   font-weight: 700;
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .hw-mode-btn.active {
@@ -2214,7 +2594,11 @@ svg { display: block; }
   color: var(--text-sub);
   font-size: 0.8rem;
   font-weight: 600;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .hw-tool-btn.active {
@@ -2291,7 +2675,10 @@ svg { display: block; }
   color: var(--text-main);
   font-size: 0.88rem;
   font-weight: 600;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .hw-cand-chip.active {
@@ -2333,6 +2720,10 @@ svg { display: block; }
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.2;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .hw-sym-action {
@@ -2345,12 +2736,23 @@ svg { display: block; }
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .hw-mode-btn:not(.active):not(:disabled):hover {
+    color: var(--text-main);
+    background: var(--bg-elevated);
+  }
   .hw-tool-btn:not(:disabled):hover,
   .hw-cand-chip:hover,
   .hw-sym-btn:hover {
     border-color: var(--brand-primary);
     background: var(--accent-subtle);
   }
+}
+
+.hw-mode-btn:not(:disabled):active,
+.hw-tool-btn:not(:disabled):active,
+.hw-cand-chip:not(:disabled):active,
+.hw-sym-btn:not(:disabled):active {
+  transform: scale(var(--press-scale));
 }
 
 @media (max-width: 520px) {
@@ -2363,4 +2765,19 @@ svg { display: block; }
   .hw-sym-action {
     margin-left: 0;
   }
+}
+
+/* === SWARM: QUIZ TAB VISIBILITY === */
+.bottom-nav .nav-item[hidden],
+.bottom-nav .nav-item[aria-hidden="true"] {
+  display: none !important;
+}
+
+.bottom-nav {
+  gap: 6px;
+}
+
+.bottom-nav .nav-item:not([hidden]) {
+  flex: 1 1 0;
+  max-width: 140px;
 }
