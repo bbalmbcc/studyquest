@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import json
+import random
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -106,7 +107,7 @@ def build_kagaku_u1() -> list[dict[str, Any]]:
         ),
         q_choice(
             u, 1,
-            "次の文の下線部の物質・元素を表す語のうち、「単体」ではなく「元素」の意味で使われているものはどれか。",
+            "次の各文の【　】で囲んだ語のうち、「単体」ではなく「元素」の意味で使われているものはどれか。",
             [
                 "牛乳には骨や歯をつくる【カルシウム】が多く含まれている",
                 "空気の約 78% は【窒素】で占められている",
@@ -661,7 +662,7 @@ def build_kagaku_u2() -> list[dict[str, Any]]:
         ),
         q_choice(
             u, 2,
-            "次の化学反応における下線部の物質・イオンのうち、ブレンステッド・ローリーの定義における「塩基」として働いているものはどれか。",
+            "次の各化学反応式における【　】内の物質・イオンのうち、ブレンステッド・ローリーの定義における「塩基」として働いているものはどれか。",
             [
                 "HCl ＋ 【H₂O】 → Cl⁻ ＋ H₃O⁺",
                 "NH₃ ＋ 【H₂O】 → NH₄⁺ ＋ OH⁻",
@@ -780,7 +781,7 @@ def build_kagaku_u2() -> list[dict[str, Any]]:
         ),
         q_choice(
             u, 2,
-            "次の酸化還元反応において、下線部をつけた過酸化水素（H₂O₂）の働きとして正しい組合せはどれか。\n(A) 2KMnO₄ ＋ 5【H₂O₂】 ＋ 3H₂SO₄ → K₂SO₄ ＋ 2MnSO₄ ＋ 5O₂ ＋ 8H₂O\n(B) 2KI ＋ 【H₂O₂】 ＋ H₂SO₄ → K₂SO₄ ＋ I₂ ＋ 2H₂O",
+            "次の酸化還元反応 (A)・(B) において、【H₂O₂】の働きとして正しい組合せはどれか。\n(A) 2KMnO₄ ＋ 5【H₂O₂】 ＋ 3H₂SO₄ → K₂SO₄ ＋ 2MnSO₄ ＋ 5O₂ ＋ 8H₂O\n(B) 2KI ＋ 【H₂O₂】 ＋ H₂SO₄ → K₂SO₄ ＋ I₂ ＋ 2H₂O",
             [
                 "(A) では還元剤として働き、(B) では酸化剤として働く",
                 "(A) では酸化剤として働き、(B) では還元剤として働く",
@@ -2475,22 +2476,20 @@ def build_all_questions() -> list[dict[str, Any]]:
         + build_seibutsu_u4()
     )
 
+    rng = random.Random(2026)
     result: list[dict[str, Any]] = []
-    for idx, item in enumerate(kagaku_items, start=1):
-        rec = {
-            "id": f"sc-kagaku-{idx:03d}",
-            "subjectId": "kagaku",
-            **item,
-        }
-        result.append(rec)
-
-    for idx, item in enumerate(seibutsu_items, start=1):
-        rec = {
-            "id": f"sc-seibutsu-{idx:03d}",
-            "subjectId": "seibutsu",
-            **item,
-        }
-        result.append(rec)
+    for subject_id, items in (("kagaku", kagaku_items), ("seibutsu", seibutsu_items)):
+        for idx, item in enumerate(items, start=1):
+            rec = {
+                "id": f"sc-{subject_id}-{idx:03d}",
+                "subjectId": subject_id,
+                **item,
+            }
+            if rec["type"] == "選択":
+                choices = list(rec["choices"])
+                rng.shuffle(choices)
+                rec["choices"] = choices
+            result.append(rec)
 
     return result
 
