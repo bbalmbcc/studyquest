@@ -5,7 +5,9 @@ window.App = (function () {
   let subjects = [];
   let allQuestions = [];
   let currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
-  let quizTypeFilter = 'all';
+  const ALL_QUIZ_TYPES = ['選択', '記述', '○×'];
+  let quizTypeFilters = new Set(ALL_QUIZ_TYPES);
+  let isAllQuizTypesMode = true;
   let difficultyFilter = 'all';
   let quizDirectionFilter = 'random';
   let selectedSubjectId = '';
@@ -644,6 +646,42 @@ window.App = (function () {
     return { start, end };
   }
 
+  /**
+   * 出題タイプ指定（'all' / 単一文字列 / Array / Set）をフィルタ用 Set（全選択時は null）へ正規化する
+   */
+  function normalizeTypeFilters(typeFilter) {
+    if (!typeFilter || typeFilter === 'all') return null;
+    let items;
+    if (typeFilter instanceof Set) {
+      items = Array.from(typeFilter);
+    } else if (Array.isArray(typeFilter)) {
+      items = typeFilter;
+    } else if (typeof typeFilter === 'string') {
+      items = [typeFilter];
+    } else {
+      return null;
+    }
+    const cleaned = items.filter(t => typeof t === 'string' && t.length > 0);
+    if (cleaned.length === 0 || cleaned.includes('all')) return null;
+    const set = new Set(cleaned);
+    if (ALL_QUIZ_TYPES.every(t => set.has(t))) return null;
+    return set;
+  }
+
+  /**
+   * 現在の出題設定モーダルのタイプボタン表示（.active / aria-pressed）を状態と同期する
+   */
+  function syncQuizTypeButtons() {
+    document.querySelectorAll('#filter-type-group [data-type]').forEach(b => {
+      const t = b.dataset ? b.dataset.type : '';
+      const active = t === 'all'
+        ? isAllQuizTypesMode
+        : (!isAllQuizTypesMode && quizTypeFilters.has(t));
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
   function getFilteredSetupPool() {
     const unitId = document.getElementById('setup-unit') ? document.getElementById('setup-unit').value : 'all';
     const isRangeVocab = Boolean(getVocabBookConfig(selectedSubjectId));
@@ -658,7 +696,8 @@ window.App = (function () {
       if (unitId && unitId !== 'all') pool = pool.filter(q => q.unitId === unitId);
       if (difficultyFilter && difficultyFilter !== 'all') pool = pool.filter(q => q.difficulty === parseInt(difficultyFilter));
     }
-    if (quizTypeFilter && quizTypeFilter !== 'all') pool = pool.filter(q => q.type === quizTypeFilter);
+    const activeTypes = isAllQuizTypesMode ? null : normalizeTypeFilters(quizTypeFilters);
+    if (activeTypes) pool = pool.filter(q => activeTypes.has(q.type));
     return pool;
   }
 
@@ -674,10 +713,11 @@ window.App = (function () {
     const unitSelect = document.getElementById('setup-unit');
     unitSelect.innerHTML = '<option value="all">すべて</option>' + subj.units.map(u => '<option value="' + escapeAttr(String(u.id || '')) + '">' + escapeHtml(u.name) + '</option>').join('');
     unitSelect.value = 'all';
-    quizTypeFilter = 'all';
+    isAllQuizTypesMode = true;
+    quizTypeFilters = new Set(ALL_QUIZ_TYPES);
     difficultyFilter = 'all';
     quizDirectionFilter = 'random';
-    document.querySelectorAll('#filter-type-group [data-type]').forEach(b => b.classList.toggle('active', b.dataset.type === 'all'));
+    syncQuizTypeButtons();
     document.querySelectorAll('#filter-diff-group [data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === 'all'));
     document.querySelectorAll('#filter-direction-group [data-dir]').forEach(b => b.classList.toggle('active', b.dataset.dir === 'random'));
 
@@ -800,10 +840,40 @@ window.App = (function () {
     UI.openModal('modal-subject-setup');
   }
 
+  /**
+   * 問題タイプを「すべて」選択状態へリセットする
+   */
+  function selectAllQuizTypes() {
+    isAllQuizTypesMode = true;
+    quizTypeFilters = new Set(ALL_QUIZ_TYPES);
+    syncQuizTypeButtons();
+    updateFilterSummary();
+  }
+
   function setQuizType(btn) {
-    quizTypeFilter = btn.dataset.type;
-    btn.closest('.filter-btn-group').querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    if (!btn || !btn.dataset) return;
+    const type = btn.dataset.type;
+    if (!type) return;
+    if (type === 'all') {
+      selectAllQuizTypes();
+      return;
+    }
+    if (isAllQuizTypesMode) {
+      // 「すべて」状態から個別タイプを選択したときはその1種へ絞り込む
+      isAllQuizTypesMode = false;
+      quizTypeFilters = new Set([type]);
+    } else if (quizTypeFilters.has(type)) {
+      // 0件選択を防止するため、最後の1種は解除させない
+      if (quizTypeFilters.size <= 1) {
+        UI.showToast('問題タイプを1つ以上選択してください', 'warning');
+        syncQuizTypeButtons();
+        return;
+      }
+      quizTypeFilters.delete(type);
+    } else {
+      quizTypeFilters.add(type);
+    }
+    syncQuizTypeButtons();
     updateFilterSummary();
   }
 
@@ -822,7 +892,7 @@ window.App = (function () {
   }
 
   function updateFilterSummary() {
-    const typeLabels = { 'all': 'すべて', '選択': '選択式', '記述': '記述式', '○×': '○×' };
+    const typeLabels = { '選択': '選択式', '記述': '記述式', '○×': '○×' };
     const diffLabels = { 'all': 'すべて', '1': '基礎', '2': '標準', '3': '応用' };
     const vocabCfg = getVocabBookConfig(selectedSubjectId);
     const dirLabels = vocabCfg ? vocabCfg.dirSummary : { 'ej': '正方向', 'je': '逆方向', 'random': 'ランダム' };
@@ -833,7 +903,14 @@ window.App = (function () {
     const summaryCount = document.getElementById('summary-count');
     const summaryQuizCount = document.getElementById('summary-quiz-count');
     const unitStatsHint = document.getElementById('setup-unit-stats');
-    if (summaryType) summaryType.textContent = typeLabels[quizTypeFilter] || quizTypeFilter;
+    if (summaryType) {
+      if (isAllQuizTypesMode || ALL_QUIZ_TYPES.every(t => quizTypeFilters.has(t))) {
+        summaryType.textContent = 'すべて';
+      } else {
+        const ordered = ALL_QUIZ_TYPES.filter(t => quizTypeFilters.has(t));
+        summaryType.textContent = ordered.map(t => typeLabels[t] || t).join('・');
+      }
+    }
     if (summaryDiff) summaryDiff.textContent = diffLabels[difficultyFilter] || difficultyFilter;
     if (summaryDir) summaryDir.textContent = dirLabels[quizDirectionFilter] || quizDirectionFilter;
     if (summaryRange && vocabCfg) {
@@ -932,8 +1009,11 @@ window.App = (function () {
     const selectedCount = pool.length > 0
       ? Math.min(pool.length, Math.max(1, requestedCount))
       : Math.max(1, requestedCount);
+    const typeArg = isAllQuizTypesMode || ALL_QUIZ_TYPES.every(t => quizTypeFilters.has(t))
+      ? 'all'
+      : ALL_QUIZ_TYPES.filter(t => quizTypeFilters.has(t));
     UI.closeModal('modal-subject-setup');
-    startQuiz(selectedSubjectId, unitId, quizTypeFilter, difficultyFilter, extraOpts, selectedCount);
+    startQuiz(selectedSubjectId, unitId, typeArg, difficultyFilter, extraOpts, selectedCount);
   }
 
   function openQuestionList() {
@@ -1047,7 +1127,8 @@ window.App = (function () {
       if (unitId && unitId !== 'all') pool = pool.filter(q => q.unitId === unitId);
       if (diffFilter && diffFilter !== 'all') pool = pool.filter(q => q.difficulty === parseInt(diffFilter));
     }
-    if (typeFilter && typeFilter !== 'all') pool = pool.filter(q => q.type === typeFilter);
+    const typeSet = normalizeTypeFilters(typeFilter);
+    if (typeSet) pool = pool.filter(q => typeSet.has(q.type));
 
     if (pool.length === 0) { UI.showToast('該当する問題がありません', 'warning'); return; }
 
@@ -1649,6 +1730,47 @@ window.App = (function () {
     renderAttachedFiles();
   }
 
+  /**
+   * 自動生成モーダルの問題タイプ選択状態（チップ・すべて選択ボタン）を同期する
+   */
+  function syncGenTypeUI() {
+    const checkboxes = Array.from(document.querySelectorAll('#modal-generate input[type=checkbox]'));
+    let allChecked = checkboxes.length > 0;
+    checkboxes.forEach(cb => {
+      const checked = Boolean(cb.checked);
+      if (!checked) allChecked = false;
+      const chip = cb.closest ? cb.closest('.gen-type-chip') : null;
+      if (chip) chip.classList.toggle('active', checked);
+    });
+    const allBtn = document.getElementById('btn-gen-types-all');
+    if (allBtn) {
+      allBtn.classList.toggle('active', allChecked);
+      allBtn.setAttribute('aria-pressed', allChecked ? 'true' : 'false');
+    }
+  }
+
+  /**
+   * 自動生成モーダルで問題タイプチェック変更時に0件選択を防ぐ
+   */
+  function onGenTypeChange(checkbox) {
+    const checked = document.querySelectorAll('#modal-generate input[type=checkbox]:checked');
+    if (checked.length === 0) {
+      if (checkbox) checkbox.checked = true;
+      UI.showToast('問題タイプを1つ以上選択してください', 'warning');
+    }
+    syncGenTypeUI();
+  }
+
+  /**
+   * 自動生成モーダルの問題タイプをすべて選択状態にする
+   */
+  function selectAllGenTypes() {
+    document.querySelectorAll('#modal-generate input[type=checkbox]').forEach(cb => {
+      cb.checked = true;
+    });
+    syncGenTypeUI();
+  }
+
   function generateQuestions() {
     let text = '';
     if (currentGenMode === 'web') {
@@ -1669,8 +1791,8 @@ window.App = (function () {
     const subjectId = document.getElementById('gen-subject').value;
     const unitId = document.getElementById('gen-unit').value;
     const checkboxes = document.querySelectorAll('#modal-generate input[type=checkbox]:checked');
-    const types = Array.from(checkboxes).map(cb => cb.value);
-    if (types.length === 0) { UI.showToast('問題タイプを選択してください', 'warning'); return; }
+    const types = Array.from(checkboxes).map(cb => cb.value).filter(v => ALL_QUIZ_TYPES.includes(v));
+    if (types.length === 0) { UI.showToast('問題タイプを1つ以上選択してください', 'warning'); return; }
 
     const generated = QuestionGenerator.generateFromText(text, subjectId, unitId, { types, count: 30 });
     if (generated.length === 0) { UI.showToast('問題を生成できませんでした。テキスト形式を確認してください', 'error'); return; }
@@ -2493,9 +2615,9 @@ ${query}
   }
 
   return {
-    quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, setDifficulty, setQuizDirection,
-    startQuizFromSetup, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz,
-    retryQuiz, retryWrong, generateQuestions, saveGeneratedQuestions,
+    quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, selectAllQuizTypes, setDifficulty, setQuizDirection,
+    startQuizFromSetup, startQuiz, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz,
+    retryQuiz, retryWrong, generateQuestions, onGenTypeChange, selectAllGenTypes, saveGeneratedQuestions,
     toggleTheme, toggleThemeFromHeader, toggleSetting, updateQuestionCount,
     exportData, importData, clearAllData, filterCategory, onNavigate,
     openVocabList, renderVocabUnit,

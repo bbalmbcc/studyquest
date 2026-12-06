@@ -495,7 +495,7 @@
     </div>
   </div>
   <div class="form-group"><span class="form-label" id="label-setup-type">問題タイプ</span>
-    <div class="filter-btn-group" id="filter-type-group" role="group" aria-labelledby="label-setup-type"><button type="button" class="btn btn-sm active" data-type="all" onclick="App.setQuizType(this)">すべて</button><button type="button" class="btn btn-sm" data-type="選択" onclick="App.setQuizType(this)">📋 選択式</button><button type="button" class="btn btn-sm" data-type="記述" onclick="App.setQuizType(this)">✏️ 記述式</button><button type="button" class="btn btn-sm" data-type="○×" onclick="App.setQuizType(this)">⭕ ○×</button></div>
+    <div class="filter-btn-group filter-multi-group" id="filter-type-group" role="group" aria-labelledby="label-setup-type"><button type="button" class="btn btn-sm active" data-type="all" aria-pressed="true" onclick="App.setQuizType(this)">すべて</button><button type="button" class="btn btn-sm" data-type="選択" aria-pressed="false" onclick="App.setQuizType(this)">📋 選択式</button><button type="button" class="btn btn-sm" data-type="記述" aria-pressed="false" onclick="App.setQuizType(this)">✏️ 記述式</button><button type="button" class="btn btn-sm" data-type="○×" aria-pressed="false" onclick="App.setQuizType(this)">⭕ ○×</button></div>
   </div>
   <div class="form-group" id="setup-diff-group-container"><span class="form-label" id="label-setup-diff">難易度</span>
     <div class="filter-btn-group" id="filter-diff-group" role="group" aria-labelledby="label-setup-diff"><button type="button" class="btn btn-sm active" data-diff="all" onclick="App.setDifficulty(this)">すべて</button><button type="button" class="btn btn-sm" data-diff="1" onclick="App.setDifficulty(this)">🟢 基礎</button><button type="button" class="btn btn-sm" data-diff="2" onclick="App.setDifficulty(this)">🟡 標準</button><button type="button" class="btn btn-sm" data-diff="3" onclick="App.setDifficulty(this)">🔴 応用</button></div>
@@ -613,7 +613,7 @@
     <div id="web-search-results" class="hidden"></div>
   </div>
   <div class="form-group"><span class="form-label" id="label-gen-types">生成する問題タイプ</span>
-    <div class="btn-group" role="group" aria-labelledby="label-gen-types"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" checked value="選択">選択式</label><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" checked value="記述">記述式</label><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" checked value="○×">○×</label></div>
+    <div class="btn-group gen-type-group" role="group" aria-labelledby="label-gen-types"><button type="button" class="btn btn-sm btn-secondary gen-type-all-btn active" id="btn-gen-types-all" aria-pressed="true" onclick="App.selectAllGenTypes()">すべて選択</button><label class="gen-type-chip active"><input type="checkbox" checked value="選択" onchange="App.onGenTypeChange(this)">📋 選択式</label><label class="gen-type-chip active"><input type="checkbox" checked value="記述" onchange="App.onGenTypeChange(this)">✏️ 記述式</label><label class="gen-type-chip active"><input type="checkbox" checked value="○×" onchange="App.onGenTypeChange(this)">⭕ ○×</label></div>
   </div>
   <button type="button" class="btn btn-primary btn-block" onclick="App.generateQuestions()">✨ 問題を生成</button>
   <div id="gen-preview" class="mt-16 hidden"></div>

@@ -2781,3 +2781,114 @@ button.card:not(:disabled):active,
   flex: 1 1 0;
   max-width: 140px;
 }
+
+/* === SWARM: MULTI QUIZ TYPES === */
+#filter-type-group.filter-multi-group .btn[data-type]:not([data-type="all"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+}
+
+#filter-type-group.filter-multi-group .btn[data-type]:not([data-type="all"])::before {
+  content: '';
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+  opacity: 0.72;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+#filter-type-group.filter-multi-group .btn[data-type]:not([data-type="all"]).active::before {
+  content: '✓';
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.9);
+  color: var(--btn-primary-text);
+  opacity: 1;
+}
+
+#filter-type-group.filter-multi-group .btn[data-type]:not(:disabled):active {
+  transform: scale(var(--press-scale));
+}
+
+.gen-type-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gen-type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-sub);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.gen-type-chip.active {
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+  color: var(--text-main);
+}
+
+.gen-type-chip input[type="checkbox"] {
+  accent-color: var(--accent-solid);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.gen-type-group .gen-type-all-btn {
+  min-height: 40px;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.gen-type-group .gen-type-all-btn.active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gen-type-chip:not(.active):hover {
+    border-color: var(--border-hover);
+    color: var(--text-main);
+  }
+}
+
+.gen-type-chip:active,
+.gen-type-group .gen-type-all-btn:not(:disabled):active {
+  transform: scale(var(--press-scale));
+}
