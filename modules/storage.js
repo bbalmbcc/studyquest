@@ -7,8 +7,13 @@ window.Storage = (function () {
     HISTORY: 'quizApp_history',
     SETTINGS: 'quizApp_settings',
     CUSTOM_QUESTIONS: 'quizApp_customQuestions',
-    WRONG_ANSWERS: 'quizApp_wrongAnswers'
+    WRONG_ANSWERS: 'quizApp_wrongAnswers',
+    SRS: 'quizApp_srs'
   };
+
+  // エビングハウス忘却曲線に基づく復習間隔（日）
+  const DAY_MS = 86400000;
+  const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30];
 
   function _get(key) {
     try {
@@ -175,13 +180,17 @@ window.Storage = (function () {
     return _get(KEYS.WRONG_ANSWERS) || {};
   }
 
-  function addWrongAnswer(questionId, subjectId) {
+  function addWrongAnswer(questionId, subjectId, now) {
+    const ts = (typeof now === 'number' && !isNaN(now)) ? now : Date.now();
     const wrong = getWrongAnswers();
     if (!wrong[questionId]) {
-      wrong[questionId] = { count: 0, subjectId: subjectId, lastWrong: 0 };
+      wrong[questionId] = { count: 0, subjectId: subjectId || '', lastWrong: 0 };
+    }
+    if (subjectId && !wrong[questionId].subjectId) {
+      wrong[questionId].subjectId = subjectId;
     }
     wrong[questionId].count++;
-    wrong[questionId].lastWrong = Date.now();
+    wrong[questionId].lastWrong = ts;
     _set(KEYS.WRONG_ANSWERS, wrong);
   }
 
@@ -193,7 +202,218 @@ window.Storage = (function () {
 
   function getWrongQuestionIds(subjectId) {
     const wrong = getWrongAnswers();
-    return Object.keys(wrong).filter(id => !subjectId || wrong[id].subjectId === subjectId);
+    return Object.keys(wrong).filter(id => !subjectId || (wrong[id] && wrong[id].subjectId === subjectId));
+  }
+
+  function _toValidIdSet(validIds) {
+    if (validIds instanceof Set) return validIds;
+    if (Array.isArray(validIds)) return new Set(validIds);
+    if (validIds && typeof validIds === 'object') return new Set(Object.keys(validIds));
+    return null;
+  }
+
+  function getValidWrongQuestionIds(validIds, subjectId) {
+    const ids = getWrongQuestionIds(subjectId);
+    const validSet = _toValidIdSet(validIds);
+    if (!validSet) return ids;
+    return ids.filter(id => validSet.has(id));
+  }
+
+  function pruneOrphanWrongAnswers(validIds) {
+    const validSet = _toValidIdSet(validIds);
+    if (!validSet) return [];
+
+    const removed = [];
+    const wrong = getWrongAnswers();
+    let wrongChanged = false;
+    Object.keys(wrong).forEach(id => {
+      if (!validSet.has(id)) {
+        delete wrong[id];
+        removed.push(id);
+        wrongChanged = true;
+      }
+    });
+    if (wrongChanged) _set(KEYS.WRONG_ANSWERS, wrong);
+
+    const srs = _get(KEYS.SRS) || {};
+    let srsChanged = false;
+    Object.keys(srs).forEach(id => {
+      if (!validSet.has(id)) {
+        delete srs[id];
+        if (!removed.includes(id)) removed.push(id);
+        srsChanged = true;
+      }
+    });
+    if (srsChanged) _set(KEYS.SRS, srs);
+
+    return removed;
+  }
+
+  // --- SRS（忘却曲線ベース間隔反復） ---
+  function _buildSeededSrsEntry(questionId, wrongEntry) {
+    const w = wrongEntry && typeof wrongEntry === 'object' ? wrongEntry : {};
+    const lastWrongAt = Number(w.lastWrong) || 0;
+    const wrongCount = Math.max(1, Number(w.count) || 1);
+    return {
+      questionId: String(questionId),
+      subjectId: w.subjectId || '',
+      stage: 0,
+      wrongCount: wrongCount,
+      lastWrongAt: lastWrongAt,
+      lastReviewedAt: lastWrongAt || null,
+      nextReviewAt: lastWrongAt > 0 ? lastWrongAt + SRS_INTERVAL_DAYS[0] * DAY_MS : 0,
+      streakAfterWrong: 0,
+      mastered: false
+    };
+  }
+
+  function getSrsData() {
+    const raw = _get(KEYS.SRS) || {};
+    const wrong = getWrongAnswers();
+    const merged = {};
+    Object.keys(raw).forEach(id => {
+      if (raw[id] && typeof raw[id] === 'object') {
+        merged[id] = { ...raw[id], questionId: raw[id].questionId || id };
+      }
+    });
+    // 旧 quizApp_wrongAnswers のみを保持しているデータも透過的にSRSへ補完する
+    Object.keys(wrong).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(merged, id) && wrong[id] && typeof wrong[id] === 'object') {
+        merged[id] = _buildSeededSrsEntry(id, wrong[id]);
+      }
+    });
+    return merged;
+  }
+
+  function getSrsEntry(questionId) {
+    if (!questionId) return null;
+    const raw = _get(KEYS.SRS) || {};
+    if (Object.prototype.hasOwnProperty.call(raw, questionId) && raw[questionId]) {
+      return { ...raw[questionId], questionId: raw[questionId].questionId || String(questionId) };
+    }
+    const wrong = getWrongAnswers();
+    if (Object.prototype.hasOwnProperty.call(wrong, questionId) && wrong[questionId]) {
+      return _buildSeededSrsEntry(questionId, wrong[questionId]);
+    }
+    return null;
+  }
+
+  function syncLegacyWrongToSrs() {
+    const raw = _get(KEYS.SRS) || {};
+    const wrong = getWrongAnswers();
+    let changed = false;
+    Object.keys(wrong).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(raw, id) && wrong[id] && typeof wrong[id] === 'object') {
+        raw[id] = _buildSeededSrsEntry(id, wrong[id]);
+        changed = true;
+      }
+    });
+    if (changed) _set(KEYS.SRS, raw);
+    return raw;
+  }
+
+  function recordSrsResult(questionId, subjectId, isCorrect, now) {
+    if (!questionId) return null;
+    const ts = (typeof now === 'number' && !isNaN(now)) ? now : Date.now();
+    const srs = _get(KEYS.SRS) || {};
+    const wrong = getWrongAnswers();
+    let prev = null;
+    if (Object.prototype.hasOwnProperty.call(srs, questionId) && srs[questionId]) {
+      prev = srs[questionId];
+    } else if (Object.prototype.hasOwnProperty.call(wrong, questionId) && wrong[questionId]) {
+      prev = _buildSeededSrsEntry(questionId, wrong[questionId]);
+    }
+
+    if (!isCorrect) {
+      const nextEntry = {
+        questionId: String(questionId),
+        subjectId: subjectId || (prev && prev.subjectId) || '',
+        stage: 0,
+        wrongCount: (prev ? Number(prev.wrongCount) || 0 : 0) + 1,
+        lastWrongAt: ts,
+        lastReviewedAt: ts,
+        nextReviewAt: ts + SRS_INTERVAL_DAYS[0] * DAY_MS,
+        streakAfterWrong: 0,
+        mastered: false
+      };
+      srs[questionId] = nextEntry;
+      _set(KEYS.SRS, srs);
+      return { ...nextEntry };
+    }
+
+    // 未追跡かつ誤答履歴のない問題の初回正解はSRSへ登録しない
+    if (!prev) return null;
+
+    const currentStage = Math.max(0, Number(prev.stage) || 0);
+    const nextStreak = (Number(prev.streakAfterWrong) || 0) + 1;
+    if (prev.mastered) {
+      const keptEntry = {
+        ...prev,
+        questionId: String(questionId),
+        subjectId: subjectId || prev.subjectId || '',
+        lastReviewedAt: ts,
+        streakAfterWrong: nextStreak,
+        mastered: true,
+        nextReviewAt: null
+      };
+      srs[questionId] = keptEntry;
+      _set(KEYS.SRS, srs);
+      return { ...keptEntry };
+    }
+
+    const nextStage = currentStage + 1;
+    const isMastered = nextStage >= SRS_INTERVAL_DAYS.length;
+    const updatedEntry = {
+      questionId: String(questionId),
+      subjectId: subjectId || prev.subjectId || '',
+      stage: isMastered ? SRS_INTERVAL_DAYS.length : nextStage,
+      wrongCount: Math.max(1, Number(prev.wrongCount) || 1),
+      lastWrongAt: Number(prev.lastWrongAt) || 0,
+      lastReviewedAt: ts,
+      nextReviewAt: isMastered ? null : ts + SRS_INTERVAL_DAYS[nextStage] * DAY_MS,
+      streakAfterWrong: nextStreak,
+      mastered: isMastered
+    };
+    if (isMastered) updatedEntry.masteredAt = ts;
+    srs[questionId] = updatedEntry;
+    _set(KEYS.SRS, srs);
+    return { ...updatedEntry };
+  }
+
+  function removeSrsEntry(questionId) {
+    if (!questionId) return false;
+    const srs = _get(KEYS.SRS) || {};
+    if (!Object.prototype.hasOwnProperty.call(srs, questionId)) return false;
+    delete srs[questionId];
+    _set(KEYS.SRS, srs);
+    return true;
+  }
+
+  function getDueSrsEntries(now, subjectId) {
+    const ts = (typeof now === 'number' && !isNaN(now)) ? now : Date.now();
+    const srs = getSrsData();
+    const due = [];
+    Object.keys(srs).forEach(id => {
+      const entry = srs[id];
+      if (!entry || entry.mastered) return;
+      if (entry.nextReviewAt === null || entry.nextReviewAt === undefined) return;
+      const dueAt = Number(entry.nextReviewAt);
+      if (isNaN(dueAt)) return;
+      if (subjectId && entry.subjectId !== subjectId) return;
+      if (ts >= dueAt) {
+        due.push({ ...entry, questionId: entry.questionId || id });
+      }
+    });
+    due.sort((a, b) => {
+      const diff = Number(a.nextReviewAt) - Number(b.nextReviewAt);
+      if (diff !== 0) return diff;
+      return (Number(b.wrongCount) || 0) - (Number(a.wrongCount) || 0);
+    });
+    return due;
+  }
+
+  function getDueSrsQuestionIds(now, subjectId) {
+    return getDueSrsEntries(now, subjectId).map(e => e.questionId);
   }
 
   // --- 設定 ---
@@ -240,15 +460,18 @@ window.Storage = (function () {
       settings: getSettings(),
       customQuestions: getCustomQuestions(),
       wrongAnswers: getWrongAnswers(),
+      srs: getSrsData(),
       exportDate: new Date().toISOString()
     };
   }
 
   function importData(data) {
+    if (!data || typeof data !== 'object') return false;
     if (data.history) _set(KEYS.HISTORY, data.history);
     if (data.settings) _set(KEYS.SETTINGS, data.settings);
     if (data.customQuestions) _set(KEYS.CUSTOM_QUESTIONS, data.customQuestions);
     if (data.wrongAnswers) _set(KEYS.WRONG_ANSWERS, data.wrongAnswers);
+    if (data.srs) _set(KEYS.SRS, data.srs);
     return true;
   }
 
@@ -266,9 +489,13 @@ window.Storage = (function () {
   }
 
   return {
+    SRS_INTERVAL_DAYS,
     getHistory, addHistoryEntry, clearHistory,
     getStats, getSubjectStats, getUnitStats,
     getWrongAnswers, addWrongAnswer, removeWrongAnswer, getWrongQuestionIds,
+    getValidWrongQuestionIds, pruneOrphanWrongAnswers,
+    getSrsData, getSrsEntry, syncLegacyWrongToSrs, recordSrsResult, removeSrsEntry,
+    getDueSrsEntries, getDueSrsQuestionIds,
     getSettings, saveSettings,
     getCustomQuestions, addCustomQuestions, deleteCustomQuestion, clearCustomQuestions,
     exportData, importData, clearAllData, getStorageUsage
