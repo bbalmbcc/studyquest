@@ -959,15 +959,15 @@
       "unitId": "mathC-u2",
       "type": "選択",
       "difficulty": 2,
-      "question": "楕円 x^2/25 + y^2/9 = 1 の2つの焦点の座標と長軸の長さの組合せとして正しいものはどれか。",
-      "answer": "焦点 (±4, 0)、長軸の長さ 10",
+      "question": "楕円 x^2/169 + y^2/25 = 1 の2つの焦点の座標と長軸の長さの組合せとして正しいものはどれか。",
+      "answer": "焦点 (±12, 0)、長軸の長さ 26",
       "choices": [
-        "焦点 (±√34, 0)、長軸の長さ 5",
-        "焦点 (±3, 0)、長軸の長さ 10",
-        "焦点 (±4, 0)、長軸の長さ 10",
-        "焦点 (0, ±4)、長軸の長さ 6"
+        "焦点 (±12, 0)、長軸の長さ 26",
+        "焦点 (±√194, 0)、長軸の長さ 13",
+        "焦点 (0, ±12)、長軸の長さ 10",
+        "焦点 (±5, 0)、長軸の長さ 26"
       ],
-      "explanation": "数学C「平面上の曲線（2次曲線）」の基本事項。a = 5, b = 3 より焦点距離 c = √(25 - 9) = 4、長軸の長さは 2a = 10 である。"
+      "explanation": "数学C「平面上の曲線（2次曲線）」の基本事項。a = 13, b = 5 より焦点距離 c = √(169 - 25) = √144 = 12、長軸の長さは 2a = 26 である。"
     },
     {
       "id": "ct-mathC-014",
@@ -985,14 +985,14 @@
       "unitId": "mathC-u2",
       "type": "記述",
       "difficulty": 3,
-      "question": "双曲線 x^2/9 - y^2/16 = 1 の漸近線のうち、傾きが正である直線の式を y = ax の形で答えよ。",
-      "answer": "y = 4x/3",
+      "question": "双曲線 x^2/16 - y^2/49 = 1 の漸近線のうち、傾きが正である直線の式を y = ax の形で答えよ。",
+      "answer": "y = 7x/4",
       "alternativeAnswers": [
-        "y = (4/3)x",
-        "y=4/3x",
-        "y=4x/3"
+        "y = (7/4)x",
+        "y=7/4x",
+        "y=7x/4"
       ],
-      "explanation": "双曲線 x^2/a^2 - y^2/b^2 = 1 の漸近線は y = ±(b/a)x であるから、a = 3, b = 4 を代入して y = (4/3)x となる。"
+      "explanation": "双曲線 x^2/a^2 - y^2/b^2 = 1 の漸近線は y = ±(b/a)x であるから、a = 4, b = 7 を代入して y = (7/4)x となる。"
     },
     {
       "id": "ct-gendai-001",
@@ -1801,13 +1801,13 @@
       "unitId": "bungaku-u3",
       "type": "記述",
       "difficulty": 2,
-      "question": "『とはずがたり』の作者であり、鎌倉時代後期に宮廷での体験を綴った日記・回想記を著した女性（本文中の呼称・漢字2字）を答えよ。",
+      "question": "鎌倉時代後期に宮廷での体験を綴った日記・回想記『とはずがたり』の作者であり、後深草院に仕えた女房の名（漢字2字）を答えよ。",
       "answer": "二条",
       "alternativeAnswers": [
         "後深草院二条",
         "にじょう"
       ],
-      "explanation": "2022年度共通テスト 国語 第3問（『増鏡』と『とはずがたり』）の解説文・本文中に登場する後深草院二条である。"
+      "explanation": "2022年度共通テスト 国語 第3問（『増鏡』と『とはずがたり』）でも扱われた後深草院二条（作中の呼び名は「二条」）である。"
     },
     {
       "id": "ct-bungaku-014",
@@ -2559,13 +2559,13 @@
       "unitId": "eigo_c2-u2",
       "type": "選択",
       "difficulty": 2,
-      "question": "同英文において、\"Scientists found that TRPV1 ceases to be turned on after long-term exposure to chili peppers, temporarily easing painful sensations.\" および \"spicy foods increase the heart rate, send more energy to the muscles, and convert fat into energy.\" および \"capsaicin... have antibacterial properties... fewer food-borne illnesses.\" と述べられている。カプサイシンの利点として本文中から誤って記載されているものはどれか。",
+      "question": "2024年度共通テスト英語の辛味記事の記述 \"Scientists found that TRPV1 ceases to be turned on after long-term exposure to chili peppers, temporarily easing painful sensations.\" および \"spicy foods increase the heart rate, send more energy to the muscles, and convert fat into energy.\" および \"capsaicin... have antibacterial properties... fewer food-borne illnesses.\" に基づき、カプサイシンの効果に関する記述として引用内容と一致せず誤りを含むものはどれか。",
       "answer": "make you feel less stress",
       "choices": [
-        "reduce pain",
-        "give you more energy",
         "decrease food poisoning",
-        "make you feel less stress"
+        "make you feel less stress",
+        "give you more energy",
+        "reduce pain"
       ],
       "explanation": "2024年度共通テスト 英語(リーディング) 第6問B 問2(解答番号45)より。本文には痛みの軽減・代謝とエネルギー増加・食中毒の減少は書かれているが、TRPV1 は \"induces stress\" とあり、ストレスを減らすとは書かれていない。"
     },
@@ -2575,12 +2575,12 @@
       "unitId": "eigo_c2-u2",
       "type": "選択",
       "difficulty": 3,
-      "question": "同英文中の記述 \"people in hot climates have a tendency to use more chili peppers, and therefore, be more tolerant of spicier foods due to repeated exposure.\" から、辛いものが苦手な人への耐性（tolerance）について推測できることはどれか。",
+      "question": "2024年度共通テスト英語の辛味記事の記述 \"people in hot climates have a tendency to use more chili peppers, and therefore, be more tolerant of spicier foods due to repeated exposure.\" から、辛い食べ物への耐性（tolerance）について推測できることはどれか。",
       "answer": "People with a low tolerance to chili peppers can get used to their heat.",
       "choices": [
-        "People with a high tolerance to chili peppers pay attention to the spices used in their food.",
-        "People with a low tolerance to chili peppers can get used to their heat.",
         "People with a high tolerance to wasabi are scared of chili peppers' negative effects.",
+        "People with a low tolerance to chili peppers can get used to their heat.",
+        "People with a high tolerance to chili peppers pay attention to the spices used in their food.",
         "People with a low tolerance to wasabi cannot endure high SHU levels."
       ],
       "explanation": "2024年度共通テスト 英語(リーディング) 第6問B 問4(解答番号48)より。「繰り返しさらされること(repeated exposure)でより辛い食べ物への耐性が高まる」とあり、耐性が低い人でも慣れることができると推測できる。"
@@ -2857,13 +2857,13 @@
       "unitId": "ronri_e1-u4",
       "type": "選択",
       "difficulty": 2,
-      "question": "関係代名詞 what（連鎖関係詞節）：\"Our boss was sick at home, so we did (　　) we thought was needed to finish the project.\"（「必要だと思ったことを行った」）の空欄に入る最も適切な語はどれか。",
+      "question": "空欄を含む名詞節を作る連鎖関係詞節：\"Our boss was sick at home, so we did (　　) we thought was needed to finish the project.\"（「必要だと思ったことを行った」）の空欄に入る最も適切な語はどれか。",
       "answer": "what",
       "choices": [
-        "how",
-        "that",
         "which",
-        "what"
+        "what",
+        "how",
+        "that"
       ],
       "explanation": "2018年度センター試験 英語 第2問A 問6(解答番号13)より。did の目的語となりつつ後ろの was needed の主語にもなる先行詞を含んだ関係代名詞 what（「〜すること／もの」、we thought は挿入節）が正解となる。"
     },

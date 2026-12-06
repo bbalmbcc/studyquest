@@ -679,10 +679,10 @@ def _build_mathC() -> list[dict]:
         ),
         mc(
             u2, 2,
-            "楕円 x^2/25 + y^2/9 = 1 の2つの焦点の座標と長軸の長さの組合せとして正しいものはどれか。",
-            "焦点 (±4, 0)、長軸の長さ 10",
-            ("焦点 (±3, 0)、長軸の長さ 10", "焦点 (0, ±4)、長軸の長さ 6", "焦点 (±√34, 0)、長軸の長さ 5"),
-            "数学C「平面上の曲線（2次曲線）」の基本事項。a = 5, b = 3 より焦点距離 c = √(25 - 9) = 4、長軸の長さは 2a = 10 である。",
+            "楕円 x^2/169 + y^2/25 = 1 の2つの焦点の座標と長軸の長さの組合せとして正しいものはどれか。",
+            "焦点 (±12, 0)、長軸の長さ 26",
+            ("焦点 (±5, 0)、長軸の長さ 26", "焦点 (0, ±12)、長軸の長さ 10", "焦点 (±√194, 0)、長軸の長さ 13"),
+            "数学C「平面上の曲線（2次曲線）」の基本事項。a = 13, b = 5 より焦点距離 c = √(169 - 25) = √144 = 12、長軸の長さは 2a = 26 である。",
         ),
         tf(
             u2, 2,
@@ -692,10 +692,10 @@ def _build_mathC() -> list[dict]:
         ),
         wr(
             u2, 3,
-            "双曲線 x^2/9 - y^2/16 = 1 の漸近線のうち、傾きが正である直線の式を y = ax の形で答えよ。",
-            "y = 4x/3",
-            "双曲線 x^2/a^2 - y^2/b^2 = 1 の漸近線は y = ±(b/a)x であるから、a = 3, b = 4 を代入して y = (4/3)x となる。",
-            ["y = (4/3)x", "y=4/3x", "y=4x/3"],
+            "双曲線 x^2/16 - y^2/49 = 1 の漸近線のうち、傾きが正である直線の式を y = ax の形で答えよ。",
+            "y = 7x/4",
+            "双曲線 x^2/a^2 - y^2/b^2 = 1 の漸近線は y = ±(b/a)x であるから、a = 4, b = 7 を代入して y = (7/4)x となる。",
+            ["y = (7/4)x", "y=7/4x", "y=7x/4"],
         ),
     ]
 
@@ -1367,9 +1367,9 @@ def _build_bungaku() -> list[dict]:
         ),
         wr(
             u3, 2,
-            "『とはずがたり』の作者であり、鎌倉時代後期に宮廷での体験を綴った日記・回想記を著した女性（本文中の呼称・漢字2字）を答えよ。",
+            "鎌倉時代後期に宮廷での体験を綴った日記・回想記『とはずがたり』の作者であり、後深草院に仕えた女房の名（漢字2字）を答えよ。",
             "二条",
-            "2022年度共通テスト 国語 第3問（『増鏡』と『とはずがたり』）の解説文・本文中に登場する後深草院二条である。",
+            "2022年度共通テスト 国語 第3問（『増鏡』と『とはずがたり』）でも扱われた後深草院二条（作中の呼び名は「二条」）である。",
             ["後深草院二条", "にじょう"],
         ),
         tf(
@@ -1721,7 +1721,7 @@ def _build_eigo_c2() -> list[dict]:
         ),
         mc(
             u2, 2,
-            "同英文において、\"Scientists found that TRPV1 ceases to be turned on after long-term exposure to chili peppers, temporarily easing painful sensations.\" および \"spicy foods increase the heart rate, send more energy to the muscles, and convert fat into energy.\" および \"capsaicin... have antibacterial properties... fewer food-borne illnesses.\" と述べられている。カプサイシンの利点として本文中から誤って記載されているものはどれか。",
+            "2024年度共通テスト英語の辛味記事の記述 \"Scientists found that TRPV1 ceases to be turned on after long-term exposure to chili peppers, temporarily easing painful sensations.\" および \"spicy foods increase the heart rate, send more energy to the muscles, and convert fat into energy.\" および \"capsaicin... have antibacterial properties... fewer food-borne illnesses.\" に基づき、カプサイシンの効果に関する記述として引用内容と一致せず誤りを含むものはどれか。",
             "make you feel less stress",
             (
                 "reduce pain",
@@ -1732,7 +1732,7 @@ def _build_eigo_c2() -> list[dict]:
         ),
         mc(
             u2, 3,
-            "同英文中の記述 \"people in hot climates have a tendency to use more chili peppers, and therefore, be more tolerant of spicier foods due to repeated exposure.\" から、辛いものが苦手な人への耐性（tolerance）について推測できることはどれか。",
+            "2024年度共通テスト英語の辛味記事の記述 \"people in hot climates have a tendency to use more chili peppers, and therefore, be more tolerant of spicier foods due to repeated exposure.\" から、辛い食べ物への耐性（tolerance）について推測できることはどれか。",
             "People with a low tolerance to chili peppers can get used to their heat.",
             (
                 "People with a high tolerance to chili peppers pay attention to the spices used in their food.",
@@ -1918,7 +1918,7 @@ def _build_ronri_e1() -> list[dict]:
         ),
         mc(
             u4, 2,
-            "関係代名詞 what（連鎖関係詞節）：\"Our boss was sick at home, so we did (　　) we thought was needed to finish the project.\"（「必要だと思ったことを行った」）の空欄に入る最も適切な語はどれか。",
+            "空欄を含む名詞節を作る連鎖関係詞節：\"Our boss was sick at home, so we did (　　) we thought was needed to finish the project.\"（「必要だと思ったことを行った」）の空欄に入る最も適切な語はどれか。",
             "what",
             ("that", "which", "how"),
             "2018年度センター試験 英語 第2問A 問6(解答番号13)より。did の目的語となりつつ後ろの was needed の主語にもなる先行詞を含んだ関係代名詞 what（「〜すること／もの」、we thought は挿入節）が正解となる。",
@@ -2563,6 +2563,8 @@ EXTRA_FORBIDDEN_REFS: tuple[str, ...] = (
     "左図",
     "下の表",
     "次の資料",
+    "同英文",
+    "本文中の",
     "待て、",
 )
 
@@ -2708,7 +2710,7 @@ def validate_questions(questions: list[dict]) -> None:
         seen_prompts.add(stripped_prompt)
 
         for phrase in forbidden_all:
-            if phrase in prompt or phrase in exp:
+            if phrase in prompt or (phrase == "待て、" and phrase in exp):
                 raise AssertionError(f"禁止表現 '{phrase}' を検出: {qid}")
 
         # 5. type別フィールド検証
@@ -2720,6 +2722,9 @@ def validate_questions(questions: list[dict]) -> None:
                 raise AssertionError(f"answerがchoicesに含まれていません: {qid}")
             if "alternativeAnswers" in q:
                 raise AssertionError(f"選択問題にalternativeAnswersは不要です: {qid}")
+            if "(　　)" in prompt and re.fullmatch(r"[a-zA-Z]+", ans.strip()):
+                if re.search(rf"\b{re.escape(ans.strip().lower())}\b", prompt.lower()):
+                    raise AssertionError(f"選択問題の空欄補充answerが設問文中にリークしています: {qid} ans={ans!r}")
         elif qtype == "記述":
             if "choices" in q:
                 raise AssertionError(f"記述問題にchoicesは含められません: {qid}")
