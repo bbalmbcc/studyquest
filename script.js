@@ -1173,12 +1173,29 @@ window.App = (function () {
     html += '</div>';
     area.innerHTML = html;
 
-    if (isDescriptive && typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.mount === 'function') {
-      window.Handwriting.mount({
-        host: document.getElementById('handwriting-host'),
-        input: document.getElementById('answer-text'),
-        question: q
-      });
+    if (isDescriptive) {
+      const answerInput = document.getElementById('answer-text');
+      if (answerInput) {
+        answerInput.disabled = false;
+        if (typeof answerInput.removeAttribute === 'function') {
+          answerInput.removeAttribute('aria-disabled');
+        }
+      }
+      const submitBtn = document.getElementById('btn-submit-answer');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        if (submitBtn.style) submitBtn.style.pointerEvents = '';
+        if (typeof submitBtn.removeAttribute === 'function') {
+          submitBtn.removeAttribute('aria-disabled');
+        }
+      }
+      if (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.mount === 'function') {
+        window.Handwriting.mount({
+          host: document.getElementById('handwriting-host'),
+          input: answerInput,
+          question: q
+        });
+      }
     }
   }
 
