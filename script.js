@@ -359,31 +359,60 @@ window.App = (function () {
     return generated;
   }
 
+  const EXTRA_QUESTION_FILES = [
+    'data/questions_common_test.json',
+    'data/questions_science_past.json',
+    'data/questions_highschool.json'
+  ];
+
   async function loadData() {
     try {
       const vocabEntries = Object.entries(VOCAB_BOOK_CONFIG);
       const ts = Date.now();
-      const [subRes, qRes, ...vocabResults] = await Promise.all([
+      const [subRes, qRes, ...restResults] = await Promise.all([
         fetch('data/subjects.json?t=' + ts).then(r => r.json()),
         fetch('data/questions.json?t=' + ts).then(r => r.json()),
+        ...EXTRA_QUESTION_FILES.map(file =>
+          fetch(file + '?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null)
+        ),
         ...vocabEntries.map(([, cfg]) =>
           fetch(cfg.file + '?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null)
         )
       ]);
+      const extraResults = restResults.slice(0, EXTRA_QUESTION_FILES.length);
+      const vocabResults = restResults.slice(EXTRA_QUESTION_FILES.length);
       subjects = subRes.subjects || [];
-      allQuestions = qRes.questions || [];
+      allQuestions = (qRes.questions || []).slice();
+      const seenQuestionIds = new Set(allQuestions.map(q => q.id));
+      for (const extraJson of extraResults) {
+        if (extraJson && Array.isArray(extraJson.questions)) {
+          for (const eq of extraJson.questions) {
+            if (eq && eq.id && !seenQuestionIds.has(eq.id)) {
+              seenQuestionIds.add(eq.id);
+              allQuestions.push(eq);
+            }
+          }
+        }
+      }
       vocabEntries.forEach(([sid], idx) => {
         const vJson = vocabResults[idx];
         if (vJson) {
           vocabCache[sid] = vJson;
-          allQuestions = allQuestions.concat(buildVocabBookQuestions(sid, vJson));
+          for (const vq of buildVocabBookQuestions(sid, vJson)) {
+            if (!seenQuestionIds.has(vq.id)) {
+              seenQuestionIds.add(vq.id);
+              allQuestions.push(vq);
+            }
+          }
         }
       });
       // カスタム問題を追加（サーバーにまだ反映されていないもの）
       const custom = Storage.getCustomQuestions();
-      const serverIds = new Set(allQuestions.map(q => q.id));
       for (const cq of custom) {
-        if (!serverIds.has(cq.id)) allQuestions.push(cq);
+        if (!seenQuestionIds.has(cq.id)) {
+          seenQuestionIds.add(cq.id);
+          allQuestions.push(cq);
+        }
       }
     } catch (e) {
       console.error('データ読み込みエラー:', e);
