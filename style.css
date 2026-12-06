@@ -2766,3 +2766,18 @@ button.card:not(:disabled):active,
     margin-left: 0;
   }
 }
+
+/* === SWARM: QUIZ TAB VISIBILITY === */
+.bottom-nav .nav-item[hidden],
+.bottom-nav .nav-item[aria-hidden="true"] {
+  display: none !important;
+}
+
+.bottom-nav {
+  gap: 6px;
+}
+
+.bottom-nav .nav-item:not([hidden]) {
+  flex: 1 1 0;
+  max-width: 140px;
+}

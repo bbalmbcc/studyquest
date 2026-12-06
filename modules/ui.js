@@ -6,6 +6,139 @@ window.UI = (function () {
   const screens = ['home', 'subjects', 'quiz', 'results', 'settings'];
   const modalOpenerStack = [];
   let modalA11yInitialized = false;
+  let quizActive = false;
+  let hashGuardInitialized = false;
+
+  function isQuizActive() {
+    return quizActive;
+  }
+
+  function syncQuizTabVisibility() {
+    if (typeof document === 'undefined') return;
+    const navQuiz = (typeof document.getElementById === 'function' ? document.getElementById('nav-quiz') : null) ||
+      (typeof document.querySelector === 'function' ? document.querySelector('[data-nav="quiz"]') : null);
+    if (!navQuiz) return;
+
+    if (quizActive) {
+      navQuiz.hidden = false;
+      if (typeof navQuiz.removeAttribute === 'function') {
+        navQuiz.removeAttribute('hidden');
+        navQuiz.removeAttribute('aria-hidden');
+      }
+    } else {
+      navQuiz.hidden = true;
+      if (typeof navQuiz.setAttribute === 'function') {
+        navQuiz.setAttribute('hidden', '');
+        navQuiz.setAttribute('aria-hidden', 'true');
+      }
+      if (typeof navQuiz.removeAttribute === 'function') {
+        navQuiz.removeAttribute('aria-current');
+      }
+      if (navQuiz.classList && typeof navQuiz.classList.remove === 'function') {
+        navQuiz.classList.remove('active');
+      }
+    }
+  }
+
+  function hasQuizUrlIntent() {
+    if (typeof window === 'undefined' || !window.location) return false;
+    const hash = typeof window.location.hash === 'string' ? window.location.hash.trim().toLowerCase() : '';
+    if (hash === '#quiz' || hash === '#screen-quiz') return true;
+    const search = typeof window.location.search === 'string' ? window.location.search : '';
+    if (!search) return false;
+    if (typeof URLSearchParams === 'function') {
+      try {
+        const params = new URLSearchParams(search);
+        const screenParam = (params.get('screen') || '').trim().toLowerCase();
+        const tabParam = (params.get('tab') || '').trim().toLowerCase();
+        if (screenParam === 'quiz' || tabParam === 'quiz') return true;
+      } catch (e) {}
+    } else if (/[?&](?:screen|tab)=quiz(?:&|$)/i.test(search)) {
+      return true;
+    }
+    return false;
+  }
+
+  function clearQuizUrlParams() {
+    if (typeof window === 'undefined' || !window.location) return;
+    const rawHash = typeof window.location.hash === 'string' ? window.location.hash : '';
+    const hashLower = rawHash.trim().toLowerCase();
+    const isQuizHash = (hashLower === '#quiz' || hashLower === '#screen-quiz');
+
+    let nextSearch = typeof window.location.search === 'string' ? window.location.search : '';
+    let searchChanged = false;
+    if (nextSearch && typeof URLSearchParams === 'function') {
+      try {
+        const params = new URLSearchParams(nextSearch);
+        if ((params.get('screen') || '').trim().toLowerCase() === 'quiz') {
+          params.delete('screen');
+          searchChanged = true;
+        }
+        if ((params.get('tab') || '').trim().toLowerCase() === 'quiz') {
+          params.delete('tab');
+          searchChanged = true;
+        }
+        if (searchChanged) {
+          const qs = params.toString();
+          nextSearch = qs ? ('?' + qs) : '';
+        }
+      } catch (e) {}
+    }
+
+    if (!isQuizHash && !searchChanged) return;
+
+    const nextHash = isQuizHash ? '' : rawHash;
+    let replaced = false;
+    if (typeof window.history !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
+      try {
+        const pathname = typeof window.location.pathname === 'string' ? window.location.pathname : '';
+        if (pathname) {
+          window.history.replaceState(null, '', pathname + nextSearch + nextHash);
+          replaced = true;
+        }
+      } catch (e) {}
+    }
+    if (!replaced && isQuizHash) {
+      try { window.location.hash = ''; } catch (e) {}
+    }
+  }
+
+  function setQuizActive(active) {
+    quizActive = Boolean(active);
+    syncQuizTabVisibility();
+    if (!quizActive && currentScreen === 'quiz') {
+      clearQuizUrlParams();
+      currentScreen = 'home';
+      navigateTo('home');
+    }
+    return quizActive;
+  }
+
+  function handleHashChange() {
+    if (typeof window === 'undefined' || !window.location) return;
+    const hash = typeof window.location.hash === 'string' ? window.location.hash.trim().toLowerCase() : '';
+    if (hash !== '#quiz' && hash !== '#screen-quiz') return;
+
+    if (!isQuizActive()) {
+      clearQuizUrlParams();
+      syncQuizTabVisibility();
+      if (currentScreen !== 'home') {
+        if (currentScreen === 'quiz') currentScreen = 'home';
+        navigateTo('home');
+      } else {
+        updateNavActive('home');
+        updateFooterVisibility('home');
+      }
+      if (typeof window.App !== 'undefined' && window.App && typeof window.App.onNavigate === 'function') {
+        window.App.onNavigate('home');
+      }
+    } else if (currentScreen !== 'quiz') {
+      navigateTo('quiz');
+      if (typeof window.App !== 'undefined' && window.App && typeof window.App.onNavigate === 'function') {
+        window.App.onNavigate('quiz');
+      }
+    }
+  }
 
   function prefersReducedMotion() {
     return typeof window !== 'undefined' &&
@@ -17,10 +150,22 @@ window.UI = (function () {
     applyTheme(window.Storage.getSettings().theme);
     setupNavigation();
     setupModalAccessibility();
+
+    // クイズ進行中でない場合の直接URLアクセス（#quiz / ?screen=quiz / ?tab=quiz）をホームへフォールバック
+    if (!isQuizActive() && (currentScreen === 'quiz' || hasQuizUrlIntent())) {
+      clearQuizUrlParams();
+      currentScreen = 'home';
+    }
+
+    syncQuizTabVisibility();
+
     // 初期画面以外の非表示制御 (アクセシビリティ・構造化対策)
     screens.forEach(s => {
       const el = document.getElementById('screen-' + s);
       if (!el) return;
+      if (el.classList && typeof el.classList.toggle === 'function') {
+        el.classList.toggle('active', s === currentScreen);
+      }
       if (s === currentScreen) {
         el.removeAttribute('hidden');
         el.removeAttribute('aria-hidden');
@@ -31,6 +176,11 @@ window.UI = (function () {
     });
     updateNavActive(currentScreen);
     updateFooterVisibility(currentScreen);
+
+    if (!hashGuardInitialized && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      hashGuardInitialized = true;
+      window.addEventListener('hashchange', handleHashChange);
+    }
   }
 
   // クイズ画面ではフッターのAbout/Contact等を非表示にする
@@ -48,6 +198,15 @@ window.UI = (function () {
 
   function navigateTo(screenId, options) {
     if (!screens.includes(screenId)) return;
+    if (screenId === 'quiz' && !isQuizActive()) {
+      clearQuizUrlParams();
+      syncQuizTabVisibility();
+      if (currentScreen === 'quiz') {
+        currentScreen = 'home';
+      }
+      navigateTo('home');
+      return;
+    }
     const current = document.querySelector('.screen.active');
     const next = document.getElementById('screen-' + screenId);
     if (!next) return;
@@ -153,9 +312,19 @@ window.UI = (function () {
     document.querySelectorAll('[data-nav]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.preventDefault();
-        navigateTo(el.dataset.nav);
+        const targetScreen = el.dataset.nav;
+        if (targetScreen === 'quiz' && !isQuizActive()) {
+          clearQuizUrlParams();
+          syncQuizTabVisibility();
+          navigateTo('home');
+          if (typeof window.App !== 'undefined' && window.App.onNavigate) {
+            window.App.onNavigate('home');
+          }
+          return;
+        }
+        navigateTo(targetScreen);
         if (typeof window.App !== 'undefined' && window.App.onNavigate) {
-          window.App.onNavigate(el.dataset.nav);
+          window.App.onNavigate(targetScreen);
         }
       });
     });
@@ -608,6 +777,7 @@ window.UI = (function () {
   return {
     init, navigateTo, applyTheme, toggleTheme, getTheme,
     showToast, openModal, closeModal, closeAllModals, confirm,
-    updateProgress, formatDate, animateCounter, escapeHtml, currentScreen: () => currentScreen
+    updateProgress, formatDate, animateCounter, escapeHtml, currentScreen: () => currentScreen,
+    setQuizActive, isQuizActive
   };
 })();
