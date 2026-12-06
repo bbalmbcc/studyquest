@@ -1038,17 +1038,167 @@ window.App = (function () {
     UI.openModal('modal-question-list');
   }
 
+  let activeQlistAnswerBox = null;
+
+  // 問題一覧の正解表示状態を切り替えるローカルヘルパー
+  function setQlistAnswerRevealed(box, revealed) {
+    if (!box) return;
+    const isRevealed = Boolean(revealed);
+    box.classList.toggle('is-revealed', isRevealed);
+    box.setAttribute('data-revealed', isRevealed ? 'true' : 'false');
+    const trigger = box.querySelector('.qlist-reveal-trigger');
+    if (trigger) {
+      trigger.setAttribute('aria-pressed', isRevealed ? 'true' : 'false');
+    }
+    const body = box.querySelector('.qlist-answer-body');
+    if (body) {
+      body.setAttribute('aria-hidden', isRevealed ? 'false' : 'true');
+    }
+    if (isRevealed) {
+      activeQlistAnswerBox = box;
+    } else if (activeQlistAnswerBox === box) {
+      activeQlistAnswerBox = null;
+    }
+  }
+
+  function hideActiveQlistAnswer() {
+    if (activeQlistAnswerBox) {
+      setQlistAnswerRevealed(activeQlistAnswerBox, false);
+    }
+  }
+
+  // #qlist-container に対する長押し表示イベント委譲（1回のみバインド）
+  function bindQlistHoldReveal(container) {
+    if (!container || container.dataset.holdRevealBound === '1') return;
+    container.dataset.holdRevealBound = '1';
+
+    let activePointerId = null;
+    let activeKeyboardTrigger = null;
+
+    const clearAll = () => {
+      activePointerId = null;
+      activeKeyboardTrigger = null;
+      hideActiveQlistAnswer();
+    };
+
+    const isHoldKey = (e) => e.key === ' ' || e.key === 'Spacebar' || e.code === 'Space' || e.key === 'Enter';
+
+    container.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const box = e.target.closest('.qlist-answer');
+      if (!box || !container.contains(box)) return;
+      if (activeQlistAnswerBox && activeQlistAnswerBox !== box) {
+        hideActiveQlistAnswer();
+      }
+      activePointerId = e.pointerId;
+      activeKeyboardTrigger = null;
+      setQlistAnswerRevealed(box, true);
+    });
+
+    const handlePointerEnd = (e) => {
+      if (
+        activePointerId !== null &&
+        e.pointerId !== undefined &&
+        e.pointerId !== activePointerId &&
+        e.isTrusted
+      ) {
+        return;
+      }
+      if (activePointerId !== null || activeQlistAnswerBox) {
+        activePointerId = null;
+        if (!activeKeyboardTrigger) {
+          hideActiveQlistAnswer();
+        }
+      }
+    };
+
+    container.addEventListener('pointerup', handlePointerEnd);
+    container.addEventListener('pointercancel', handlePointerEnd);
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
+    container.addEventListener('touchcancel', clearAll, { passive: true });
+    window.addEventListener('touchcancel', clearAll, { passive: true });
+
+    // pointerleave はバブリングしないため capture フェーズで対象ボックスからの離脱を検知する
+    container.addEventListener('pointerleave', (e) => {
+      if (!activeQlistAnswerBox) return;
+      const target = e.target;
+      if (target !== activeQlistAnswerBox && !activeQlistAnswerBox.contains(target)) return;
+      if (e.relatedTarget && activeQlistAnswerBox.contains(e.relatedTarget)) return;
+      activePointerId = null;
+      if (!activeKeyboardTrigger) {
+        hideActiveQlistAnswer();
+      }
+    }, true);
+
+    container.addEventListener('keydown', (e) => {
+      if (!isHoldKey(e)) return;
+      const trigger = e.target.closest('.qlist-reveal-trigger');
+      if (!trigger || !container.contains(trigger)) return;
+      const box = trigger.closest('.qlist-answer');
+      if (!box) return;
+      e.preventDefault();
+      if (activeQlistAnswerBox && activeQlistAnswerBox !== box) {
+        hideActiveQlistAnswer();
+      }
+      activeKeyboardTrigger = trigger;
+      setQlistAnswerRevealed(box, true);
+    });
+
+    const handleKeyRelease = (e) => {
+      if (!isHoldKey(e)) return;
+      if (!activeKeyboardTrigger && !activeQlistAnswerBox) return;
+      if (e.target && e.target.closest && e.target.closest('.qlist-reveal-trigger')) {
+        e.preventDefault();
+      }
+      activeKeyboardTrigger = null;
+      if (activePointerId === null) {
+        hideActiveQlistAnswer();
+      }
+    };
+
+    container.addEventListener('keyup', handleKeyRelease);
+    window.addEventListener('keyup', handleKeyRelease);
+
+    container.addEventListener('blur', clearAll, true);
+    window.addEventListener('blur', clearAll);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearAll();
+    });
+
+    // 長押し中のコンテキストメニュー・テキスト選択・ドラッグを防止
+    container.addEventListener('contextmenu', (e) => {
+      if (activeQlistAnswerBox || (e.target && e.target.closest && e.target.closest('.qlist-answer'))) {
+        e.preventDefault();
+      }
+    });
+
+    container.addEventListener('selectstart', (e) => {
+      if (activeQlistAnswerBox || (e.target && e.target.closest && e.target.closest('.qlist-answer'))) {
+        e.preventDefault();
+      }
+    });
+
+    container.addEventListener('dragstart', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.qlist-answer')) {
+        e.preventDefault();
+      }
+    });
+  }
+
   function renderQuestionList(pool, limit = 200) {
     if (!pool) {
       pool = getFilteredSetupPool();
     }
     document.getElementById('qlist-stats').textContent = `全 ${pool.length} 問` + (pool.length > limit ? `（先頭 ${limit} 問を表示中）` : '');
     const container = document.getElementById('qlist-container');
+    hideActiveQlistAnswer();
+    bindQlistHoldReveal(container);
     if (pool.length === 0) {
       container.innerHTML = '<p class="text-muted" style="text-align:center;padding:20px">該当する問題がありません</p>';
     } else {
       const slice = pool.slice(0, limit);
-      const itemsHtml = slice.map(q => {
+      const itemsHtml = slice.map((q, idx) => {
         let ansText = escapeHtml(q.answer);
         if (q.type === '選択' && q.choices) {
             ansText = escapeHtml(q.answer) + ' <span style="font-size:0.8rem;color:var(--text-muted)">（他: ' + escapeHtml(q.choices.filter(c => c !== q.answer).join(', ')) + '）</span>';
@@ -1059,6 +1209,7 @@ window.App = (function () {
         const metaBadge = qVocabCfg
           ? `<span style="font-size:0.8rem;color:var(--text-muted)">No.${q.wordNum} / ${qVocabCfg.dirShort[q.direction] || q.direction}</span>`
           : `<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ${q.difficulty}</span>`;
+        const ansId = `qlist-answer-${idx}`;
         return `<div class="qlist-item ${questionEditMode ? 'edit-mode' : ''}" data-qid="${escapeAttr(q.id)}">
             <div class="qlist-item-header">
               <div style="display:flex;align-items:center;gap:8px">
@@ -1068,7 +1219,14 @@ window.App = (function () {
               <div style="display:flex;gap:6px">${editBtn2}${deleteBtn}</div>
             </div>
             <div class="qlist-question">${escapeHtml(q.question)}</div>
-            <div class="qlist-answer"><span style="font-weight:bold;color:var(--correct)">正解:</span> ${ansText}</div>
+            <div class="qlist-answer" data-revealed="false">
+              <button type="button" class="qlist-reveal-trigger" aria-pressed="false" aria-controls="${ansId}">
+                <span class="qlist-reveal-icon" aria-hidden="true">👁</span> <span class="qlist-reveal-text">長押しで正解を表示</span>
+              </button>
+              <div class="qlist-answer-body" id="${ansId}" aria-hidden="true">
+                <span class="qlist-answer-label">正解:</span> <span class="qlist-answer-value">${ansText}</span>
+              </div>
+            </div>
           </div>`;
       }).join('');
       const moreBtn = pool.length > limit
