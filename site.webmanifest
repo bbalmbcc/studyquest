@@ -1,6 +1,7 @@
 {
-  "name": "Manabits（マナビッツ） - 高校生向け定期試験対策",
+  "name": "Manabits（マナビッツ） - 高校生向け定期試験対策・大学受験対策",
   "short_name": "Manabits",
+  "description": "Manabits（マナビッツ）は、高校生の定期試験対策から大学受験対策（共通テスト・二次試験など）、単語学習まで対応した無料のWeb学習支援アプリです。",
   "icons": [
     {
       "src": "favicon.svg?v=2",
