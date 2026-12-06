@@ -494,8 +494,11 @@ testAsync('孤立問題ID (bricks1/katei/削除済み) のプルーニングと 
   assert.strictEqual(env.elements.get('wrong-count-label').textContent, '1問');
   assert.strictEqual(Storage.getSrsEntry('kagaku-q1'), null);
 
-  // window storage イベントで別タブ変更を即反映
-  Storage.addWrongAnswer('math1-q3', 'math1', T0);
+  // window storage イベントで別タブ変更を即反映（まだ誤答に含まれていない問題を1件追加）
+  const curWrong = new Set(toPlain(Storage.getWrongQuestionIds()));
+  const extraWrongId = ['math1-q3', 'math1-q4', 'math1-q5'].find(id => !curWrong.has(id));
+  assert(extraWrongId, '追加可能なテスト問題IDが存在すること');
+  Storage.addWrongAnswer(extraWrongId, 'math1', T0);
   env.triggerStorageEvent('quizApp_wrongAnswers');
   assert.strictEqual(env.elements.get('wrong-count-label').textContent, '2問');
 
