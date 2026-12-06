@@ -1167,7 +1167,7 @@ window.App = (function () {
       html += '<div class="answer-input" id="descriptive-answer-box">' +
         '<div id="handwriting-host"></div>' +
         '<input type="text" class="input" id="answer-text" placeholder="回答を入力..." onkeydown="if(event.key===\'Enter\')App.submitAnswer()">' +
-        '<button class="btn btn-primary btn-block mt-8" onclick="App.submitAnswer()">回答する</button>' +
+        '<button type="button" class="btn btn-primary btn-block mt-8" id="btn-submit-answer" onclick="App.submitAnswer()">回答する</button>' +
         '</div>';
     }
     html += '</div>';
@@ -1182,7 +1182,17 @@ window.App = (function () {
     }
   }
 
+  function canAnswerCurrentQuestion() {
+    if (typeof UI !== 'undefined' && typeof UI.isQuizActive === 'function' && !UI.isQuizActive()) return false;
+    if (!currentQuiz || !Array.isArray(currentQuiz.questions)) return false;
+    if (currentQuiz.currentIndex < 0 || currentQuiz.currentIndex >= currentQuiz.questions.length) return false;
+    if (!currentQuiz.questions[currentQuiz.currentIndex]) return false;
+    if (Array.isArray(currentQuiz.answers) && currentQuiz.answers.length > currentQuiz.currentIndex) return false;
+    return true;
+  }
+
   function selectChoice(btn) {
+    if (!canAnswerCurrentQuestion()) return;
     if (btn.classList.contains('correct') || btn.classList.contains('incorrect')) return;
     document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
@@ -1190,6 +1200,7 @@ window.App = (function () {
   }
 
   function selectTF(btn) {
+    if (!canAnswerCurrentQuestion()) return;
     if (btn.classList.contains('correct') || btn.classList.contains('incorrect')) return;
     document.querySelectorAll('.tf-btn').forEach(b => { b.classList.remove('selected-o', 'selected-x'); });
     btn.classList.add(btn.dataset.tf === '○' ? 'selected-o' : 'selected-x');
@@ -1197,18 +1208,21 @@ window.App = (function () {
   }
 
   function submitAnswer() {
+    if (!canAnswerCurrentQuestion()) return;
     const input = document.getElementById('answer-text');
-    if (!input) return;
+    if (!input || input.disabled) return;
     if (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.flushRecognition === 'function') {
       window.Handwriting.flushRecognition(input);
     }
-    const value = input.value.trim();
+    const value = (input.value || '').trim();
     if (!value) { UI.showToast('回答を入力してください', 'warning'); return; }
     checkAnswer(value);
   }
 
   function checkAnswer(userAnswer) {
+    if (!canAnswerCurrentQuestion()) return;
     const q = currentQuiz.questions[currentQuiz.currentIndex];
+    if (!q) return;
     let isCorrect = false;
 
     if (q.type === '記述') {
@@ -1253,6 +1267,7 @@ window.App = (function () {
   }
 
   function showFeedback(q, isCorrect, userAnswer) {
+    if (!q) return;
     // ボタンの色を変える
     if (q.type === '選択') {
       document.querySelectorAll('.choice-btn').forEach(b => {
@@ -1267,6 +1282,19 @@ window.App = (function () {
         else if (b.dataset.tf === userAnswer && !isCorrect) b.classList.add('incorrect');
         b.style.pointerEvents = 'none';
       });
+    } else {
+      const input = document.getElementById('answer-text');
+      if (input) {
+        input.disabled = true;
+        if (typeof input.setAttribute === 'function') input.setAttribute('aria-disabled', 'true');
+      }
+      const box = document.getElementById('descriptive-answer-box');
+      const submitBtn = document.getElementById('btn-submit-answer') ||
+        (box && typeof box.querySelector === 'function' ? box.querySelector('button[onclick*="submitAnswer"]') : null);
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        if (submitBtn.style) submitBtn.style.pointerEvents = 'none';
+      }
     }
 
     const settings = Storage.getSettings();
@@ -1290,6 +1318,7 @@ window.App = (function () {
   }
 
   function nextQuestion() {
+    if (typeof UI !== 'undefined' && typeof UI.isQuizActive === 'function' && !UI.isQuizActive()) return;
     currentQuiz.currentIndex++;
     if (currentQuiz.currentIndex >= currentQuiz.questions.length) { showResults(); return; }
     renderQuestion();
