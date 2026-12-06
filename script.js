@@ -414,6 +414,16 @@ window.App = (function () {
           allQuestions.push(cq);
         }
       }
+      if (allQuestions.length > 0) {
+        const validIds = getValidQuestionIdSet();
+        if (typeof Storage.pruneOrphanWrongAnswers === 'function') {
+          Storage.pruneOrphanWrongAnswers(validIds);
+        }
+        if (typeof Storage.syncLegacyWrongToSrs === 'function') {
+          Storage.syncLegacyWrongToSrs();
+        }
+      }
+      updateWrongCountUI();
     } catch (e) {
       console.error('データ読み込みエラー:', e);
       UI.showToast('データの読み込みに失敗しました', 'error');
@@ -458,16 +468,25 @@ window.App = (function () {
     return emojis[cat] || '📚';
   }
 
+  function getValidQuestionIdSet() {
+    return new Set(allQuestions.map(q => q && q.id).filter(Boolean));
+  }
+
+  function updateWrongCountUI() {
+    const wrongCountEl = document.getElementById('wrong-count-label');
+    if (!wrongCountEl) return;
+    const wrongIds = (allQuestions.length > 0 && typeof Storage.getValidWrongQuestionIds === 'function')
+      ? Storage.getValidWrongQuestionIds(getValidQuestionIdSet())
+      : Storage.getWrongQuestionIds();
+    wrongCountEl.textContent = wrongIds.length + '問';
+  }
+
   // === ホーム画面 ===
   function renderHome() {
     const history = Storage.getHistory();
 
     // 間違い数
-    const wrongCountEl = document.getElementById('wrong-count-label');
-    if (wrongCountEl) {
-      const wrongIds = Storage.getWrongQuestionIds();
-      wrongCountEl.textContent = wrongIds.length + '問';
-    }
+    updateWrongCountUI();
 
     // 教科別正答率
     renderSubjectAccuracy();
@@ -1027,10 +1046,57 @@ window.App = (function () {
       // ローカルサーバー削除
       try { await fetch('/api/questions/' + encodeURIComponent(questionId), { method: 'DELETE' }); } catch(e) {}
       allQuestions = allQuestions.filter(qItem => qItem.id !== questionId);
+      Storage.removeWrongAnswer(questionId);
+      if (typeof Storage.removeSrsEntry === 'function') Storage.removeSrsEntry(questionId);
+      updateWrongCountUI();
       UI.showToast('問題を削除しました', 'success');
       renderQuestionList(null);
       updateFilterSummary();
     });
+  }
+
+  function selectQuizQuestionsWithSrs(pool, count, now) {
+    if (!Array.isArray(pool) || pool.length === 0 || count <= 0) return [];
+    const dedupedPool = [];
+    const seenPoolIds = new Set();
+    for (const q of pool) {
+      if (!q || !q.id || seenPoolIds.has(q.id)) continue;
+      seenPoolIds.add(q.id);
+      dedupedPool.push(q);
+    }
+    const targetCount = Math.min(dedupedPool.length, Math.max(1, count));
+    const ts = (typeof now === 'number' && !isNaN(now)) ? now : Date.now();
+    const dueEntries = (typeof Storage !== 'undefined' && typeof Storage.getDueSrsEntries === 'function')
+      ? Storage.getDueSrsEntries(ts)
+      : [];
+
+    if (dueEntries.length === 0) {
+      return shuffleArray(dedupedPool).slice(0, targetCount);
+    }
+
+    const dueOrderMap = new Map();
+    dueEntries.forEach((entry, idx) => {
+      if (entry && entry.questionId && !dueOrderMap.has(entry.questionId)) {
+        dueOrderMap.set(entry.questionId, idx);
+      }
+    });
+
+    const dueQuestions = dedupedPool
+      .filter(q => dueOrderMap.has(q.id))
+      .sort((a, b) => dueOrderMap.get(a.id) - dueOrderMap.get(b.id));
+
+    if (dueQuestions.length === 0) {
+      return shuffleArray(dedupedPool).slice(0, targetCount);
+    }
+
+    const maxSrsQuota = Math.min(targetCount, Math.max(1, Math.floor(targetCount * 0.35)));
+    const injected = dueQuestions.slice(0, maxSrsQuota).map(q => ({ ...q, isSrsReview: true }));
+    const injectedIds = new Set(injected.map(q => q.id));
+    const remaining = dedupedPool.filter(q => !injectedIds.has(q.id));
+    const fillCount = Math.max(0, targetCount - injected.length);
+    const filled = shuffleArray(remaining).slice(0, fillCount);
+
+    return shuffleArray(injected.concat(filled));
   }
 
   function startQuiz(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount) {
@@ -1060,7 +1126,7 @@ window.App = (function () {
       ? overrideCount
       : (!isNaN(settingsCount) ? settingsCount : 10);
     const count = Math.min(pool.length, Math.max(1, targetCount));
-    const shuffled = shuffleArray(pool).slice(0, count);
+    const shuffled = selectQuizQuestionsWithSrs(pool, count);
 
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: subjectId, config: { unitId, typeFilter, diffFilter, extraOpts } };
 
@@ -1098,9 +1164,9 @@ window.App = (function () {
   function quickStartMixed() {
     UI.closeModal('modal-quick-start');
     if (allQuestions.length === 0) { UI.showToast('問題がありません', 'warning'); return; }
-    const settings = Storage.getSettings();
-    const count = Math.min(allQuestions.length, settings.questionCount);
-    const shuffled = shuffleArray(allQuestions).slice(0, count);
+    const settings = Storage.getSettings() || {};
+    const count = Math.min(allQuestions.length, Math.max(1, parseInt(settings.questionCount, 10) || 10));
+    const shuffled = selectQuizQuestionsWithSrs(allQuestions, count);
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: 'mixed', config: {} };
     document.getElementById('quiz-subject-name').textContent = '教科混合モード';
     document.getElementById('quiz-unit-name').textContent = '';
@@ -1112,9 +1178,9 @@ window.App = (function () {
     UI.closeModal('modal-quick-start');
     const pool = allQuestions.filter(q => q.subjectId === subjectId);
     if (pool.length === 0) { UI.showToast('この教科の問題がありません', 'warning'); return; }
-    const settings = Storage.getSettings();
-    const count = Math.min(pool.length, settings.questionCount);
-    const shuffled = shuffleArray(pool).slice(0, count);
+    const settings = Storage.getSettings() || {};
+    const count = Math.min(pool.length, Math.max(1, parseInt(settings.questionCount, 10) || 10));
+    const shuffled = selectQuizQuestionsWithSrs(pool, count);
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: subjectId, config: {} };
     const subj = subjects.find(s => s.id === subjectId);
     document.getElementById('quiz-subject-name').textContent = '教科統一: ' + (subj ? subj.name : '');
@@ -1125,14 +1191,24 @@ window.App = (function () {
 
   // === 間違い復習（教科別） ===
   function openWrongReviewModal() {
-    const wrongIds = Storage.getWrongQuestionIds();
+    const validSet = allQuestions.length > 0 ? getValidQuestionIdSet() : null;
+    if (validSet && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+      Storage.pruneOrphanWrongAnswers(validSet);
+    }
+    const wrongIds = (validSet && typeof Storage.getValidWrongQuestionIds === 'function')
+      ? Storage.getValidWrongQuestionIds(validSet)
+      : Storage.getWrongQuestionIds();
+    updateWrongCountUI();
     if (wrongIds.length === 0) { UI.showToast('間違えた問題はありません', 'info'); return; }
     const list = document.getElementById('wrong-review-list');
-    // 教科ごとに間違い数を集計
+    if (!list) return;
+    // 教科ごとに間違い数を集計（存在する有効問題のみ）
     const wrongAnswers = Storage.getWrongAnswers();
     const subjectCounts = {};
-    Object.values(wrongAnswers).forEach(w => {
-      const sid = w.subjectId || 'unknown';
+    wrongIds.forEach(id => {
+      const w = wrongAnswers[id];
+      const qObj = allQuestions.find(q => q.id === id);
+      const sid = (qObj && qObj.subjectId) || (w && w.subjectId) || 'unknown';
       subjectCounts[sid] = (subjectCounts[sid] || 0) + 1;
     });
     const subjectMap = {};
@@ -1183,7 +1259,52 @@ window.App = (function () {
     document.getElementById('quiz-actions').classList.add('hidden');
     const area = document.getElementById('quiz-area');
     const typeLabel = { '選択': '選択問題', '記述': '記述問題', '○×': '○×問題' };
-    let html = '<div class="card quiz-question-card"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div><div class="question-text">' + escapeHtml(q.question) + '</div>';
+    const srsEntry = (typeof Storage.getSrsEntry === 'function') ? Storage.getSrsEntry(q.id) : null;
+    const wrongMap = (typeof Storage.getWrongAnswers === 'function') ? Storage.getWrongAnswers() : {};
+    const wrongRecord = wrongMap[q.id] || null;
+    const pastWrongCount = Math.max(
+      srsEntry && Number(srsEntry.wrongCount) ? Number(srsEntry.wrongCount) : 0,
+      wrongRecord && Number(wrongRecord.count) ? Number(wrongRecord.count) : 0
+    );
+    const isPreviouslyWrong = Boolean(
+      q.isSrsReview ||
+      (srsEntry && (srsEntry.wrongCount > 0 || srsEntry.stage >= 0)) ||
+      (wrongRecord && (wrongRecord.count > 0 || wrongRecord.lastWrong >= 0))
+    );
+
+    let srsBadgeHtml = '';
+    if (isPreviouslyWrong) {
+      const lastWrongAt = (srsEntry && Number(srsEntry.lastWrongAt)) || (wrongRecord && Number(wrongRecord.lastWrong)) || 0;
+      const metaParts = [];
+      if (pastWrongCount > 0) metaParts.push('過去' + pastWrongCount + '回ミス');
+      if (lastWrongAt > 0) {
+        const d = new Date(lastWrongAt);
+        if (!isNaN(d.getTime())) {
+          metaParts.push('前回ミス: ' + (d.getMonth() + 1) + '/' + d.getDate());
+        }
+      }
+      if (srsEntry) {
+        if (srsEntry.mastered) {
+          metaParts.push('定着済み');
+        } else {
+          const intervalDays = Array.isArray(Storage.SRS_INTERVAL_DAYS) ? Storage.SRS_INTERVAL_DAYS : [1, 3, 7, 14, 30];
+          const stIdx = Math.min(intervalDays.length - 1, Math.max(0, Number(srsEntry.stage) || 0));
+          metaParts.push('復習ステージ ' + (stIdx + 1) + '/' + intervalDays.length + ' (' + intervalDays[stIdx] + '日)');
+        }
+      } else {
+        metaParts.push('復習ステージ 1/5 (1日)');
+      }
+      const metaText = metaParts.join(' ・ ');
+      srsBadgeHtml =
+        '<div class="srs-review-badge" role="status" aria-label="以前間違えた問題 ' + escapeAttr(metaText) + '">' +
+        '<span class="srs-review-badge-title">🔁 以前間違えた問題</span>' +
+        (metaText ? '<span class="srs-review-badge-meta">' + escapeHtml(metaText) + '</span>' : '') +
+        '</div>';
+    }
+
+    let html = '<div class="card quiz-question-card">' +
+      '<div class="question-meta-row"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div>' + srsBadgeHtml + '</div>' +
+      '<div class="question-text">' + escapeHtml(q.question) + '</div>';
     let isDescriptive = false;
 
     if (q.type === '選択') {
@@ -1307,7 +1428,11 @@ window.App = (function () {
 
     currentQuiz.answers.push({ questionId: q.id, userAnswer, correct: isCorrect });
     Storage.addHistoryEntry({ subjectId: q.subjectId, questionId: q.id, correct: isCorrect, type: q.type });
+    if (typeof Storage.recordSrsResult === 'function') {
+      Storage.recordSrsResult(q.id, q.subjectId, isCorrect);
+    }
     if (!isCorrect) { Storage.addWrongAnswer(q.id, q.subjectId); } else { Storage.removeWrongAnswer(q.id); }
+    updateWrongCountUI();
 
     showFeedback(q, isCorrect, userAnswer);
   }
@@ -1796,7 +1921,14 @@ window.App = (function () {
       try {
         const data = JSON.parse(e.target.result);
         Storage.importData(data);
+        if (allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+          Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
+        }
+        if (typeof Storage.syncLegacyWrongToSrs === 'function') {
+          Storage.syncLegacyWrongToSrs();
+        }
         UI.showToast('データをインポートしました', 'success');
+        updateWrongCountUI();
         renderHome();
         initSettings();
       } catch (err) {
@@ -1811,6 +1943,7 @@ window.App = (function () {
     UI.confirm('すべてのデータを削除しますか？この操作は取り消せません。', () => {
       Storage.clearAllData();
       UI.showToast('データを削除しました', 'info');
+      updateWrongCountUI();
       renderHome();
       initSettings();
     });
@@ -1879,6 +2012,16 @@ window.App = (function () {
 
   // === 起動 ===
   document.addEventListener('DOMContentLoaded', init);
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', (e) => {
+      if (!e || !e.key || e.key === 'quizApp_wrongAnswers' || e.key === 'quizApp_srs' || e.key === 'quizApp_history') {
+        if (allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+          Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
+        }
+        renderHome();
+      }
+    });
+  }
 
   // === 単語一覧 ===
   let vocabData = {};
