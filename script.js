@@ -1045,6 +1045,7 @@ window.App = (function () {
     }
     document.getElementById('quiz-unit-name').textContent = unitLabel;
 
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1074,6 +1075,7 @@ window.App = (function () {
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: 'mixed', config: {} };
     document.getElementById('quiz-subject-name').textContent = '教科混合モード';
     document.getElementById('quiz-unit-name').textContent = '';
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1088,6 +1090,7 @@ window.App = (function () {
     const subj = subjects.find(s => s.id === subjectId);
     document.getElementById('quiz-subject-name').textContent = '教科統一: ' + (subj ? subj.name : '');
     document.getElementById('quiz-unit-name').textContent = '';
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1136,6 +1139,7 @@ window.App = (function () {
     const subj = subjectId ? subjects.find(s => s.id === subjectId) : null;
     document.getElementById('quiz-subject-name').textContent = '間違い復習' + (subj ? ' - ' + subj.name : '');
     document.getElementById('quiz-unit-name').textContent = shuffled.length + '問';
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
@@ -1293,8 +1297,13 @@ window.App = (function () {
 
   function quitQuiz() {
     UI.confirm('クイズを終了しますか？', () => {
-      if (currentQuiz.answers.length > 0) showResults();
-      else UI.navigateTo('home', { onEnter: renderHome });
+      if (currentQuiz.answers.length > 0) {
+        showResults();
+      } else {
+        currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
+        UI.navigateTo('home', { onEnter: renderHome });
+        UI.setQuizActive(false);
+      }
     });
   }
 
@@ -1314,6 +1323,7 @@ window.App = (function () {
         renderReviewList();
       }
     });
+    UI.setQuizActive(false);
   }
 
   function renderReviewList() {
@@ -1328,9 +1338,15 @@ window.App = (function () {
   }
 
   function retryQuiz() {
+    if (!currentQuiz.questions || currentQuiz.questions.length === 0) {
+      UI.setQuizActive(false);
+      UI.navigateTo('home');
+      return;
+    }
     currentQuiz.currentIndex = 0;
     currentQuiz.answers = [];
     currentQuiz.questions = shuffleArray(currentQuiz.questions);
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: renderQuestion });
   }
 
@@ -1340,6 +1356,7 @@ window.App = (function () {
     currentQuiz.questions = shuffleArray(wrongQs);
     currentQuiz.currentIndex = 0;
     currentQuiz.answers = [];
+    UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: renderQuestion });
   }
 
@@ -1726,6 +1743,13 @@ window.App = (function () {
 
   // === ナビゲーション ===
   function onNavigate(screen) {
+    if (screen === 'quiz') {
+      if (!UI.isQuizActive()) {
+        UI.navigateTo('home');
+        renderHome();
+      }
+      return;
+    }
     if (screen === 'home') renderHome();
     if (screen === 'subjects') renderSubjects();
     if (screen === 'settings') { initSettings(); document.getElementById('storage-usage').textContent = Storage.getStorageUsage().formatted; }
