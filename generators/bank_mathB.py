@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 from fractions import Fraction
 import json
 import math
@@ -35,16 +36,21 @@ def norm_q_text(text: str) -> str:
     return re.sub(r"\s+", "", text).lower()
 
 
-def load_existing_question_texts() -> set[str]:
+def load_existing_questions(subject_id: str) -> tuple[set[str], list[tuple[str, str, str]]]:
     seen: set[str] = set()
+    same_subject: list[tuple[str, str, str]] = []
     for path in EXISTING_FILES:
         if not path.exists():
             continue
         with path.open(encoding="utf-8") as f:
             data = json.load(f)
         for q in data.get("questions", []):
-            seen.add(norm_q_text(q.get("question", "")))
-    return seen
+            q_text = q.get("question", "")
+            nq = norm_q_text(q_text)
+            seen.add(nq)
+            if q.get("subjectId") == subject_id:
+                same_subject.append((q_text, nq, str(q.get("answer", ""))))
+    return seen, same_subject
 
 
 def fmt_frac(val: Fraction | int) -> str:
@@ -89,7 +95,7 @@ class BankBuilder:
     def __init__(self, subject_id: str, seed: int) -> None:
         self.subject_id = subject_id
         self.rng = random.Random(seed)
-        self.existing_norms = load_existing_question_texts()
+        self.existing_norms, self.legacy_items = load_existing_questions(subject_id)
         self.seen_norms: set[str] = set()
         self.pools: dict[tuple[str, int], list[dict]] = defaultdict(list)
 
@@ -97,6 +103,11 @@ class BankBuilder:
         nq = norm_q_text(question)
         if nq in self.existing_norms or nq in self.seen_norms:
             return False
+        ans_str = str(answer)
+        for old_q, old_nq, old_ans in self.legacy_items:
+            if ans_str == old_ans:
+                if SequenceMatcher(None, question, old_q).ratio() >= 0.78 or SequenceMatcher(None, nq, old_nq).ratio() >= 0.78:
+                    return False
         if not question.strip() or not str(answer).strip() or not explanation.strip():
             return False
         item: dict = {

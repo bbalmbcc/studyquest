@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 from fractions import Fraction
 import json
 import math
@@ -45,17 +46,22 @@ def norm_q_text(text: str) -> str:
     return s
 
 
-def load_existing_question_texts() -> set[str]:
-    """既存4ファイルの問題文（正規化済み）を読み込む。"""
+def load_existing_questions(subject_id: str) -> tuple[set[str], list[tuple[str, str, str]]]:
+    """既存4ファイルの問題文（正規化済み集合と、同一科目の問題・回答タプル一覧）を読み込む。"""
     seen: set[str] = set()
+    same_subject: list[tuple[str, str, str]] = []
     for path in EXISTING_FILES:
         if not path.exists():
             continue
         with path.open(encoding="utf-8") as f:
             data = json.load(f)
         for q in data.get("questions", []):
-            seen.add(norm_q_text(q.get("question", "")))
-    return seen
+            q_text = q.get("question", "")
+            nq = norm_q_text(q_text)
+            seen.add(nq)
+            if q.get("subjectId") == subject_id:
+                same_subject.append((q_text, nq, str(q.get("answer", ""))))
+    return seen, same_subject
 
 
 def fmt_frac(val: Fraction | int) -> str:
@@ -212,7 +218,7 @@ class BankBuilder:
     def __init__(self, subject_id: str, seed: int) -> None:
         self.subject_id = subject_id
         self.rng = random.Random(seed)
-        self.existing_norms = load_existing_question_texts()
+        self.existing_norms, self.legacy_items = load_existing_questions(subject_id)
         self.seen_norms: set[str] = set()
         self.pools: dict[tuple[str, int], list[dict]] = defaultdict(list)
 
@@ -220,6 +226,11 @@ class BankBuilder:
         nq = norm_q_text(question)
         if nq in self.existing_norms or nq in self.seen_norms:
             return False
+        ans_str = str(answer)
+        for old_q, old_nq, old_ans in self.legacy_items:
+            if ans_str == old_ans:
+                if SequenceMatcher(None, question, old_q).ratio() >= 0.78 or SequenceMatcher(None, nq, old_nq).ratio() >= 0.78:
+                    return False
         if not question.strip() or not str(answer).strip() or not explanation.strip():
             return False
         item: dict = {
@@ -768,7 +779,7 @@ def gen_u2(bb: BankBuilder) -> None:
         # x^2 + 1/x^2 - (u+v)(x + 1/x) + uv = 0 -> x^4 - (u+v)x^3 + (uv+2)x^2 - (u+v)x + 1 = 0
         a = -(u + v)
         b = u * v + 2
-        eq = f"x^4 {('+' if a>=0 else '-')} {abs(a) if abs(a)!=1 else ''}x^3 + {b}x^2 {('+' if a>=0 else '-')} {abs(a) if abs(a)!=1 else ''}x + 1 = 0"
+        eq = fmt_poly([(1, "x^4"), (a, "x^3"), (b, "x^2"), (a, "x"), (1, "")]) + " = 0"
         bb.add_mc(uid, 3, f"相反方程式 {eq} において t = x + 1/x とおいたとき、t が満たす2次方程式はどれか。",
                   fmt_quad_expr(1, a, b - 2, "t") + " = 0",
                   [fmt_quad_expr(1, a, b, "t") + " = 0", fmt_quad_expr(1, -a, b - 2, "t") + " = 0", fmt_quad_expr(1, a, b + 2, "t") + " = 0"],
@@ -988,7 +999,7 @@ def gen_u3(bb: BankBuilder) -> None:
             # 頂点 (0,0), (3m/2, 0), (0, 3m/2), (m, m)
             candidates = [Fraction(0), Fraction(p * b, 2), Fraction(q * a, 2), Fraction((p + q) * m)]
             max_v = max(candidates)
-            bb.add_write(uid, 3, f"x >= 0, y >= 0, x + 2y <= {a}, 2x + y <= {b} を満たすとき、{fmt_lin_expr(p, 0, 'x')} + {q}y の最大値を求めよ（分数可）。", fmt_frac(max_v),
+            bb.add_write(uid, 3, f"x >= 0, y >= 0, x + 2y <= {a}, 2x + y <= {b} を満たすとき、{fmt_poly([(p, 'x'), (q, 'y')])} の最大値を求めよ（分数可）。", fmt_frac(max_v),
                          f"領域の頂点は (0,0), ({fmt_frac(Fraction(b,2))}, 0), (0, {fmt_frac(Fraction(a,2))}), ({m}, {m})。各頂点での値から最大値は {fmt_frac(max_v)}。")
 
     # アポロニウスの円 (d2/d3)
@@ -1506,13 +1517,15 @@ def gen_u5(bb: BankBuilder) -> None:
     # ○× (d1/d2/d3)
     u5_ox = [
         (1, "指数関数 y = (1/2)^x は x の値が増加すると y の値も増加する。", False, "底 1/2 が 0 < a < 1 なので単調減少関数である。"),
-        (1, "指数関数 y = a^x（a > 0, a ≠ 1）のグラフは、a の値によらず必ず点 (0, 1) を通る。", True, "a^0 = 1 が成り立つため。"),
+        (1, "指数関数 y = a^x（a > 0, a ≠ 1）において、任意の x に対して常に a^x > 0 が成り立つ。", True, "指数関数の値域は正の実数全体であり、x 軸より上側にある。"),
         (1, "対数 log_a M が定義されるためには、底について a > 0 かつ a ≠ 1、真数について M > 0 が必要である。", True, "底の条件と真数条件そのものである。"),
         (1, "log_2(x) + log_2(y) = log_2(x + y) が常に成り立つ。", False, "正しくは log_2(x) + log_2(y) = log_2(xy) である。"),
         (1, "対数関数 y = log_3 x のグラフは直線 x = 0（y 軸）を漸近線にもつ。", True, "x -> +0 のとき y -> -∞ となり、y 軸が漸近線になる。"),
+        (1, "log_5(1) の値は 5 である。", False, "5^0 = 1 より log_5(1) = 0 である（一般に log_a(1) = 0）。"),
         (2, "対数不等式 log_{1/3} x > 2 を解くと、x > 1/9 である。", False, "底 1/3 < 1 なので不等号が逆転し、真数条件と合わせて 0 < x < 1/9 となる。"),
         (2, "すべての正の数 a, b（a ≠ 1, b ≠ 1）に対して、log_a b × log_b a = 1 が成り立つ。", True, "底の変換公式より (log b / log a)(log a / log b) = 1。"),
-        (2, "関数 y = 2^x のグラフと y = log_2 x のグラフは、直線 y = x に関して対称である。", True, "互いに逆関数の関係にあるため直線 y = x に関して対称になる。"),
+        (2, "関数 y = 3^x の逆関数は y = log_3 x であり、x = 1 のとき対数の値は 0 になる。", True, "底 3 の指数関数と対数関数は互いに逆関数で、log_3(1) = 0 を通る。"),
+        (2, "すべての実数 x に対して 4^x = 2^(2x) が成り立つ。", True, "指数法則 (2^2)^x = 2^(2x) による。"),
         (3, "方程式 log_2(x^2) = 2 と方程式 2log_2 x = 2 は、実数の範囲でまったく同じ解をもつ。", False, "log_2(x^2) = 2 は x = ±2 が解だが、2log_2 x = 2 は真数条件 x > 0 より x = 2 のみが解。"),
         (3, "底が 0 < a < 1 のとき、指数関数 y = a^x は下に凸な減少関数である。", True, "a > 0, a ≠ 1 のどの底でも y = a^x は常に下に凸である。"),
         (3, "a > 1 のとき、すべての正の実数 x に対して a^x > x が成り立つとは限らない。", True, "例えば a = 1.1, x = 2 のとき 1.1^2 = 1.21 < 2 となる。"),
@@ -1650,8 +1663,8 @@ def gen_u6(bb: BankBuilder) -> None:
         # 係数を 2∫_0^1 f(t)dt にして A = 2(p/3 + q/2 + A) => -A = 2(p/3 + q/2) => A = -(2p/3 + q)
         A = -(Fraction(2 * p, 3) + q)
         if A.denominator == 1:
-            bb.add_write(uid, 3, f"関数 f(x) が f(x) = {p}x^2 {'+' if q>0 else '-'} {abs(q)}x + 2∫_0^1 f(t)dt を満たすとき、定数項 ∫_0^1 f(t)dt の値を求めよ。", str(A.numerator // 2) if A.numerator % 2 == 0 else fmt_frac(A / 2),
-                         f"A = ∫_0^1 f(t)dt とおくと f(x) = {p}x^2 + {q}x + 2A。よって A = {p}/3 + {q}/2 + 2A より A = {fmt_frac(-Fraction(p,3)-Fraction(q,2))}。")
+            bb.add_write(uid, 3, f"関数 f(x) が f(x) = {fmt_quad_expr(p, q, 0)} + 2∫_0^1 f(t)dt を満たすとき、定数項 ∫_0^1 f(t)dt の値を求めよ。", str(A.numerator // 2) if A.numerator % 2 == 0 else fmt_frac(A / 2),
+                         f"A = ∫_0^1 f(t)dt とおくと f(x) = {fmt_quad_expr(p, q, 0)} + 2A。よって A = {fmt_frac(Fraction(p,3))} {'+' if q>=0 else '-'} {fmt_frac(Fraction(abs(q),2))} + 2A より A = {fmt_frac(-Fraction(p,3)-Fraction(q,2))}。")
 
     # 絶対値を含む定積分 ∫_0^b |x^2 - ax| dx (d3)
     for a, b in [(2, 3), (2, 4), (3, 4), (1, 3), (3, 5)]:
