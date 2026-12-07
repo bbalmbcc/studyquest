@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 from fractions import Fraction
 import json
 import math
@@ -35,16 +36,21 @@ def norm_q_text(text: str) -> str:
     return re.sub(r"\s+", "", text).lower()
 
 
-def load_existing_question_texts() -> set[str]:
+def load_existing_questions(subject_id: str) -> tuple[set[str], list[tuple[str, str, str]]]:
     seen: set[str] = set()
+    same_subject: list[tuple[str, str, str]] = []
     for path in EXISTING_FILES:
         if not path.exists():
             continue
         with path.open(encoding="utf-8") as f:
             data = json.load(f)
         for q in data.get("questions", []):
-            seen.add(norm_q_text(q.get("question", "")))
-    return seen
+            q_text = q.get("question", "")
+            nq = norm_q_text(q_text)
+            seen.add(nq)
+            if q.get("subjectId") == subject_id:
+                same_subject.append((q_text, nq, str(q.get("answer", ""))))
+    return seen, same_subject
 
 
 def fmt_frac(val: Fraction | int) -> str:
@@ -147,7 +153,7 @@ class BankBuilder:
     def __init__(self, subject_id: str, seed: int) -> None:
         self.subject_id = subject_id
         self.rng = random.Random(seed)
-        self.existing_norms = load_existing_question_texts()
+        self.existing_norms, self.legacy_items = load_existing_questions(subject_id)
         self.seen_norms: set[str] = set()
         self.pools: dict[tuple[str, int], list[dict]] = defaultdict(list)
 
@@ -155,6 +161,11 @@ class BankBuilder:
         nq = norm_q_text(question)
         if nq in self.existing_norms or nq in self.seen_norms:
             return False
+        ans_str = str(answer)
+        for old_q, old_nq, old_ans in self.legacy_items:
+            if ans_str == old_ans:
+                if SequenceMatcher(None, question, old_q).ratio() >= 0.78 or SequenceMatcher(None, nq, old_nq).ratio() >= 0.78:
+                    return False
         if not question.strip() or not str(answer).strip() or not explanation.strip():
             return False
         item: dict = {
@@ -552,7 +563,8 @@ def gen_u1(bb: BankBuilder) -> None:
         (1, "同じ向きの2つのベクトル a, b の内積は |a||b| に等しい。", True, "なす角が 0° なので cos0° = 1 より a・b = |a||b|。"),
         (1, "空間内の点 (1, -2, 3) を z 軸に関して対称移動した点は (-1, 2, 3) である。", True, "z 軸対称では z 座標はそのままで x, y 座標の符号が反転する。"),
         (1, "ベクトル a と実数 k に対して、|ka| = k|a| が常に成り立つ。", False, "k < 0 のときは負になるため、正しくは |ka| = |k||a| である。"),
-        (2, "2つのベクトル a, b について、|a・b| <= |a||b|（コーシー・シュワルツの不等式）が常に成り立つ。", True, "|cosθ| <= 1 より |a・b| = |a||b||cosθ| <= |a||b|。"),
+        (2, "2つのベクトル a, b が垂直で |a| = |b| が成り立つとき、|a + b| = |a - b| が成立する。", True, "|a+b|^2 = |a|^2+|b|^2+2a・b、|a-b|^2 = |a|^2+|b|^2-2a・b で内積 0 なら等しくなる。"),
+        (2, "大きさが等しい2つのベクトル a, b（|a| = |b|）に対して、a + b と a - b は常に直交する。", True, "(a+b)・(a-b) = |a|^2 - |b|^2 = 0 より直交する。"),
         (2, "異なる3点 A, B, C について、位置ベクトルが OC = 0.4 OA + 0.6 OB を満たすとき、点 C は線分 AB 上にある。", True, "係数の和が 0.4 + 0.6 = 1 かつともに 0 以上なので、C は線分 AB を 3:2 に内分する点である。"),
         (2, "空間において、2直線が平行でなく交わらなければ、必ず同じ平面上にある。", False, "交わらず平行でもない2直線は「ねじれの位置」にあり、同一平面上にない。"),
         (2, "空間ベクトルにおいて、1つのベクトルに垂直な単位ベクトルはちょうど 2 個存在する。", False, "3次元空間では 1 つのベクトルに垂直な平面が存在するため、その平面上の単位ベクトルは無限個ある。"),
@@ -740,7 +752,9 @@ def gen_u2(bb: BankBuilder) -> None:
                 continue
             # x = a cosθ + h, y = b sinθ + k -> 楕円 (x-h)^2/a^2 + (y-k)^2/b^2 = 1
             ans = f"x^2/{a*a} + y^2/{b*b} = 1"
-            bb.add_mc(uid, 2, f"媒介変数表示 x = {a}cosθ, y = {b}sinθ (0 <= θ < 2π) が表す曲線の方程式はどれか。", ans,
+            x_expr = f"{a}cosθ"
+            y_expr = "sinθ" if b == 1 else f"{b}sinθ"
+            bb.add_mc(uid, 2, f"媒介変数表示 x = {x_expr}, y = {y_expr} (0 <= θ < 2π) が表す曲線の方程式はどれか。", ans,
                       [f"x^2/{b*b} + y^2/{a*a} = 1", f"x^2/{a*a} - y^2/{b*b} = 1", f"x^2/{a} + y^2/{b} = 1"],
                       f"cosθ = x/{a}, sinθ = y/{b} を cos^2θ + sin^2θ = 1 に代入すると {ans}。")
 
@@ -982,7 +996,8 @@ def gen_u2(bb: BankBuilder) -> None:
     # ○× (d1/d2/d3)
     u2_ox = [
         (1, "放物線 y^2 = 4px（p ≠ 0）上の任意の点 P について、焦点 F からの距離と準線からの距離は等しい。", True, "放物線の定義そのものである。"),
-        (1, "楕円 x^2/9 + y^2/16 = 1 の焦点は x 軸上にある。", False, "9 < 16 なので長軸は y 軸上にあり、焦点も y 軸上の (0, ±√7) にある。"),
+        (1, "楕円 x^2/4 + y^2/25 = 1 の短軸の長さは 4 である。", True, "a = 2, b = 5 より短軸の長さは 2a = 4 である。"),
+        (1, "楕円 x^2/25 + y^2/9 = 1 の短軸の長さは 3 である。", False, "b = 3 なので短軸の長さは 2b = 6 である。"),
         (1, "複素数 z とその共役複素数 z̄ について、z + z̄ は常に実数である。", True, "z = a + bi のとき z + z̄ = 2a となり常に実数になる。"),
         (1, "複素数平面において、共役複素数 z̄ を表す点は点 z と虚軸に関して対称である。", False, "z̄ = a - bi なので虚軸ではなく「実軸」に関して対称である。"),
         (1, "極座標 (r, θ) と直交座標 (x, y) の間には x = r cosθ, y = r sinθ の関係がある。", True, "極座標から直交座標への変換公式である。"),
