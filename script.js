@@ -989,8 +989,17 @@ window.App = (function () {
 
   // #qlist-container に対する長押し表示イベント委譲（1回のみバインド）
   function bindQlistHoldReveal(container) {
-    if (!container || container.dataset.holdRevealBound === '1') return;
-    container.dataset.holdRevealBound = '1';
+    if (!container || typeof container.addEventListener !== 'function') return;
+    if (container.dataset) {
+      if (container.dataset.holdRevealBound === '1') return;
+      container.dataset.holdRevealBound = '1';
+    } else {
+      if (container._holdRevealBound) return;
+      container._holdRevealBound = true;
+    }
+
+    const hasWindowListener = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
+    const hasDocumentListener = typeof document !== 'undefined' && typeof document.addEventListener === 'function';
 
     let activePointerId = null;
     let activeKeyboardTrigger = null;
@@ -1034,10 +1043,12 @@ window.App = (function () {
 
     container.addEventListener('pointerup', handlePointerEnd);
     container.addEventListener('pointercancel', handlePointerEnd);
-    window.addEventListener('pointerup', handlePointerEnd);
-    window.addEventListener('pointercancel', handlePointerEnd);
     container.addEventListener('touchcancel', clearAll, { passive: true });
-    window.addEventListener('touchcancel', clearAll, { passive: true });
+    if (hasWindowListener) {
+      window.addEventListener('pointerup', handlePointerEnd);
+      window.addEventListener('pointercancel', handlePointerEnd);
+      window.addEventListener('touchcancel', clearAll, { passive: true });
+    }
 
     // pointerleave はバブリングしないため capture フェーズで対象ボックスからの離脱を検知する
     container.addEventListener('pointerleave', (e) => {
@@ -1078,13 +1089,19 @@ window.App = (function () {
     };
 
     container.addEventListener('keyup', handleKeyRelease);
-    window.addEventListener('keyup', handleKeyRelease);
+    if (hasWindowListener) {
+      window.addEventListener('keyup', handleKeyRelease);
+    }
 
     container.addEventListener('blur', clearAll, true);
-    window.addEventListener('blur', clearAll);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) clearAll();
-    });
+    if (hasWindowListener) {
+      window.addEventListener('blur', clearAll);
+    }
+    if (hasDocumentListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearAll();
+      });
+    }
 
     // 長押し中のコンテキストメニュー・テキスト選択・ドラッグを防止
     container.addEventListener('contextmenu', (e) => {
