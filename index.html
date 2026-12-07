@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://generativelanguage.googleapis.com; img-src 'self' data: https:;">
-<title>Manabits（マナビッツ） - 高校生向け定期試験対策・学習支援</title>
-<meta name="description" content="Manabits（マナビッツ）は、高校生の定期試験対策や古文単語・英単語の自学自習を効率化するWeb学習支援プラットフォームです。">
+<title>Manabits（マナビッツ） - 高校生向け定期試験対策・大学受験対策（共通テスト・二次試験など）</title>
+<meta name="description" content="Manabits（マナビッツ）は、高校生の定期試験対策から大学受験対策（共通テスト・二次試験など）、古文単語・英単語の自学自習までを効率化するWeb学習支援プラットフォームです。">
 <link rel="canonical" href="http://studyquest.me/studyquest/">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#1B8A9C" media="(prefers-color-scheme: light)">
@@ -13,8 +13,8 @@
 
 <!-- Open Graph / OGP -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Manabits（マナビッツ） - 高校生向け定期試験対策・学習支援">
-<meta property="og:description" content="Manabits（マナビッツ）は、高校生の定期試験対策や古文単語・英単語の自学自習を効率化するWeb学習支援プラットフォームです。">
+<meta property="og:title" content="Manabits（マナビッツ） - 高校生向け定期試験対策・大学受験対策（共通テスト・二次試験など）">
+<meta property="og:description" content="Manabits（マナビッツ）は、高校生の定期試験対策から大学受験対策（共通テスト・二次試験など）、古文単語・英単語の自学自習までを効率化するWeb学習支援プラットフォームです。">
 <meta property="og:url" content="http://studyquest.me/studyquest/">
 <meta property="og:image" content="http://studyquest.me/studyquest/images/og-image.png">
 <meta property="og:site_name" content="Manabits（マナビッツ）">
@@ -22,8 +22,8 @@
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Manabits（マナビッツ） - 高校生向け定期試験対策・学習支援">
-<meta name="twitter:description" content="Manabits（マナビッツ）は、高校生の定期試験対策や古文単語・英単語の自学自習を効率化するWeb学習支援プラットフォームです。">
+<meta name="twitter:title" content="Manabits（マナビッツ） - 高校生向け定期試験対策・大学受験対策（共通テスト・二次試験など）">
+<meta name="twitter:description" content="Manabits（マナビッツ）は、高校生の定期試験対策から大学受験対策（共通テスト・二次試験など）、古文単語・英単語の自学自習までを効率化するWeb学習支援プラットフォームです。">
 <meta name="twitter:image" content="http://studyquest.me/studyquest/images/og-image.png">
 
 <!-- Favicon & Manifest -->
@@ -31,7 +31,7 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 
 <script>
 (function(){
@@ -58,7 +58,7 @@
       "url": "http://studyquest.me/studyquest/",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "All",
-      "description": "高校生向け定期試験対策・単語テスト演習・学習支援プラットフォーム",
+      "description": "高校生向け定期試験対策・大学受験対策（共通テスト・二次試験など）・単語テスト演習・学習支援プラットフォーム",
       "inLanguage": "ja"
     },
     {
@@ -66,7 +66,7 @@
       "@id": "http://studyquest.me/studyquest/#website",
       "url": "http://studyquest.me/studyquest/",
       "name": "Manabits（マナビッツ）",
-      "description": "高校生向け定期試験対策問題・単語学習アプリ",
+      "description": "高校生向け定期試験対策・大学受験対策（共通テスト・二次試験など）の問題演習・単語学習アプリ",
       "inLanguage": "ja"
     },
     {
@@ -99,7 +99,7 @@
 <div class="app-container">
 <header class="app-header">
   <div class="app-header-inner">
-    <a href="./" aria-label="Manabits ホーム" style="display: inline-flex; align-items: center; text-decoration: none; color: inherit;" onclick="if(window.UI){event.preventDefault();UI.navigateTo('home');}">
+    <a href="./" aria-label="Manabits ホーム" style="display: inline-flex; align-items: center; text-decoration: none; color: inherit;" onclick="if(window.UI){event.preventDefault();UI.navigateTo('home');if(window.App&&typeof window.App.onNavigate==='function')window.App.onNavigate('home');}">
       <svg width="184" height="36" viewBox="0 0 184 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="manabits-ocean-logo">
         <title id="manabits-ocean-logo">Manabits</title>
         <defs>
@@ -138,7 +138,7 @@
 <section class="hero-banner" aria-label="概要と学習開始">
   <span class="hero-badge">🌊 高校生向け学習支援・オフライン対応</span>
   <h1 class="hero-title">毎日の学びを、もっと軽やかに。<br><span class="hero-title-accent">Manabits（マナビッツ）</span></h1>
-  <p class="hero-subtitle">定期試験対策（主要 20 教科）から古文単語 330・ターゲット 1900・英検準1級 単熟語EXまで、ブラウザ単体ですぐに演習・誤答復習ができる無料の学習プラットフォームです。</p>
+  <p class="hero-subtitle">定期試験対策から大学受験対策（共通テスト・二次試験など）まで、主要 20 教科と古文単語 330・ターゲット 1900・英検準1級 単熟語EXをブラウザ単体ですぐに演習・誤答復習できる無料の学習プラットフォームです。</p>
   <div class="hero-cta-row">
     <button type="button" class="btn btn-primary" onclick="App.openQuickStartModal()">🚀 すぐに演習を始める</button>
     <button type="button" class="btn btn-secondary" onclick="UI.navigateTo('subjects'); App.onNavigate && App.onNavigate('subjects');">📚 教科一覧を選ぶ</button>
@@ -201,16 +201,16 @@
 <section class="card mt-16" style="padding: 20px; border-left: 4px solid var(--accent-solid);" aria-label="サイトについて">
   <h2 style="font-size: 1.08rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-text);">Manabits（マナビッツ）へようこそ</h2>
   <p style="font-size: 0.95rem; line-height: 1.65; color: var(--text-main);">
-    Manabits（マナビッツ）は、高校生の日常学習や定期試験対策、単語テストの自学自習を効率化するためのWeb学習支援プラットフォームです。古文単語（古文単語330）や英単語（ターゲット1900 6訂版・英検準1級 単熟語EX）のチェック、選択式・記述問題の演習、誤答復習をブラウザ上で完全オフライン対応にて利用できます。弱点分野のリアルタイム把握や試験前の効率的な復習により、着実な学力向上をサポートします。
+    Manabits（マナビッツ）は、高校生の日常学習や定期試験対策、大学受験対策（共通テスト・二次試験など）、単語テストの自学自習を効率化するためのWeb学習支援プラットフォームです。主要20教科の実戦演習に加え、古文単語（古文単語330）や英単語（ターゲット1900 6訂版・英検準1級 単熟語EX）のチェック、選択式・記述問題の演習、誤答復習をブラウザ上で完全オフライン対応にて利用できます。弱点分野のリアルタイム把握や試験前の効率的な復習により、着実な学力向上をサポートします。
   </p>
 
   <!-- クローラー向け静的教科・コンテンツ一覧 -->
   <div class="static-content-summary" style="margin-top: 16px; padding: 14px; background: var(--accent-subtle); border: 1px solid var(--accent-border); border-radius: 10px;">
     <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-text);">📖 対応教科・収録コンテンツ一覧</h3>
     <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem; color: var(--text-main); margin: 0;">
-      <li><strong>国語・古典</strong>：古文単語（古文単語330 等）、現代文重要語句、漢文句形演習</li>
-      <li><strong>英語</strong>：英単語・熟語（ターゲット1900 6訂版・英検準1級 単熟語EX 等）、英文法、定期試験対策問題</li>
-      <li><strong>数学・理科・社会</strong>：高校定期試験に向けた選択問題・記述問題・一問一答演習</li>
+      <li><strong>国語・古典</strong>：古文単語（古文単語330 等）、現代文重要語句、漢文句形・定期試験対策・大学受験対策（共通テスト・二次試験など）演習</li>
+      <li><strong>英語</strong>：英単語・熟語（ターゲット1900 6訂版・英検準1級 単熟語EX 等）、英文法、定期試験対策・大学受験対策問題</li>
+      <li><strong>数学・理科・社会・情報</strong>：高校の定期試験対策から大学受験対策（共通テスト・二次試験など）まで対応した選択問題・記述問題・一問一答演習</li>
     </ul>
   </div>
 
@@ -226,10 +226,10 @@
     </h2>
     <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 8px;">Manabits（マナビッツ）</h3>
     <p style="font-size: 0.95rem; line-height: 1.7; color: var(--text-main); margin-bottom: 12px;">
-      Manabitsは、高校生の日常学習や定期試験対策、単語テスト（古文単語330、ターゲット1900 6訂版、英検準1級 単熟語EX等）の自学自習を支援する無料の教育用Webアプリケーションです。オフライン対応の単語チェック、選択式・記述式・○×形式の問題演習、間違い復習をブラウザ単体で手軽に実践できます。
+      Manabitsは、高校生の日常学習や定期試験対策、大学受験対策（共通テスト・二次試験など）、単語テスト（古文単語330、ターゲット1900 6訂版、英検準1級 単熟語EX等）の自学自習を支援する無料の教育用Webアプリケーションです。オフライン対応の単語チェック、選択式・記述式・○×形式の問題演習、間違い復習をブラウザ単体で手軽に実践できます。
     </p>
     <ul style="font-size: 0.9rem; line-height: 1.8; color: var(--text-sub); margin: 0; padding-left: 20px;">
-      <li><strong>サイト目的</strong>: 高校生の定期試験対策および基礎学力の定着支援</li>
+      <li><strong>サイト目的</strong>: 高校生の定期試験対策および大学受験対策（共通テスト・二次試験など）・基礎学力の定着支援</li>
       <li><strong>運営者</strong>: bbalmbcc (Manabits 運営チーム)</li>
       <li><strong>料金</strong>: 完全無料（課金要素やゲーム要素は一切ありません）</li>
       <li><strong>最終更新日</strong>: 2026年12月4日</li>
@@ -296,7 +296,7 @@
       <div>
         <strong>📌 主要機能</strong>
         <ul style="padding-left: 20px; margin: 6px 0; line-height: 1.8;">
-          <li><a href="#" onclick="UI.navigateTo('home'); return false;" style="color: var(--accent-text);">ホーム / ダッシュボード</a></li>
+          <li><a href="#" onclick="UI.navigateTo('home'); if(window.App&&typeof window.App.onNavigate==='function')window.App.onNavigate('home'); return false;" style="color: var(--accent-text);">ホーム / ダッシュボード</a></li>
           <li><a href="#" onclick="UI.navigateTo('subjects'); return false;" style="color: var(--accent-text);">教科を選択</a></li>
           <li><a href="#" onclick="UI.navigateTo('settings'); return false;" style="color: var(--accent-text);">設定</a></li>
         </ul>
@@ -371,7 +371,7 @@
 <div class="btn-group justify-center mt-24" style="justify-content:center">
   <button type="button" class="btn btn-primary" onclick="App.retryQuiz()">もう一度</button>
   <button type="button" class="btn btn-secondary" onclick="App.retryWrong()">間違いだけ復習</button>
-  <button type="button" class="btn btn-secondary" onclick="UI.navigateTo('home')">ホームへ</button>
+  <button type="button" class="btn btn-secondary" onclick="UI.navigateTo('home');if(window.App&&typeof window.App.onNavigate==='function')window.App.onNavigate('home')">ホームへ</button>
 </div>
 <div class="mt-24"><h3 style="font-size:1.1rem;font-weight:600;margin-bottom:12px">解答一覧</h3><div id="result-review-list"></div></div>
 </section>
@@ -495,7 +495,7 @@
     </div>
   </div>
   <div class="form-group"><span class="form-label" id="label-setup-type">問題タイプ</span>
-    <div class="filter-btn-group" id="filter-type-group" role="group" aria-labelledby="label-setup-type"><button type="button" class="btn btn-sm active" data-type="all" onclick="App.setQuizType(this)">すべて</button><button type="button" class="btn btn-sm" data-type="選択" onclick="App.setQuizType(this)">📋 選択式</button><button type="button" class="btn btn-sm" data-type="記述" onclick="App.setQuizType(this)">✏️ 記述式</button><button type="button" class="btn btn-sm" data-type="○×" onclick="App.setQuizType(this)">⭕ ○×</button></div>
+    <div class="filter-btn-group filter-multi-group" id="filter-type-group" role="group" aria-labelledby="label-setup-type"><button type="button" class="btn btn-sm active" data-type="all" aria-pressed="true" onclick="App.setQuizType(this)">すべて</button><button type="button" class="btn btn-sm" data-type="選択" aria-pressed="false" onclick="App.setQuizType(this)">📋 選択式</button><button type="button" class="btn btn-sm" data-type="記述" aria-pressed="false" onclick="App.setQuizType(this)">✏️ 記述式</button><button type="button" class="btn btn-sm" data-type="○×" aria-pressed="false" onclick="App.setQuizType(this)">⭕ ○×</button></div>
   </div>
   <div class="form-group" id="setup-diff-group-container"><span class="form-label" id="label-setup-diff">難易度</span>
     <div class="filter-btn-group" id="filter-diff-group" role="group" aria-labelledby="label-setup-diff"><button type="button" class="btn btn-sm active" data-diff="all" onclick="App.setDifficulty(this)">すべて</button><button type="button" class="btn btn-sm" data-diff="1" onclick="App.setDifficulty(this)">🟢 基礎</button><button type="button" class="btn btn-sm" data-diff="2" onclick="App.setDifficulty(this)">🟡 標準</button><button type="button" class="btn btn-sm" data-diff="3" onclick="App.setDifficulty(this)">🔴 応用</button></div>
@@ -613,7 +613,7 @@
     <div id="web-search-results" class="hidden"></div>
   </div>
   <div class="form-group"><span class="form-label" id="label-gen-types">生成する問題タイプ</span>
-    <div class="btn-group" role="group" aria-labelledby="label-gen-types"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" checked value="選択">選択式</label><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" checked value="記述">記述式</label><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" checked value="○×">○×</label></div>
+    <div class="btn-group gen-type-group" role="group" aria-labelledby="label-gen-types"><button type="button" class="btn btn-sm btn-secondary gen-type-all-btn active" id="btn-gen-types-all" aria-pressed="true" onclick="App.selectAllGenTypes()">すべて選択</button><label class="gen-type-chip active"><input type="checkbox" checked value="選択" onchange="App.onGenTypeChange(this)">📋 選択式</label><label class="gen-type-chip active"><input type="checkbox" checked value="記述" onchange="App.onGenTypeChange(this)">✏️ 記述式</label><label class="gen-type-chip active"><input type="checkbox" checked value="○×" onchange="App.onGenTypeChange(this)">⭕ ○×</label></div>
   </div>
   <button type="button" class="btn btn-primary btn-block" onclick="App.generateQuestions()">✨ 問題を生成</button>
   <div id="gen-preview" class="mt-16 hidden"></div>
@@ -705,11 +705,11 @@
 
 <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="modules/storage.js?v=4"></script>
+<script src="modules/storage.js?v=5"></script>
 <script src="modules/ui.js?v=8"></script>
 <script src="modules/questionGenerator.js?v=3"></script>
 <script src="modules/handwriting.js?v=1"></script>
-<script src="script.js?v=19"></script>
+<script src="script.js?v=20"></script>
 <!-- <script type="module" src="main.js"></script> Firebase機能一時使用禁止中 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>

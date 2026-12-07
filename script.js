@@ -5,7 +5,9 @@ window.App = (function () {
   let subjects = [];
   let allQuestions = [];
   let currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
-  let quizTypeFilter = 'all';
+  const ALL_QUIZ_TYPES = ['選択', '記述', '○×'];
+  let quizTypeFilters = new Set(ALL_QUIZ_TYPES);
+  let isAllQuizTypesMode = true;
   let difficultyFilter = 'all';
   let quizDirectionFilter = 'random';
   let selectedSubjectId = '';
@@ -362,7 +364,27 @@ window.App = (function () {
   const EXTRA_QUESTION_FILES = [
     'data/questions_common_test.json',
     'data/questions_science_past.json',
-    'data/questions_highschool.json'
+    'data/questions_highschool.json',
+    'data/questions_bank_math1.json',
+    'data/questions_bank_mathA.json',
+    'data/questions_bank_math2.json',
+    'data/questions_bank_mathB.json',
+    'data/questions_bank_mathC.json',
+    'data/questions_bank_gendai.json',
+    'data/questions_bank_gengo.json',
+    'data/questions_bank_ronri_kokugo.json',
+    'data/questions_bank_bungaku.json',
+    'data/questions_bank_koten.json',
+    'data/questions_bank_kagaku.json',
+    'data/questions_bank_seibutsu.json',
+    'data/questions_bank_joho.json',
+    'data/questions_bank_eigo_c1.json',
+    'data/questions_bank_eigo_c2.json',
+    'data/questions_bank_ronri_e1.json',
+    'data/questions_bank_ronri_e2.json',
+    'data/questions_bank_rekishi.json',
+    'data/questions_bank_sekaishi.json',
+    'data/questions_bank_koukyou.json'
   ];
 
   async function loadData() {
@@ -414,6 +436,16 @@ window.App = (function () {
           allQuestions.push(cq);
         }
       }
+      if (allQuestions.length > 0) {
+        const validIds = getValidQuestionIdSet();
+        if (typeof Storage.pruneOrphanWrongAnswers === 'function') {
+          Storage.pruneOrphanWrongAnswers(validIds);
+        }
+        if (typeof Storage.syncLegacyWrongToSrs === 'function') {
+          Storage.syncLegacyWrongToSrs();
+        }
+      }
+      updateWrongCountUI();
     } catch (e) {
       console.error('データ読み込みエラー:', e);
       UI.showToast('データの読み込みに失敗しました', 'error');
@@ -458,16 +490,25 @@ window.App = (function () {
     return emojis[cat] || '📚';
   }
 
+  function getValidQuestionIdSet() {
+    return new Set(allQuestions.map(q => q && q.id).filter(Boolean));
+  }
+
+  function updateWrongCountUI() {
+    const wrongCountEl = document.getElementById('wrong-count-label');
+    if (!wrongCountEl) return;
+    const wrongIds = (allQuestions.length > 0 && typeof Storage.getValidWrongQuestionIds === 'function')
+      ? Storage.getValidWrongQuestionIds(getValidQuestionIdSet())
+      : Storage.getWrongQuestionIds();
+    wrongCountEl.textContent = wrongIds.length + '問';
+  }
+
   // === ホーム画面 ===
   function renderHome() {
     const history = Storage.getHistory();
 
     // 間違い数
-    const wrongCountEl = document.getElementById('wrong-count-label');
-    if (wrongCountEl) {
-      const wrongIds = Storage.getWrongQuestionIds();
-      wrongCountEl.textContent = wrongIds.length + '問';
-    }
+    updateWrongCountUI();
 
     // 教科別正答率
     renderSubjectAccuracy();
@@ -644,6 +685,42 @@ window.App = (function () {
     return { start, end };
   }
 
+  /**
+   * 出題タイプ指定（'all' / 単一文字列 / Array / Set）をフィルタ用 Set（全選択時は null）へ正規化する
+   */
+  function normalizeTypeFilters(typeFilter) {
+    if (!typeFilter || typeFilter === 'all') return null;
+    let items;
+    if (typeFilter instanceof Set) {
+      items = Array.from(typeFilter);
+    } else if (Array.isArray(typeFilter)) {
+      items = typeFilter;
+    } else if (typeof typeFilter === 'string') {
+      items = [typeFilter];
+    } else {
+      return null;
+    }
+    const cleaned = items.filter(t => typeof t === 'string' && t.length > 0);
+    if (cleaned.length === 0 || cleaned.includes('all')) return null;
+    const set = new Set(cleaned);
+    if (ALL_QUIZ_TYPES.every(t => set.has(t))) return null;
+    return set;
+  }
+
+  /**
+   * 現在の出題設定モーダルのタイプボタン表示（.active / aria-pressed）を状態と同期する
+   */
+  function syncQuizTypeButtons() {
+    document.querySelectorAll('#filter-type-group [data-type]').forEach(b => {
+      const t = b.dataset ? b.dataset.type : '';
+      const active = t === 'all'
+        ? isAllQuizTypesMode
+        : (!isAllQuizTypesMode && quizTypeFilters.has(t));
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
   function getFilteredSetupPool() {
     const unitId = document.getElementById('setup-unit') ? document.getElementById('setup-unit').value : 'all';
     const isRangeVocab = Boolean(getVocabBookConfig(selectedSubjectId));
@@ -658,7 +735,8 @@ window.App = (function () {
       if (unitId && unitId !== 'all') pool = pool.filter(q => q.unitId === unitId);
       if (difficultyFilter && difficultyFilter !== 'all') pool = pool.filter(q => q.difficulty === parseInt(difficultyFilter));
     }
-    if (quizTypeFilter && quizTypeFilter !== 'all') pool = pool.filter(q => q.type === quizTypeFilter);
+    const activeTypes = isAllQuizTypesMode ? null : normalizeTypeFilters(quizTypeFilters);
+    if (activeTypes) pool = pool.filter(q => activeTypes.has(q.type));
     return pool;
   }
 
@@ -674,10 +752,11 @@ window.App = (function () {
     const unitSelect = document.getElementById('setup-unit');
     unitSelect.innerHTML = '<option value="all">すべて</option>' + subj.units.map(u => '<option value="' + escapeAttr(String(u.id || '')) + '">' + escapeHtml(u.name) + '</option>').join('');
     unitSelect.value = 'all';
-    quizTypeFilter = 'all';
+    isAllQuizTypesMode = true;
+    quizTypeFilters = new Set(ALL_QUIZ_TYPES);
     difficultyFilter = 'all';
     quizDirectionFilter = 'random';
-    document.querySelectorAll('#filter-type-group [data-type]').forEach(b => b.classList.toggle('active', b.dataset.type === 'all'));
+    syncQuizTypeButtons();
     document.querySelectorAll('#filter-diff-group [data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === 'all'));
     document.querySelectorAll('#filter-direction-group [data-dir]').forEach(b => b.classList.toggle('active', b.dataset.dir === 'random'));
 
@@ -800,10 +879,40 @@ window.App = (function () {
     UI.openModal('modal-subject-setup');
   }
 
+  /**
+   * 問題タイプを「すべて」選択状態へリセットする
+   */
+  function selectAllQuizTypes() {
+    isAllQuizTypesMode = true;
+    quizTypeFilters = new Set(ALL_QUIZ_TYPES);
+    syncQuizTypeButtons();
+    updateFilterSummary();
+  }
+
   function setQuizType(btn) {
-    quizTypeFilter = btn.dataset.type;
-    btn.closest('.filter-btn-group').querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    if (!btn || !btn.dataset) return;
+    const type = btn.dataset.type;
+    if (!type) return;
+    if (type === 'all') {
+      selectAllQuizTypes();
+      return;
+    }
+    if (isAllQuizTypesMode) {
+      // 「すべて」状態から個別タイプを選択したときはその1種へ絞り込む
+      isAllQuizTypesMode = false;
+      quizTypeFilters = new Set([type]);
+    } else if (quizTypeFilters.has(type)) {
+      // 0件選択を防止するため、最後の1種は解除させない
+      if (quizTypeFilters.size <= 1) {
+        UI.showToast('問題タイプを1つ以上選択してください', 'warning');
+        syncQuizTypeButtons();
+        return;
+      }
+      quizTypeFilters.delete(type);
+    } else {
+      quizTypeFilters.add(type);
+    }
+    syncQuizTypeButtons();
     updateFilterSummary();
   }
 
@@ -822,7 +931,7 @@ window.App = (function () {
   }
 
   function updateFilterSummary() {
-    const typeLabels = { 'all': 'すべて', '選択': '選択式', '記述': '記述式', '○×': '○×' };
+    const typeLabels = { '選択': '選択式', '記述': '記述式', '○×': '○×' };
     const diffLabels = { 'all': 'すべて', '1': '基礎', '2': '標準', '3': '応用' };
     const vocabCfg = getVocabBookConfig(selectedSubjectId);
     const dirLabels = vocabCfg ? vocabCfg.dirSummary : { 'ej': '正方向', 'je': '逆方向', 'random': 'ランダム' };
@@ -833,7 +942,14 @@ window.App = (function () {
     const summaryCount = document.getElementById('summary-count');
     const summaryQuizCount = document.getElementById('summary-quiz-count');
     const unitStatsHint = document.getElementById('setup-unit-stats');
-    if (summaryType) summaryType.textContent = typeLabels[quizTypeFilter] || quizTypeFilter;
+    if (summaryType) {
+      if (isAllQuizTypesMode || ALL_QUIZ_TYPES.every(t => quizTypeFilters.has(t))) {
+        summaryType.textContent = 'すべて';
+      } else {
+        const ordered = ALL_QUIZ_TYPES.filter(t => quizTypeFilters.has(t));
+        summaryType.textContent = ordered.map(t => typeLabels[t] || t).join('・');
+      }
+    }
     if (summaryDiff) summaryDiff.textContent = diffLabels[difficultyFilter] || difficultyFilter;
     if (summaryDir) summaryDir.textContent = dirLabels[quizDirectionFilter] || quizDirectionFilter;
     if (summaryRange && vocabCfg) {
@@ -932,8 +1048,11 @@ window.App = (function () {
     const selectedCount = pool.length > 0
       ? Math.min(pool.length, Math.max(1, requestedCount))
       : Math.max(1, requestedCount);
+    const typeArg = isAllQuizTypesMode || ALL_QUIZ_TYPES.every(t => quizTypeFilters.has(t))
+      ? 'all'
+      : ALL_QUIZ_TYPES.filter(t => quizTypeFilters.has(t));
     UI.closeModal('modal-subject-setup');
-    startQuiz(selectedSubjectId, unitId, quizTypeFilter, difficultyFilter, extraOpts, selectedCount);
+    startQuiz(selectedSubjectId, unitId, typeArg, difficultyFilter, extraOpts, selectedCount);
   }
 
   function openQuestionList() {
@@ -958,17 +1077,184 @@ window.App = (function () {
     UI.openModal('modal-question-list');
   }
 
+  let activeQlistAnswerBox = null;
+
+  // 問題一覧の正解表示状態を切り替えるローカルヘルパー
+  function setQlistAnswerRevealed(box, revealed) {
+    if (!box) return;
+    const isRevealed = Boolean(revealed);
+    box.classList.toggle('is-revealed', isRevealed);
+    box.setAttribute('data-revealed', isRevealed ? 'true' : 'false');
+    const trigger = box.querySelector('.qlist-reveal-trigger');
+    if (trigger) {
+      trigger.setAttribute('aria-pressed', isRevealed ? 'true' : 'false');
+    }
+    const body = box.querySelector('.qlist-answer-body');
+    if (body) {
+      body.setAttribute('aria-hidden', isRevealed ? 'false' : 'true');
+    }
+    if (isRevealed) {
+      activeQlistAnswerBox = box;
+    } else if (activeQlistAnswerBox === box) {
+      activeQlistAnswerBox = null;
+    }
+  }
+
+  function hideActiveQlistAnswer() {
+    if (activeQlistAnswerBox) {
+      setQlistAnswerRevealed(activeQlistAnswerBox, false);
+    }
+  }
+
+  // #qlist-container に対する長押し表示イベント委譲（1回のみバインド）
+  function bindQlistHoldReveal(container) {
+    if (!container || typeof container.addEventListener !== 'function') return;
+    if (container.dataset) {
+      if (container.dataset.holdRevealBound === '1') return;
+      container.dataset.holdRevealBound = '1';
+    } else {
+      if (container._holdRevealBound) return;
+      container._holdRevealBound = true;
+    }
+
+    const hasWindowListener = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
+    const hasDocumentListener = typeof document !== 'undefined' && typeof document.addEventListener === 'function';
+
+    let activePointerId = null;
+    let activeKeyboardTrigger = null;
+
+    const clearAll = () => {
+      activePointerId = null;
+      activeKeyboardTrigger = null;
+      hideActiveQlistAnswer();
+    };
+
+    const isHoldKey = (e) => e.key === ' ' || e.key === 'Spacebar' || e.code === 'Space' || e.key === 'Enter';
+
+    container.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const box = e.target.closest('.qlist-answer');
+      if (!box || !container.contains(box)) return;
+      if (activeQlistAnswerBox && activeQlistAnswerBox !== box) {
+        hideActiveQlistAnswer();
+      }
+      activePointerId = e.pointerId;
+      activeKeyboardTrigger = null;
+      setQlistAnswerRevealed(box, true);
+    });
+
+    const handlePointerEnd = (e) => {
+      if (
+        activePointerId !== null &&
+        e.pointerId !== undefined &&
+        e.pointerId !== activePointerId &&
+        e.isTrusted
+      ) {
+        return;
+      }
+      if (activePointerId !== null || activeQlistAnswerBox) {
+        activePointerId = null;
+        if (!activeKeyboardTrigger) {
+          hideActiveQlistAnswer();
+        }
+      }
+    };
+
+    container.addEventListener('pointerup', handlePointerEnd);
+    container.addEventListener('pointercancel', handlePointerEnd);
+    container.addEventListener('touchcancel', clearAll, { passive: true });
+    if (hasWindowListener) {
+      window.addEventListener('pointerup', handlePointerEnd);
+      window.addEventListener('pointercancel', handlePointerEnd);
+      window.addEventListener('touchcancel', clearAll, { passive: true });
+    }
+
+    // pointerleave はバブリングしないため capture フェーズで対象ボックスからの離脱を検知する
+    container.addEventListener('pointerleave', (e) => {
+      if (!activeQlistAnswerBox) return;
+      const target = e.target;
+      if (target !== activeQlistAnswerBox && !activeQlistAnswerBox.contains(target)) return;
+      if (e.relatedTarget && activeQlistAnswerBox.contains(e.relatedTarget)) return;
+      activePointerId = null;
+      if (!activeKeyboardTrigger) {
+        hideActiveQlistAnswer();
+      }
+    }, true);
+
+    container.addEventListener('keydown', (e) => {
+      if (!isHoldKey(e)) return;
+      const trigger = e.target.closest('.qlist-reveal-trigger');
+      if (!trigger || !container.contains(trigger)) return;
+      const box = trigger.closest('.qlist-answer');
+      if (!box) return;
+      e.preventDefault();
+      if (activeQlistAnswerBox && activeQlistAnswerBox !== box) {
+        hideActiveQlistAnswer();
+      }
+      activeKeyboardTrigger = trigger;
+      setQlistAnswerRevealed(box, true);
+    });
+
+    const handleKeyRelease = (e) => {
+      if (!isHoldKey(e)) return;
+      if (!activeKeyboardTrigger && !activeQlistAnswerBox) return;
+      if (e.target && e.target.closest && e.target.closest('.qlist-reveal-trigger')) {
+        e.preventDefault();
+      }
+      activeKeyboardTrigger = null;
+      if (activePointerId === null) {
+        hideActiveQlistAnswer();
+      }
+    };
+
+    container.addEventListener('keyup', handleKeyRelease);
+    if (hasWindowListener) {
+      window.addEventListener('keyup', handleKeyRelease);
+    }
+
+    container.addEventListener('blur', clearAll, true);
+    if (hasWindowListener) {
+      window.addEventListener('blur', clearAll);
+    }
+    if (hasDocumentListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearAll();
+      });
+    }
+
+    // 長押し中のコンテキストメニュー・テキスト選択・ドラッグを防止
+    container.addEventListener('contextmenu', (e) => {
+      if (activeQlistAnswerBox || (e.target && e.target.closest && e.target.closest('.qlist-answer'))) {
+        e.preventDefault();
+      }
+    });
+
+    container.addEventListener('selectstart', (e) => {
+      if (activeQlistAnswerBox || (e.target && e.target.closest && e.target.closest('.qlist-answer'))) {
+        e.preventDefault();
+      }
+    });
+
+    container.addEventListener('dragstart', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.qlist-answer')) {
+        e.preventDefault();
+      }
+    });
+  }
+
   function renderQuestionList(pool, limit = 200) {
     if (!pool) {
       pool = getFilteredSetupPool();
     }
     document.getElementById('qlist-stats').textContent = `全 ${pool.length} 問` + (pool.length > limit ? `（先頭 ${limit} 問を表示中）` : '');
     const container = document.getElementById('qlist-container');
+    hideActiveQlistAnswer();
+    bindQlistHoldReveal(container);
     if (pool.length === 0) {
       container.innerHTML = '<p class="text-muted" style="text-align:center;padding:20px">該当する問題がありません</p>';
     } else {
       const slice = pool.slice(0, limit);
-      const itemsHtml = slice.map(q => {
+      const itemsHtml = slice.map((q, idx) => {
         let ansText = escapeHtml(q.answer);
         if (q.type === '選択' && q.choices) {
             ansText = escapeHtml(q.answer) + ' <span style="font-size:0.8rem;color:var(--text-muted)">（他: ' + escapeHtml(q.choices.filter(c => c !== q.answer).join(', ')) + '）</span>';
@@ -979,6 +1265,7 @@ window.App = (function () {
         const metaBadge = qVocabCfg
           ? `<span style="font-size:0.8rem;color:var(--text-muted)">No.${q.wordNum} / ${qVocabCfg.dirShort[q.direction] || q.direction}</span>`
           : `<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ${q.difficulty}</span>`;
+        const ansId = `qlist-answer-${idx}`;
         return `<div class="qlist-item ${questionEditMode ? 'edit-mode' : ''}" data-qid="${escapeAttr(q.id)}">
             <div class="qlist-item-header">
               <div style="display:flex;align-items:center;gap:8px">
@@ -988,7 +1275,14 @@ window.App = (function () {
               <div style="display:flex;gap:6px">${editBtn2}${deleteBtn}</div>
             </div>
             <div class="qlist-question">${escapeHtml(q.question)}</div>
-            <div class="qlist-answer"><span style="font-weight:bold;color:var(--correct)">正解:</span> ${ansText}</div>
+            <div class="qlist-answer" data-revealed="false">
+              <button type="button" class="qlist-reveal-trigger" aria-pressed="false" aria-controls="${ansId}">
+                <span class="qlist-reveal-icon" aria-hidden="true">👁</span> <span class="qlist-reveal-text">長押しで正解を表示</span>
+              </button>
+              <div class="qlist-answer-body" id="${ansId}" aria-hidden="true">
+                <span class="qlist-answer-label">正解:</span> <span class="qlist-answer-value">${ansText}</span>
+              </div>
+            </div>
           </div>`;
       }).join('');
       const moreBtn = pool.length > limit
@@ -1027,10 +1321,57 @@ window.App = (function () {
       // ローカルサーバー削除
       try { await fetch('/api/questions/' + encodeURIComponent(questionId), { method: 'DELETE' }); } catch(e) {}
       allQuestions = allQuestions.filter(qItem => qItem.id !== questionId);
+      Storage.removeWrongAnswer(questionId);
+      if (typeof Storage.removeSrsEntry === 'function') Storage.removeSrsEntry(questionId);
+      updateWrongCountUI();
       UI.showToast('問題を削除しました', 'success');
       renderQuestionList(null);
       updateFilterSummary();
     });
+  }
+
+  function selectQuizQuestionsWithSrs(pool, count, now) {
+    if (!Array.isArray(pool) || pool.length === 0 || count <= 0) return [];
+    const dedupedPool = [];
+    const seenPoolIds = new Set();
+    for (const q of pool) {
+      if (!q || !q.id || seenPoolIds.has(q.id)) continue;
+      seenPoolIds.add(q.id);
+      dedupedPool.push(q);
+    }
+    const targetCount = Math.min(dedupedPool.length, Math.max(1, count));
+    const ts = (typeof now === 'number' && !isNaN(now)) ? now : Date.now();
+    const dueEntries = (typeof Storage !== 'undefined' && typeof Storage.getDueSrsEntries === 'function')
+      ? Storage.getDueSrsEntries(ts)
+      : [];
+
+    if (dueEntries.length === 0) {
+      return shuffleArray(dedupedPool).slice(0, targetCount);
+    }
+
+    const dueOrderMap = new Map();
+    dueEntries.forEach((entry, idx) => {
+      if (entry && entry.questionId && !dueOrderMap.has(entry.questionId)) {
+        dueOrderMap.set(entry.questionId, idx);
+      }
+    });
+
+    const dueQuestions = dedupedPool
+      .filter(q => dueOrderMap.has(q.id))
+      .sort((a, b) => dueOrderMap.get(a.id) - dueOrderMap.get(b.id));
+
+    if (dueQuestions.length === 0) {
+      return shuffleArray(dedupedPool).slice(0, targetCount);
+    }
+
+    const maxSrsQuota = Math.min(targetCount, Math.max(1, Math.floor(targetCount * 0.35)));
+    const injected = dueQuestions.slice(0, maxSrsQuota).map(q => ({ ...q, isSrsReview: true }));
+    const injectedIds = new Set(injected.map(q => q.id));
+    const remaining = dedupedPool.filter(q => !injectedIds.has(q.id));
+    const fillCount = Math.max(0, targetCount - injected.length);
+    const filled = shuffleArray(remaining).slice(0, fillCount);
+
+    return shuffleArray(injected.concat(filled));
   }
 
   function startQuiz(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount) {
@@ -1047,7 +1388,8 @@ window.App = (function () {
       if (unitId && unitId !== 'all') pool = pool.filter(q => q.unitId === unitId);
       if (diffFilter && diffFilter !== 'all') pool = pool.filter(q => q.difficulty === parseInt(diffFilter));
     }
-    if (typeFilter && typeFilter !== 'all') pool = pool.filter(q => q.type === typeFilter);
+    const typeSet = normalizeTypeFilters(typeFilter);
+    if (typeSet) pool = pool.filter(q => typeSet.has(q.type));
 
     if (pool.length === 0) { UI.showToast('該当する問題がありません', 'warning'); return; }
 
@@ -1060,7 +1402,7 @@ window.App = (function () {
       ? overrideCount
       : (!isNaN(settingsCount) ? settingsCount : 10);
     const count = Math.min(pool.length, Math.max(1, targetCount));
-    const shuffled = shuffleArray(pool).slice(0, count);
+    const shuffled = selectQuizQuestionsWithSrs(pool, count);
 
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: subjectId, config: { unitId, typeFilter, diffFilter, extraOpts } };
 
@@ -1098,9 +1440,9 @@ window.App = (function () {
   function quickStartMixed() {
     UI.closeModal('modal-quick-start');
     if (allQuestions.length === 0) { UI.showToast('問題がありません', 'warning'); return; }
-    const settings = Storage.getSettings();
-    const count = Math.min(allQuestions.length, settings.questionCount);
-    const shuffled = shuffleArray(allQuestions).slice(0, count);
+    const settings = Storage.getSettings() || {};
+    const count = Math.min(allQuestions.length, Math.max(1, parseInt(settings.questionCount, 10) || 10));
+    const shuffled = selectQuizQuestionsWithSrs(allQuestions, count);
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: 'mixed', config: {} };
     document.getElementById('quiz-subject-name').textContent = '教科混合モード';
     document.getElementById('quiz-unit-name').textContent = '';
@@ -1112,9 +1454,9 @@ window.App = (function () {
     UI.closeModal('modal-quick-start');
     const pool = allQuestions.filter(q => q.subjectId === subjectId);
     if (pool.length === 0) { UI.showToast('この教科の問題がありません', 'warning'); return; }
-    const settings = Storage.getSettings();
-    const count = Math.min(pool.length, settings.questionCount);
-    const shuffled = shuffleArray(pool).slice(0, count);
+    const settings = Storage.getSettings() || {};
+    const count = Math.min(pool.length, Math.max(1, parseInt(settings.questionCount, 10) || 10));
+    const shuffled = selectQuizQuestionsWithSrs(pool, count);
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: subjectId, config: {} };
     const subj = subjects.find(s => s.id === subjectId);
     document.getElementById('quiz-subject-name').textContent = '教科統一: ' + (subj ? subj.name : '');
@@ -1125,14 +1467,24 @@ window.App = (function () {
 
   // === 間違い復習（教科別） ===
   function openWrongReviewModal() {
-    const wrongIds = Storage.getWrongQuestionIds();
+    const validSet = allQuestions.length > 0 ? getValidQuestionIdSet() : null;
+    if (validSet && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+      Storage.pruneOrphanWrongAnswers(validSet);
+    }
+    const wrongIds = (validSet && typeof Storage.getValidWrongQuestionIds === 'function')
+      ? Storage.getValidWrongQuestionIds(validSet)
+      : Storage.getWrongQuestionIds();
+    updateWrongCountUI();
     if (wrongIds.length === 0) { UI.showToast('間違えた問題はありません', 'info'); return; }
     const list = document.getElementById('wrong-review-list');
-    // 教科ごとに間違い数を集計
+    if (!list) return;
+    // 教科ごとに間違い数を集計（存在する有効問題のみ）
     const wrongAnswers = Storage.getWrongAnswers();
     const subjectCounts = {};
-    Object.values(wrongAnswers).forEach(w => {
-      const sid = w.subjectId || 'unknown';
+    wrongIds.forEach(id => {
+      const w = wrongAnswers[id];
+      const qObj = allQuestions.find(q => q.id === id);
+      const sid = (qObj && qObj.subjectId) || (w && w.subjectId) || 'unknown';
       subjectCounts[sid] = (subjectCounts[sid] || 0) + 1;
     });
     const subjectMap = {};
@@ -1183,7 +1535,52 @@ window.App = (function () {
     document.getElementById('quiz-actions').classList.add('hidden');
     const area = document.getElementById('quiz-area');
     const typeLabel = { '選択': '選択問題', '記述': '記述問題', '○×': '○×問題' };
-    let html = '<div class="card quiz-question-card"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div><div class="question-text">' + escapeHtml(q.question) + '</div>';
+    const srsEntry = (typeof Storage.getSrsEntry === 'function') ? Storage.getSrsEntry(q.id) : null;
+    const wrongMap = (typeof Storage.getWrongAnswers === 'function') ? Storage.getWrongAnswers() : {};
+    const wrongRecord = wrongMap[q.id] || null;
+    const pastWrongCount = Math.max(
+      srsEntry && Number(srsEntry.wrongCount) ? Number(srsEntry.wrongCount) : 0,
+      wrongRecord && Number(wrongRecord.count) ? Number(wrongRecord.count) : 0
+    );
+    const isPreviouslyWrong = Boolean(
+      q.isSrsReview ||
+      (srsEntry && (srsEntry.wrongCount > 0 || srsEntry.stage >= 0)) ||
+      (wrongRecord && (wrongRecord.count > 0 || wrongRecord.lastWrong >= 0))
+    );
+
+    let srsBadgeHtml = '';
+    if (isPreviouslyWrong) {
+      const lastWrongAt = (srsEntry && Number(srsEntry.lastWrongAt)) || (wrongRecord && Number(wrongRecord.lastWrong)) || 0;
+      const metaParts = [];
+      if (pastWrongCount > 0) metaParts.push('過去' + pastWrongCount + '回ミス');
+      if (lastWrongAt > 0) {
+        const d = new Date(lastWrongAt);
+        if (!isNaN(d.getTime())) {
+          metaParts.push('前回ミス: ' + (d.getMonth() + 1) + '/' + d.getDate());
+        }
+      }
+      if (srsEntry) {
+        if (srsEntry.mastered) {
+          metaParts.push('定着済み');
+        } else {
+          const intervalDays = Array.isArray(Storage.SRS_INTERVAL_DAYS) ? Storage.SRS_INTERVAL_DAYS : [1, 3, 7, 14, 30];
+          const stIdx = Math.min(intervalDays.length - 1, Math.max(0, Number(srsEntry.stage) || 0));
+          metaParts.push('復習ステージ ' + (stIdx + 1) + '/' + intervalDays.length + ' (' + intervalDays[stIdx] + '日)');
+        }
+      } else {
+        metaParts.push('復習ステージ 1/5 (1日)');
+      }
+      const metaText = metaParts.join(' ・ ');
+      srsBadgeHtml =
+        '<div class="srs-review-badge" role="status" aria-label="以前間違えた問題 ' + escapeAttr(metaText) + '">' +
+        '<span class="srs-review-badge-title">🔁 以前間違えた問題</span>' +
+        (metaText ? '<span class="srs-review-badge-meta">' + escapeHtml(metaText) + '</span>' : '') +
+        '</div>';
+    }
+
+    let html = '<div class="card quiz-question-card">' +
+      '<div class="question-meta-row"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div>' + srsBadgeHtml + '</div>' +
+      '<div class="question-text">' + escapeHtml(q.question) + '</div>';
     let isDescriptive = false;
 
     if (q.type === '選択') {
@@ -1307,7 +1704,11 @@ window.App = (function () {
 
     currentQuiz.answers.push({ questionId: q.id, userAnswer, correct: isCorrect });
     Storage.addHistoryEntry({ subjectId: q.subjectId, questionId: q.id, correct: isCorrect, type: q.type });
+    if (typeof Storage.recordSrsResult === 'function') {
+      Storage.recordSrsResult(q.id, q.subjectId, isCorrect);
+    }
     if (!isCorrect) { Storage.addWrongAnswer(q.id, q.subjectId); } else { Storage.removeWrongAnswer(q.id); }
+    updateWrongCountUI();
 
     showFeedback(q, isCorrect, userAnswer);
   }
@@ -1649,6 +2050,47 @@ window.App = (function () {
     renderAttachedFiles();
   }
 
+  /**
+   * 自動生成モーダルの問題タイプ選択状態（チップ・すべて選択ボタン）を同期する
+   */
+  function syncGenTypeUI() {
+    const checkboxes = Array.from(document.querySelectorAll('#modal-generate input[type=checkbox]'));
+    let allChecked = checkboxes.length > 0;
+    checkboxes.forEach(cb => {
+      const checked = Boolean(cb.checked);
+      if (!checked) allChecked = false;
+      const chip = cb.closest ? cb.closest('.gen-type-chip') : null;
+      if (chip) chip.classList.toggle('active', checked);
+    });
+    const allBtn = document.getElementById('btn-gen-types-all');
+    if (allBtn) {
+      allBtn.classList.toggle('active', allChecked);
+      allBtn.setAttribute('aria-pressed', allChecked ? 'true' : 'false');
+    }
+  }
+
+  /**
+   * 自動生成モーダルで問題タイプチェック変更時に0件選択を防ぐ
+   */
+  function onGenTypeChange(checkbox) {
+    const checked = document.querySelectorAll('#modal-generate input[type=checkbox]:checked');
+    if (checked.length === 0) {
+      if (checkbox) checkbox.checked = true;
+      UI.showToast('問題タイプを1つ以上選択してください', 'warning');
+    }
+    syncGenTypeUI();
+  }
+
+  /**
+   * 自動生成モーダルの問題タイプをすべて選択状態にする
+   */
+  function selectAllGenTypes() {
+    document.querySelectorAll('#modal-generate input[type=checkbox]').forEach(cb => {
+      cb.checked = true;
+    });
+    syncGenTypeUI();
+  }
+
   function generateQuestions() {
     let text = '';
     if (currentGenMode === 'web') {
@@ -1669,8 +2111,8 @@ window.App = (function () {
     const subjectId = document.getElementById('gen-subject').value;
     const unitId = document.getElementById('gen-unit').value;
     const checkboxes = document.querySelectorAll('#modal-generate input[type=checkbox]:checked');
-    const types = Array.from(checkboxes).map(cb => cb.value);
-    if (types.length === 0) { UI.showToast('問題タイプを選択してください', 'warning'); return; }
+    const types = Array.from(checkboxes).map(cb => cb.value).filter(v => ALL_QUIZ_TYPES.includes(v));
+    if (types.length === 0) { UI.showToast('問題タイプを1つ以上選択してください', 'warning'); return; }
 
     const generated = QuestionGenerator.generateFromText(text, subjectId, unitId, { types, count: 30 });
     if (generated.length === 0) { UI.showToast('問題を生成できませんでした。テキスト形式を確認してください', 'error'); return; }
@@ -1796,7 +2238,14 @@ window.App = (function () {
       try {
         const data = JSON.parse(e.target.result);
         Storage.importData(data);
+        if (allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+          Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
+        }
+        if (typeof Storage.syncLegacyWrongToSrs === 'function') {
+          Storage.syncLegacyWrongToSrs();
+        }
         UI.showToast('データをインポートしました', 'success');
+        updateWrongCountUI();
         renderHome();
         initSettings();
       } catch (err) {
@@ -1811,6 +2260,7 @@ window.App = (function () {
     UI.confirm('すべてのデータを削除しますか？この操作は取り消せません。', () => {
       Storage.clearAllData();
       UI.showToast('データを削除しました', 'info');
+      updateWrongCountUI();
       renderHome();
       initSettings();
     });
@@ -1879,6 +2329,16 @@ window.App = (function () {
 
   // === 起動 ===
   document.addEventListener('DOMContentLoaded', init);
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', (e) => {
+      if (!e || !e.key || e.key === 'quizApp_wrongAnswers' || e.key === 'quizApp_srs' || e.key === 'quizApp_history') {
+        if (allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+          Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
+        }
+        renderHome();
+      }
+    });
+  }
 
   // === 単語一覧 ===
   let vocabData = {};
@@ -2493,9 +2953,9 @@ ${query}
   }
 
   return {
-    quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, setDifficulty, setQuizDirection,
-    startQuizFromSetup, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz,
-    retryQuiz, retryWrong, generateQuestions, saveGeneratedQuestions,
+    quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, selectAllQuizTypes, setDifficulty, setQuizDirection,
+    startQuizFromSetup, startQuiz, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz,
+    retryQuiz, retryWrong, generateQuestions, onGenTypeChange, selectAllGenTypes, saveGeneratedQuestions,
     toggleTheme, toggleThemeFromHeader, toggleSetting, updateQuestionCount,
     exportData, importData, clearAllData, filterCategory, onNavigate,
     openVocabList, renderVocabUnit,
