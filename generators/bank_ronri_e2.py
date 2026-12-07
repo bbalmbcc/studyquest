@@ -140,7 +140,7 @@ def _has_wr_leak(question_text: str, target: str) -> bool:
     if not t_low:
         return True
     if re.fullmatch(r"[a-z]+", t_low):
-        if re.search(rf"\b{re.escape(t_low)}\b", q_low):
+        if re.search(rf"(?<![a-z]){re.escape(t_low)}(?![a-z])", q_low):
             return True
     else:
         if t_low in q_low:
@@ -219,7 +219,7 @@ def _build_u1() -> list[dict]:
         wr(u, 1, "「君には今日そこへ行かないでほしいのだが」となるように、[ ]内の動詞を適切な形にして1語入れよ。\nI would rather you (   ) go there today. [do]", "didn't", "would rather + S + 過去形 で「Sに〜してほしい（してほしくない）」。否定は didn't + 原形。", ["did not"]),
         wr(u, 1, "「彼はまるで自分が王様であるかのように振る舞う」となるように、空所に仮定法のbe動詞1語を入れよ。\nHe behaves as though he (   ) a king.", "were", "現在の事実に反する例えを表す as though 節の be 動詞は were を用いる。", ["was"]),
         wr(u, 1, "「もしその橋が去年壊れていなければ、今ごろここを通れたのに」となるように、空所に助動詞の過去形1語を入れよ。\nIf the bridge had not collapsed last year, we (   ) cross it right now.", "could", "帰結節が right now（現在）の内容なので仮定法過去の could + 原形 を用いる。"),
-        wr(u, 1, "「先生は私たちが図書館で静かにするよう強く求めた」となるように、be動詞の原形1語を空所に入れよ。\nThe teacher insisted that everyone (   ) quiet in the library.", "be", "insist that S (should) + 動詞の原形 の仮定法現在なので be を入れる。", ["should be"]),
+        wr(u, 1, "「先生は私たちが図書館で静かにするよう強く求めた」となるように、状態を表す動詞（am/is/are の原形）1語を空所に入れよ。\nThe teacher insisted that everyone (   ) quiet in the library.", "be", "insist that S (should) + 動詞の原形 の仮定法現在なので be を入れる。", ["should be"]),
         wr(u, 1, "「もし十分な資金があれば、この古い劇場を修理できるのに」となるように、[ ]内の動詞を適切な形にして1語入れよ。\nIf we (   ) enough funds, we could repair this historic theater. [have]", "had", "現在の事実に反する仮定法過去のif節は動詞の過去形 had にする。"),
         wr(u, 1, "「もし彼女の励ましがなかったら、私は決勝戦をあきらめていただろう」となるように、空所に2語を入れよ。\nIf it (   ) been for her encouragement, I would have given up the final match.", "hadn't", "If it hadn't been for ~（または had not）で「もし〜がなかったら」を表す。", ["had not"]),
         wr(u, 1, "「この古い地図を持っていなければ、森の中で道に迷っていたかもしれない」となるように、空所に助動詞1語を入れよ。\nWithout this old map, we (   ) have gotten lost in the forest.", "might", "「〜していたかもしれない」という過去の推量の仮定法過去完了では might（または could）+ have + 過去分詞を使う。", ["could", "would"]),
@@ -305,7 +305,7 @@ def _build_u1() -> list[dict]:
         wr(u, 2, "「少しの勇気さえあれば、彼女は舞台で堂々と歌えただろう」となるように、空所に前置詞1語を入れよ。\n(   ) a little more courage, she could have sung confidently on stage.", "With", "With + 名詞句 で「もし〜があれば（あったなら）」という仮定の条件を表すことができる。"),
         wr(u, 2, "「すべての乗客がシートベルトを締めることが不可欠である」となるように、wで始まる「着用する」を表す動詞の原形1語を空所に入れよ。\nIt is essential that every passenger (   ) a seat belt during takeoff.", "wear", "It is essential that S (should) + 動詞の原形 の仮定法現在なので、三人称単数主語でも原形 wear を使う。", ["should wear"]),
         wr(u, 2, "「その目撃者は昨夜駅の近くで赤い車を見たと主張した（言い張った）」となるように、[ ]内の動詞を適切な形にして2語入れよ。\nThe witness insisted that he (   ) a red car near the station last night. [see]", "had seen", "「すでに起きた事実を言い張る」という意味の insist の後は仮定法現在ではなく直説法（時制の一致で過去完了 had seen）になる。", ["saw"]),
-        wr(u, 2, "「もし昨日あの薬を飲んでいなければ、今ごろまだ熱があるだろうに」となるように、空所にbe動詞の原形1語を入れよ。\nIf I hadn't taken that medicine yesterday, I would still (   ) in bed with a fever now.", "be", "過去の仮定（hadn't taken）の結果が現在（now）に及ぶ混合仮定法の帰結節は「would + 原形（be）」となる。"),
+        wr(u, 2, "「もし昨日あの薬を飲んでいなければ、今ごろまだ熱があるだろうに」となるように、空所に状態を表す動詞（am/is/are の原形）1語を入れよ。\nIf I hadn't taken that medicine yesterday, I would still (   ) in bed with a fever now.", "be", "過去の仮定（hadn't taken）の結果が現在（now）に及ぶ混合仮定法の帰結節は「would + 原形（be）」となる。"),
         wr(u, 2, "「仮に彼らがここにいたら、きっと正しい道を知っているだろうに」となるように、Ifを省略した倒置の1語目を空所に入れよ。\n(   ) they here with us today, they would certainly know the right path.", "Were", "If they were here ~ から If を省略すると、be動詞 Were を文頭に出した倒置になる。"),
         wr(u, 2, "「もしあなたがもっと早く出発していたら、渋滞に巻き込まれなかったのに」となるように、Ifを省略した倒置の1語目を空所に入れよ。\n(   ) you started earlier, you wouldn't have been caught in the traffic jam.", "Had", "If you had started ~ の If を省略し、Had を主語の前に出す仮定法過去完了の倒置。"),
         wr(u, 2, "「万一書類に不備が見つかった場合は、すぐにご連絡ください」となるように、Ifを省略した倒置の1語目を空所に入れよ。\n(   ) you find any errors in the document, please contact our office right away.", "Should", "If you should find ~ から If を省略し、Should を文頭に出した仮定法未来の倒置。"),
@@ -848,7 +848,7 @@ def _build_u3() -> list[dict]:
         mc(u, 2, "強調構文を用いた書き換えとして、空所に入る最も適切な表現を選べ。\nIt was not until the sun rose over the ridge (   ) the hikers saw the valley below.", "that", ("when", "than", "which"), "It was not until A that B で「Aして初めてBした」という強調構文（until 節を強調する that）になる。"),
         mc(u, 2, "So + V + S と So + S + V の意味の違いに注意し、空所に入る最も適切な応答を選べ。\nA: Ken looks much healthier after taking up swimming. / B: Yes, (   ).", "so he does", ("so does he", "neither does he", "so is he"), "相手の言葉に「なるほど本当にそうだね」と相槌を打つときは倒置させず「so + 主語 + 動詞（so he does）」の語順にする。"),
         mc(u, 2, "疑問詞を含む強調構文の語順として正しいものを選べ。\n(   ) left these wet footprints all across the newly waxed hallway?", "Who was it that", ("Who it was that", "Who was that it", "It was who that"), "疑問詞を強調構文にするときは「疑問詞 + is/was it that ~?」の語順にする（Who was it that ~?）。"),
-        mc(u, 2, "擬似分裂文（What節）の文として、空所に入る最も適切な語を選べ。\n(   ) we really need right now is a clear map of the underground passages.", "What", ("That", "Which", "It"), "「私たちが今本当に必要としているものは〜だ」を表す擬似分裂文（What S V is ~）の冒頭は What である。"),
+        mc(u, 2, "擬似分裂文（「〜すること」を表す関係代名詞節）として、空所に入る最も適切な語を選べ。\n(   ) we really need right now is a clear map of the underground passages.", "What", ("That", "Which", "It"), "「私たちが今本当に必要としているものは〜だ」を表す擬似分裂文（What S V is ~）の冒頭は What である。"),
         mc(u, 2, "代不定詞の省略として、空所に入る最も適切な語を選べ。\nI had hoped I could visit the botanical garden yesterday, but I didn't have time (   ).", "to", ("to do", "for", "it"), "前の動詞句（visit the botanical garden）を繰り返さず、to だけを残す代不定詞（have time to）である。"),
         mc(u, 2, "空所に入る最も適切な省略・代用表現を選べ。\n\"Will the outdoor art fair be held this Sunday?\" \"I hope (   ), because I made ten ceramic bowls.\"", "so", ("it", "that", "yes"), "hope / think / suppose / believe などの目的語となる節の内容を肯定で受けるときは so（I hope so.）を用いる。"),
         mc(u, 2, "否定の代用表現として、空所に入る最も適切な語を選べ。\n\"Is it going to rain heavily during our graduation ceremony?\" \"I'm afraid (   ).\"", "not", ("no", "so not", "neither"), "be afraid / hope などの後ろで「〜でないと思う／〜でないとよいのだが」と否定の内容を受けるときは not（I'm afraid not.）を使う。"),
@@ -1112,7 +1112,7 @@ def validate(questions: list[dict], check_target_totals: bool = True) -> None:
                 raise ValueError(f"選択に alternativeAnswers は不要: {qid}")
             choice_pos[choices.index(q["answer"])] += 1
             if "(   )" in q["question"] and re.fullmatch(r"[A-Za-z]+", q["answer"].strip()):
-                if re.search(rf"\b{re.escape(q['answer'].strip().lower())}\b", q["question"].lower()):
+                if re.search(rf"(?<![a-z]){re.escape(q['answer'].strip().lower())}(?![a-z])", q["question"].lower()):
                     raise ValueError(f"選択問題の解答リーク: {qid} ans={q['answer']!r}")
         elif q["type"] == "記述":
             if "choices" in q:

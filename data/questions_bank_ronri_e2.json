@@ -904,7 +904,7 @@
       "unitId": "ronri_e2-u1",
       "type": "記述",
       "difficulty": 1,
-      "question": "「先生は私たちが図書館で静かにするよう強く求めた」となるように、be動詞の原形1語を空所に入れよ。\nThe teacher insisted that everyone (   ) quiet in the library.",
+      "question": "「先生は私たちが図書館で静かにするよう強く求めた」となるように、状態を表す動詞（am/is/are の原形）1語を空所に入れよ。\nThe teacher insisted that everyone (   ) quiet in the library.",
       "answer": "be",
       "explanation": "insist that S (should) + 動詞の原形 の仮定法現在なので be を入れる。",
       "alternativeAnswers": [
@@ -1962,7 +1962,7 @@
       "unitId": "ronri_e2-u1",
       "type": "記述",
       "difficulty": 2,
-      "question": "「もし昨日あの薬を飲んでいなければ、今ごろまだ熱があるだろうに」となるように、空所にbe動詞の原形1語を入れよ。\nIf I hadn't taken that medicine yesterday, I would still (   ) in bed with a fever now.",
+      "question": "「もし昨日あの薬を飲んでいなければ、今ごろまだ熱があるだろうに」となるように、空所に状態を表す動詞（am/is/are の原形）1語を入れよ。\nIf I hadn't taken that medicine yesterday, I would still (   ) in bed with a fever now.",
       "answer": "be",
       "explanation": "過去の仮定（hadn't taken）の結果が現在（now）に及ぶ混合仮定法の帰結節は「would + 原形（be）」となる。"
     },
@@ -8295,13 +8295,13 @@
       "unitId": "ronri_e2-u3",
       "type": "選択",
       "difficulty": 2,
-      "question": "擬似分裂文（What節）の文として、空所に入る最も適切な語を選べ。\n(   ) we really need right now is a clear map of the underground passages.",
+      "question": "擬似分裂文（「〜すること」を表す関係代名詞節）として、空所に入る最も適切な語を選べ。\n(   ) we really need right now is a clear map of the underground passages.",
       "answer": "What",
       "choices": [
-        "It",
         "That",
-        "Which",
-        "What"
+        "What",
+        "It",
+        "Which"
       ],
       "explanation": "「私たちが今本当に必要としているものは〜だ」を表す擬似分裂文（What S V is ~）の冒頭は What である。"
     },
