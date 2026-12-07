@@ -364,7 +364,27 @@ window.App = (function () {
   const EXTRA_QUESTION_FILES = [
     'data/questions_common_test.json',
     'data/questions_science_past.json',
-    'data/questions_highschool.json'
+    'data/questions_highschool.json',
+    'data/questions_bank_math1.json',
+    'data/questions_bank_mathA.json',
+    'data/questions_bank_math2.json',
+    'data/questions_bank_mathB.json',
+    'data/questions_bank_mathC.json',
+    'data/questions_bank_gendai.json',
+    'data/questions_bank_gengo.json',
+    'data/questions_bank_ronri_kokugo.json',
+    'data/questions_bank_bungaku.json',
+    'data/questions_bank_koten.json',
+    'data/questions_bank_kagaku.json',
+    'data/questions_bank_seibutsu.json',
+    'data/questions_bank_joho.json',
+    'data/questions_bank_eigo_c1.json',
+    'data/questions_bank_eigo_c2.json',
+    'data/questions_bank_ronri_e1.json',
+    'data/questions_bank_ronri_e2.json',
+    'data/questions_bank_rekishi.json',
+    'data/questions_bank_sekaishi.json',
+    'data/questions_bank_koukyou.json'
   ];
 
   async function loadData() {
