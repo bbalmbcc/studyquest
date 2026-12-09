@@ -31,7 +31,7 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 
 <script>
 (function(){
@@ -391,17 +391,6 @@
   </div>
 </div>
 <div class="settings-section card">
-  <h2>出題設定</h2>
-  <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <div class="setting-info"><label for="setting-count-num" class="setting-name" style="display:block">出題数</label><div class="setting-desc">1回のクイズで出題される問題数</div></div>
-      <input type="number" class="input" style="width:88px;text-align:center;padding:10px" id="setting-count-num" min="1" max="500" value="10" onchange="App.updateQuestionCount(this.value);document.getElementById('setting-count-range').value=this.value">
-    </div>
-    <input type="range" id="setting-count-range" min="1" max="200" value="10" aria-label="出題数スライダー" style="width:100%;accent-color:var(--accent-solid)" oninput="App.updateQuestionCount(this.value);document.getElementById('setting-count-num').value=this.value">
-    <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-muted)"><span>1</span><span>50</span><span>100</span><span>200</span></div>
-  </div>
-</div>
-<div class="settings-section card">
   <h2>🔑 Gemini API キー</h2>
   <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
     <div class="setting-info"><label for="api-key-input" class="setting-name" style="display:block">APIキー設定</label><div class="setting-desc">AI検索機能を使用するためのGoogle Gemini APIキーを管理します</div></div>
@@ -511,6 +500,18 @@
     <input type="range" class="setup-count-range" id="setup-count-range" min="1" max="200" value="10" aria-label="出題数スライダー">
     <div class="setup-count-ticks" aria-hidden="true"><span>1</span><span>50</span><span>100</span><span>200</span></div>
   </div>
+  <div class="form-group setup-favorites-group" id="setup-favorites-group-container">
+    <label class="setup-favorites-toggle" for="setup-favorites-only">
+      <span class="setup-favorites-toggle-info">
+        <span class="setup-favorites-toggle-title">⭐ お気に入りのみ出題</span>
+        <span class="setup-favorites-toggle-desc" id="setup-favorites-desc">お気に入り登録した問題から出題します</span>
+      </span>
+      <span class="setup-favorites-switch">
+        <input type="checkbox" id="setup-favorites-only" class="setup-favorites-checkbox" onchange="App.setSetupFavoritesOnly(this.checked)">
+        <span class="setup-favorites-slider" aria-hidden="true"></span>
+      </span>
+    </label>
+  </div>
   <div class="filter-summary" id="filter-summary">
     <div class="filter-summary-item">📋 タイプ: <span class="filter-summary-value" id="summary-type">すべて</span></div>
     <div class="filter-summary-item" id="summary-diff-item">📊 難易度: <span class="filter-summary-value" id="summary-diff">すべて</span></div>
@@ -533,6 +534,11 @@
       <button type="button" class="btn btn-sm btn-secondary" id="btn-qlist-edit" onclick="App.toggleQuestionEditMode()" title="編集モード">🗑️ 編集</button>
       <button type="button" class="modal-close" aria-label="問題一覧モーダルを閉じる" onclick="UI.closeModal('modal-question-list')">✕</button>
     </div>
+  </div>
+  <div class="qlist-filter-bar" id="qlist-filter-bar" role="group" aria-label="問題一覧フィルタ">
+    <button type="button" class="btn btn-sm qlist-filter-btn active" data-qlist-filter="all" aria-pressed="true" onclick="App.setQlistFilter('all')">すべて (0)</button>
+    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="favorites" aria-pressed="false" onclick="App.setQlistFilter('favorites')">⭐ お気に入り (0)</button>
+    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="excluded" aria-pressed="false" onclick="App.setQlistFilter('excluded')">🚫 除外済み (0)</button>
   </div>
   <div class="qlist-stats text-muted mb-16" id="qlist-stats"></div>
   <div id="qlist-container" style="max-height:60vh;overflow-y:auto;padding-right:8px"></div>
@@ -705,11 +711,11 @@
 
 <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="modules/storage.js?v=5"></script>
+<script src="modules/storage.js?v=6"></script>
 <script src="modules/ui.js?v=8"></script>
 <script src="modules/questionGenerator.js?v=3"></script>
 <script src="modules/handwriting.js?v=1"></script>
-<script src="script.js?v=20"></script>
+<script src="script.js?v=21"></script>
 <!-- <script type="module" src="main.js"></script> Firebase機能一時使用禁止中 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
