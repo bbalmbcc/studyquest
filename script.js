@@ -261,6 +261,124 @@ window.App = (function () {
       return copy;
     };
 
+    const isSafeHintText = (candidate, qObj) => {
+      if (!candidate || typeof candidate !== 'string') return false;
+      const h = candidate.trim();
+      if (!h || h === String(qObj.question || '').trim()) return false;
+      if (qObj.type === '○×') {
+        const tfForbidden = ['○', '×', '正しい', '誤り', '間違い', '成り立つ', '成り立たない', '正解', '不正解', 'その通り', '逆である', '正しくは', '反例'];
+        return !tfForbidden.some(tok => h.includes(tok));
+      }
+      const hLower = h.toLowerCase();
+      const qText = String(qObj.question || '');
+      const forbidden = [qObj.answer, ...(qObj.alternativeAnswers || []), ...(qObj.acceptableAnswers || [])]
+        .map(v => String(v == null ? '' : v).trim())
+        .filter(Boolean);
+      for (const ans of forbidden) {
+        if (ans.length > 1 && hLower.includes(ans.toLowerCase())) return false;
+        if (ans.length === 1 && /[\u3040-\u9FFF]/.test(ans) && h.includes(ans)) return false;
+        const parts = ans.split(/[／、，：（）()\/,・]+/).map(s => s.trim()).filter(Boolean);
+        for (const p of parts) {
+          if (qText.includes(p)) continue;
+          if (p.length >= 2 && hLower.includes(p.toLowerCase())) return false;
+          if (p.length === 1 && /[\u4E00-\u9FFF]/.test(p) && h.includes(p)) return false;
+        }
+      }
+      return true;
+    };
+
+    const detectVocabPos = (entry) => {
+      const raw = String(entry.rawMeaning || '');
+      const posMap = [
+        ['[名]', '名詞'],
+        ['[動]', '動詞'],
+        ['[形]', '形容詞'],
+        ['[副]', '副詞'],
+        ['[前]', '前置詞'],
+        ['[接]', '接続詞'],
+        ['[句]', '熟語・表現'],
+        ['[熟]', '熟語・表現'],
+        ['[他]', '他動詞'],
+        ['[自]', '自動詞']
+      ];
+      for (const [tag, label] of posMap) {
+        if (raw.includes(tag)) return label;
+      }
+      const m = String(entry.meaning || '').trim();
+      if (/^(?:〜|～)?を/.test(m) || /する(?:\s*\/|$)/.test(m)) return '動作・働きを表す表現';
+      if (/(?:い|な)(?:\s*\/|$)/.test(m)) return '性質・状態を表す表現';
+      if (!cfg.isEnglish && entry.unitId && String(entry.unitId).includes('ch3')) return '最重要敬語';
+      return cfg.isEnglish ? '重要単語' : '古文単語';
+    };
+
+    const pickFirstSafeHint = (candidates, entry, qObj) => {
+      for (const cand of candidates) {
+        if (isSafeHintText(cand, qObj)) return cand;
+      }
+      return `No.${entry.num} について手がかりをもとに考えよう。`;
+    };
+
+    const buildVocabHint = (entry, qObj) => {
+      const pos = detectVocabPos(entry);
+      const meaningCount = Array.isArray(entry.meanings) && entry.meanings.length > 1 ? entry.meanings.length : 0;
+      if (qObj.type === '○×') {
+        return pickFirstSafeHint([
+          qObj.direction === 'ej'
+            ? `No.${entry.num}「${entry.word}」（${pos}）の語感やニュアンスと示された訳が一致するか確認しよう。`
+            : `No.${entry.num}（${pos}）について、示された語と訳の対応にずれがないか確認しよう。`,
+          `No.${entry.num} の語と訳の対応に違和感がないか確認しよう。`
+        ], entry, qObj);
+      }
+
+      if (qObj.direction === 'ej') {
+        const notes = [`分類: ${pos}`];
+        if (meaningCount > 1) notes.push(`複数の訳（${meaningCount}通り）をもつ語`);
+        if (cfg.isEnglish) {
+          notes.push(String(entry.word || '').includes(' ')
+            ? '語と語の結びつき全体から訳を絞ろう'
+            : '接頭辞・接尾辞や語源のつながりから訳を絞ろう');
+        } else {
+          notes.push('漢字表記や現代語への変化を手がかりに訳を絞ろう');
+        }
+        return pickFirstSafeHint([
+          notes.join('。') + '。',
+          `No.${entry.num}（${pos}）の用法・ニュアンスから訳を絞ろう。`,
+          `No.${entry.num} の働きを手がかりに訳を導こう。`,
+          `No.${entry.num} について、これまでの学習内容から答えを導こう。`
+        ], entry, qObj);
+      }
+
+      // 逆方向（日本語→英語 / 現代語→古語）
+      const rawWord = String(entry.word || '').trim();
+      const headToken = cfg.isEnglish
+        ? rawWord
+        : rawWord.replace(/[\(（＜<][^)）＞>]*[\)）＞>]/g, '').trim().split(/\s+/)[0] || rawWord;
+      const parts = [`分類: ${pos}`];
+      if (cfg.isEnglish) {
+        const words = headToken.split(/\s+/).filter(Boolean);
+        if (words.length > 1) {
+          parts.push(words[0].length >= 2
+            ? `${words.length}語の表現（最初の語は「${words[0][0]}」で始まる）`
+            : `${words.length}語からなる表現`);
+        } else if (headToken.length >= 3) {
+          parts.push(`文字数 ${headToken.length}文字・頭文字は「${headToken[0]}」`);
+        } else if (headToken.length > 0) {
+          parts.push(`文字数は ${headToken.length}文字`);
+        }
+      } else {
+        if (headToken.length >= 3) {
+          parts.push(`ひらがな ${headToken.length}文字・最初の音は「${headToken[0]}」`);
+        } else if (headToken.length > 0) {
+          parts.push(`長さ ${headToken.length}文字の古語`);
+        }
+      }
+      return pickFirstSafeHint([
+        parts.join('。') + '。',
+        `No.${entry.num}（${pos}）に当てはまる語を絞ろう。`,
+        `No.${entry.num} に当てはまる表現を導こう。`
+      ], entry, qObj);
+    };
+
     const generated = [];
     for (let i = 0; i < total; i++) {
       const w = flatWords[i];
@@ -271,7 +389,7 @@ window.App = (function () {
       const altWords = buildAltHeadwords(w);
 
       // 順方向（英→日 / 古語→現代語）：選択式
-      generated.push({
+      const ejChoiceQ = {
         id: `${subjectId}-${w.num}-ej-c`,
         subjectId: subjectId,
         unitId: w.unitId,
@@ -282,10 +400,12 @@ window.App = (function () {
         answer: w.meaning,
         choices: shuffleDeterministic([w.meaning, ...wrongs.map(idx => flatWords[idx].meaning)], w.num),
         explanation: exp
-      });
+      };
+      ejChoiceQ.hint = buildVocabHint(w, ejChoiceQ);
+      generated.push(ejChoiceQ);
 
       // 順方向：記述式
-      generated.push({
+      const ejWriteQ = {
         id: `${subjectId}-${w.num}-ej-w`,
         subjectId: subjectId,
         unitId: w.unitId,
@@ -296,12 +416,14 @@ window.App = (function () {
         answer: w.meaning,
         alternativeAnswers: altMeanings,
         explanation: exp
-      });
+      };
+      ejWriteQ.hint = buildVocabHint(w, ejWriteQ);
+      generated.push(ejWriteQ);
 
       // 順方向：○×
       const ejIsTrue = (w.num % 2 === 1);
       const ejShownMeaning = ejIsTrue ? w.meaning : flatWords[wrongs[0]].meaning;
-      generated.push({
+      const ejTfQ = {
         id: `${subjectId}-${w.num}-ej-tf`,
         subjectId: subjectId,
         unitId: w.unitId,
@@ -311,10 +433,12 @@ window.App = (function () {
         question: cfg.prompts.ejTF(w, ejShownMeaning),
         answer: ejIsTrue ? '○' : '×',
         explanation: exp
-      });
+      };
+      ejTfQ.hint = buildVocabHint(w, ejTfQ);
+      generated.push(ejTfQ);
 
       // 逆方向（日→英 / 現代語→古語）：選択式
-      generated.push({
+      const jeChoiceQ = {
         id: `${subjectId}-${w.num}-je-c`,
         subjectId: subjectId,
         unitId: w.unitId,
@@ -325,7 +449,9 @@ window.App = (function () {
         answer: w.word,
         choices: shuffleDeterministic([w.word, ...wrongs.map(idx => flatWords[idx].word)], w.num + 11),
         explanation: exp
-      });
+      };
+      jeChoiceQ.hint = buildVocabHint(w, jeChoiceQ);
+      generated.push(jeChoiceQ);
 
       // 逆方向：記述式
       const jeWriteQ = {
@@ -340,13 +466,14 @@ window.App = (function () {
         explanation: exp
       };
       if (altWords.length > 0) jeWriteQ.alternativeAnswers = altWords;
+      jeWriteQ.hint = buildVocabHint(w, jeWriteQ);
       generated.push(jeWriteQ);
 
       // 逆方向：○×
       const jeIsTrue = (w.num % 2 === 0);
       const jeWrongIdx = wrongs.length > 1 ? wrongs[1] : wrongs[0];
       const jeShownWord = jeIsTrue ? w.word : flatWords[jeWrongIdx].word;
-      generated.push({
+      const jeTfQ = {
         id: `${subjectId}-${w.num}-je-tf`,
         subjectId: subjectId,
         unitId: w.unitId,
@@ -356,7 +483,9 @@ window.App = (function () {
         question: cfg.prompts.jeTF(w, jeShownWord),
         answer: jeIsTrue ? '○' : '×',
         explanation: exp
-      });
+      };
+      jeTfQ.hint = buildVocabHint(w, jeTfQ);
+      generated.push(jeTfQ);
     }
     return generated;
   }
@@ -1524,6 +1653,95 @@ window.App = (function () {
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
+  // カスタム問題・AI生成問題向け：解説・単元情報から解答リークのないヒントを組み立てる
+  function getQuestionHint(q) {
+    if (!q || typeof q !== 'object') {
+      return '問題文の条件を整理し、基本事項を手がかりに考えよう。';
+    }
+    if (typeof q.hint === 'string' && q.hint.trim()) {
+      return q.hint.trim();
+    }
+
+    const subj = subjects.find(s => s.id === q.subjectId);
+    const unit = subj && Array.isArray(subj.units)
+      ? subj.units.find(u => u.id === q.unitId)
+      : null;
+    const subjName = (subj && subj.name) ? subj.name : '';
+    const unitName = (unit && unit.name) ? unit.name : '';
+    const qText = String(q.question || '').trim();
+    const ans = String(q.answer == null ? '' : q.answer).trim();
+    const forbidden = [ans, ...(q.alternativeAnswers || []), ...(q.acceptableAnswers || [])]
+      .map(v => String(v == null ? '' : v).trim())
+      .filter(Boolean);
+
+    const hasForbiddenLeak = (text) => {
+      if (!text || !text.trim()) return true;
+      const t = text.trim();
+      if (t === qText) return true;
+      if (q.type === '○×') {
+        const tfTokens = ['○', '×', '正しい', '誤り', '間違い', '成り立つ', '成り立たない', '正解', '不正解', 'その通り', '逆である', '正しくは', '反例', 'ではない', 'ではなく', 'ため真', 'ため偽'];
+        return tfTokens.some(tok => t.includes(tok));
+      }
+      const lower = t.toLowerCase();
+      for (const f of forbidden) {
+        if (f.length > 1 && lower.includes(f.toLowerCase())) return true;
+        if (f.length === 1 && /[\u3040-\u9FFF]/.test(f) && t.includes(f)) return true;
+        if (f.length === 1 && /^[A-Za-z0-9]$/.test(f)) {
+          const re = new RegExp('(?<![A-Za-z0-9_.])' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9_.])', 'i');
+          if (re.test(t)) return true;
+        }
+      }
+      return false;
+    };
+
+    const prefix = (unitName && !hasForbiddenLeak(unitName))
+      ? '【' + unitName + '】'
+      : ((subjName && !hasForbiddenLeak(subjName)) ? '【' + subjName + '】' : '');
+
+    if (typeof q.explanation === 'string' && q.explanation.trim()) {
+      const cleanedExp = q.explanation
+        .replace(/^【[^】]+】\s*/, '')
+        .replace(/^(?:その通り|誤り|正しい|間違い|逆である|正しくは|正解|不正解)[。、:：\s]*/, '')
+        .trim();
+      const sents = cleanedExp.split('。').map(s => s.trim()).filter(Boolean);
+      const safeSents = sents.filter(s => !hasForbiddenLeak(s) && !qText.includes(s));
+      if (safeSents.length > 0) {
+        const clue = safeSents[0].length > 90 ? safeSents[0].slice(0, 90).replace(/[、・\s]+$/, '') : safeSents[0];
+        const cand = q.type === '○×'
+          ? prefix + clue + 'という点に着目して文意の整合性を確認しよう。'
+          : prefix + clue + '。';
+        if (!hasForbiddenLeak(cand)) return cand;
+      }
+    }
+
+    if (q.type === '○×') {
+      return prefix + '用語の定義・条件・数値や因果の向きにずれがないか確認して判断しよう。';
+    }
+    if (q.type === '記述' && ans.length >= 2) {
+      return prefix + '問題文の条件を整理し、基本事項から答えを導こう（目安: ' + ans.length + '文字）。';
+    }
+    if (q.type === '選択') {
+      return prefix + '問題文の条件に当てはまらない選択肢を消去法で絞り込もう。';
+    }
+    return prefix + '問題文のキーワードを手がかりに、基本事項を確認して考えよう。';
+  }
+
+  function toggleQuizHint() {
+    const btn = document.getElementById('btn-quiz-hint');
+    const panel = document.getElementById('quiz-hint-panel');
+    if (!btn || !panel) return;
+    const isClosed = btn.getAttribute('aria-expanded') !== 'true';
+    panel.hidden = !isClosed;
+    if (isClosed) {
+      if (typeof panel.removeAttribute === 'function') panel.removeAttribute('hidden');
+    } else {
+      if (typeof panel.setAttribute === 'function') panel.setAttribute('hidden', '');
+    }
+    btn.setAttribute('aria-expanded', isClosed ? 'true' : 'false');
+    btn.classList.toggle('is-open', isClosed);
+    btn.textContent = isClosed ? '💡 ヒントを隠す' : '💡 ヒントを見る';
+  }
+
   function renderQuestion() {
     if (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.cleanup === 'function') {
       window.Handwriting.cleanup();
@@ -1578,9 +1796,17 @@ window.App = (function () {
         '</div>';
     }
 
+    const hintText = getQuestionHint(q);
     let html = '<div class="card quiz-question-card">' +
       '<div class="question-meta-row"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div>' + srsBadgeHtml + '</div>' +
-      '<div class="question-text">' + escapeHtml(q.question) + '</div>';
+      '<div class="question-text">' + escapeHtml(q.question) + '</div>' +
+      '<div class="quiz-hint-wrap">' +
+      '<button type="button" class="quiz-hint-toggle" id="btn-quiz-hint" aria-expanded="false" aria-controls="quiz-hint-panel" onclick="App.toggleQuizHint()">💡 ヒントを見る</button>' +
+      '<div class="quiz-hint-panel" id="quiz-hint-panel" role="region" aria-label="ヒント" hidden>' +
+      '<span class="quiz-hint-label">ヒント</span>' +
+      '<span class="quiz-hint-body">' + escapeHtml(hintText) + '</span>' +
+      '</div>' +
+      '</div>';
     let isDescriptive = false;
 
     if (q.type === '選択') {
@@ -1598,6 +1824,18 @@ window.App = (function () {
     }
     html += '</div>';
     area.innerHTML = html;
+
+    const hintBtn = document.getElementById('btn-quiz-hint');
+    const hintPanel = document.getElementById('quiz-hint-panel');
+    if (hintBtn) {
+      hintBtn.setAttribute('aria-expanded', 'false');
+      hintBtn.classList.remove('is-open');
+      hintBtn.textContent = '💡 ヒントを見る';
+    }
+    if (hintPanel) {
+      hintPanel.hidden = true;
+      if (typeof hintPanel.setAttribute === 'function') hintPanel.setAttribute('hidden', '');
+    }
 
     if (isDescriptive) {
       const answerInput = document.getElementById('answer-text');
@@ -2954,7 +3192,7 @@ ${query}
 
   return {
     quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, selectAllQuizTypes, setDifficulty, setQuizDirection,
-    startQuizFromSetup, startQuiz, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz,
+    startQuizFromSetup, startQuiz, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz, toggleQuizHint,
     retryQuiz, retryWrong, generateQuestions, onGenTypeChange, selectAllGenTypes, saveGeneratedQuestions,
     toggleTheme, toggleThemeFromHeader, toggleSetting, updateQuestionCount,
     exportData, importData, clearAllData, filterCategory, onNavigate,
