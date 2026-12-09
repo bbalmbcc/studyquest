@@ -391,17 +391,6 @@
   </div>
 </div>
 <div class="settings-section card">
-  <h2>出題設定</h2>
-  <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <div class="setting-info"><label for="setting-count-num" class="setting-name" style="display:block">出題数</label><div class="setting-desc">1回のクイズで出題される問題数</div></div>
-      <input type="number" class="input" style="width:88px;text-align:center;padding:10px" id="setting-count-num" min="1" max="500" value="10" onchange="App.updateQuestionCount(this.value);document.getElementById('setting-count-range').value=this.value">
-    </div>
-    <input type="range" id="setting-count-range" min="1" max="200" value="10" aria-label="出題数スライダー" style="width:100%;accent-color:var(--accent-solid)" oninput="App.updateQuestionCount(this.value);document.getElementById('setting-count-num').value=this.value">
-    <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-muted)"><span>1</span><span>50</span><span>100</span><span>200</span></div>
-  </div>
-</div>
-<div class="settings-section card">
   <h2>🔑 Gemini API キー</h2>
   <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
     <div class="setting-info"><label for="api-key-input" class="setting-name" style="display:block">APIキー設定</label><div class="setting-desc">AI検索機能を使用するためのGoogle Gemini APIキーを管理します</div></div>
