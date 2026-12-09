@@ -760,7 +760,7 @@ window.App = (function () {
     document.querySelectorAll('#filter-diff-group [data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === 'all'));
     document.querySelectorAll('#filter-direction-group [data-dir]').forEach(b => b.classList.toggle('active', b.dataset.dir === 'random'));
 
-    // 出題数の初期化と双方向同期（設定画面の入力とも同期）
+    // 出題数の初期化と双方向同期
     const settings = Storage.getSettings() || {};
     const parsedSettingCount = parseInt(settings.questionCount, 10);
     const initialCount = !isNaN(parsedSettingCount) && parsedSettingCount >= 1 ? parsedSettingCount : 10;
@@ -769,10 +769,6 @@ window.App = (function () {
     const syncQuestionCountControls = (val, updateNumInput) => {
       if (setupCountNum && updateNumInput) setupCountNum.value = val;
       if (setupCountRange) setupCountRange.value = Math.min(val, 200);
-      const settingNumEl = document.getElementById('setting-count-num');
-      const settingRangeEl = document.getElementById('setting-count-range');
-      if (settingNumEl) settingNumEl.value = val;
-      if (settingRangeEl) settingRangeEl.value = Math.min(val, 200);
     };
     if (setupCountNum) {
       setupCountNum.value = initialCount;
@@ -2183,11 +2179,6 @@ window.App = (function () {
       if (typeof expToggle.setAttribute === 'function') expToggle.setAttribute('aria-checked', String(showExp));
     }
     renderFirebaseStatus();
-    const count = s.questionCount || 10;
-    const numEl = document.getElementById('setting-count-num');
-    const rangeEl = document.getElementById('setting-count-range');
-    if (numEl) numEl.value = count;
-    if (rangeEl) rangeEl.value = Math.min(count, 200);
     document.getElementById('storage-usage').textContent = Storage.getStorageUsage().formatted;
     renderApiKeyStatus();
   }
@@ -2956,7 +2947,7 @@ ${query}
     quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, selectAllQuizTypes, setDifficulty, setQuizDirection,
     startQuizFromSetup, startQuiz, openQuestionList, selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz,
     retryQuiz, retryWrong, generateQuestions, onGenTypeChange, selectAllGenTypes, saveGeneratedQuestions,
-    toggleTheme, toggleThemeFromHeader, toggleSetting, updateQuestionCount,
+    toggleTheme, toggleThemeFromHeader, toggleSetting,
     exportData, importData, clearAllData, filterCategory, onNavigate,
     openVocabList, renderVocabUnit,
     switchGenMode, handleFileUpload, removeFile, searchWeb,
