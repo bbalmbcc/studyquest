@@ -1534,7 +1534,12 @@ window.App = (function () {
           : `<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ${q.difficulty}</span>`;
         const exclBadge = isExcl ? '<span class="qlist-excluded-badge">除外中</span>' : '';
         const ansId = `qlist-answer-${idx}`;
-        return `<div class="qlist-item${questionEditMode ? ' edit-mode' : ''}${isExcl ? ' is-excluded' : ''}${isFav ? ' is-favorite' : ''}" data-qid="${safeQid}">
+        const extraClasses = [
+          questionEditMode ? 'edit-mode' : '',
+          isExcl ? 'is-excluded' : '',
+          isFav ? 'is-favorite' : ''
+        ].filter(Boolean).join(' ');
+        return `<div class="qlist-item ${extraClasses}" data-qid="${safeQid}">
             <div class="qlist-item-header">
               <div class="qlist-header-meta">
                 <span class="qlist-type-badge">${q.type}</span>
