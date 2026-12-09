@@ -628,7 +628,8 @@ test('エッジケース: 0件お気に入り・全件除外時に空クイズ�
   const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
   assert(html.includes('id="setup-favorites-only"'), 'index.html に #setup-favorites-only がある');
   assert(html.includes('id="qlist-filter-bar"'), 'index.html に #qlist-filter-bar がある');
-  assert(html.includes('id="setting-count-num"'), '#screen-settings は変更されていない');
+  assert(html.includes('id="setup-count-num"'), '#modal-subject-setup の出題数設定が維持されている');
+  assert(!html.includes('id="setting-count-num"'), '#screen-settings の出題数設定が削除されている');
 
   const css = fs.readFileSync(path.join(REPO_ROOT, 'style.css'), 'utf8');
   assert(css.includes('/* === SWARM: worker-favorites-exclude === */'), 'style.css 末尾に専用CSSブロックがある');
