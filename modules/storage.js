@@ -8,7 +8,9 @@ window.Storage = (function () {
     SETTINGS: 'quizApp_settings',
     CUSTOM_QUESTIONS: 'quizApp_customQuestions',
     WRONG_ANSWERS: 'quizApp_wrongAnswers',
-    SRS: 'quizApp_srs'
+    SRS: 'quizApp_srs',
+    FAVORITES: 'quizApp_favorites',
+    EXCLUDED: 'quizApp_excluded'
   };
 
   // エビングハウス忘却曲線に基づく復習間隔（日）
@@ -453,6 +455,71 @@ window.Storage = (function () {
     _set(KEYS.CUSTOM_QUESTIONS, []);
   }
 
+  // --- お気に入り・出題除外（{ [questionId]: timestampMs }） ---
+  function _sanitizeFlagMap(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out = {};
+    const keys = Object.keys(raw);
+    for (let i = 0; i < keys.length; i++) {
+      const id = keys[i];
+      if (!id) continue;
+      const val = raw[id];
+      if (val === false || val === null || val === undefined) continue;
+      const num = Number(val);
+      out[id] = (typeof val === 'number' && !isNaN(val) && isFinite(val))
+        ? val
+        : (!isNaN(num) && isFinite(num) && num > 0 ? num : Date.now());
+    }
+    return out;
+  }
+
+  function _getFlagMap(key) {
+    return _sanitizeFlagMap(_get(key));
+  }
+
+  function _getFlagIds(key) {
+    return Object.keys(_getFlagMap(key));
+  }
+
+  function _isFlagged(key, questionId) {
+    if (questionId === null || questionId === undefined || questionId === '') return false;
+    const map = _getFlagMap(key);
+    return Object.prototype.hasOwnProperty.call(map, String(questionId));
+  }
+
+  function _setFlag(key, questionId, active, now) {
+    if (questionId === null || questionId === undefined || questionId === '') return false;
+    const id = String(questionId);
+    const map = _getFlagMap(key);
+    const nextState = Boolean(active);
+    if (nextState) {
+      const ts = (typeof now === 'number' && !isNaN(now) && isFinite(now)) ? now : Date.now();
+      map[id] = ts;
+    } else {
+      delete map[id];
+    }
+    _set(key, map);
+    return nextState;
+  }
+
+  function _toggleFlag(key, questionId, now) {
+    if (questionId === null || questionId === undefined || questionId === '') return false;
+    const nextState = !_isFlagged(key, questionId);
+    return _setFlag(key, questionId, nextState, now);
+  }
+
+  function getFavorites() { return _getFlagMap(KEYS.FAVORITES); }
+  function getFavoriteIds() { return _getFlagIds(KEYS.FAVORITES); }
+  function isFavorite(questionId) { return _isFlagged(KEYS.FAVORITES, questionId); }
+  function setFavorite(questionId, active, now) { return _setFlag(KEYS.FAVORITES, questionId, active, now); }
+  function toggleFavorite(questionId, now) { return _toggleFlag(KEYS.FAVORITES, questionId, now); }
+
+  function getExcluded() { return _getFlagMap(KEYS.EXCLUDED); }
+  function getExcludedIds() { return _getFlagIds(KEYS.EXCLUDED); }
+  function isExcluded(questionId) { return _isFlagged(KEYS.EXCLUDED, questionId); }
+  function setExcluded(questionId, active, now) { return _setFlag(KEYS.EXCLUDED, questionId, active, now); }
+  function toggleExcluded(questionId, now) { return _toggleFlag(KEYS.EXCLUDED, questionId, now); }
+
   // --- データ管理 ---
   function exportData() {
     return {
@@ -461,6 +528,8 @@ window.Storage = (function () {
       customQuestions: getCustomQuestions(),
       wrongAnswers: getWrongAnswers(),
       srs: getSrsData(),
+      favorites: getFavorites(),
+      excluded: getExcluded(),
       exportDate: new Date().toISOString()
     };
   }
@@ -472,6 +541,12 @@ window.Storage = (function () {
     if (data.customQuestions) _set(KEYS.CUSTOM_QUESTIONS, data.customQuestions);
     if (data.wrongAnswers) _set(KEYS.WRONG_ANSWERS, data.wrongAnswers);
     if (data.srs) _set(KEYS.SRS, data.srs);
+    if (data.favorites && typeof data.favorites === 'object' && !Array.isArray(data.favorites)) {
+      _set(KEYS.FAVORITES, _sanitizeFlagMap(data.favorites));
+    }
+    if (data.excluded && typeof data.excluded === 'object' && !Array.isArray(data.excluded)) {
+      _set(KEYS.EXCLUDED, _sanitizeFlagMap(data.excluded));
+    }
     return true;
   }
 
@@ -496,6 +571,8 @@ window.Storage = (function () {
     getValidWrongQuestionIds, pruneOrphanWrongAnswers,
     getSrsData, getSrsEntry, syncLegacyWrongToSrs, recordSrsResult, removeSrsEntry,
     getDueSrsEntries, getDueSrsQuestionIds,
+    getFavorites, getFavoriteIds, isFavorite, toggleFavorite, setFavorite,
+    getExcluded, getExcludedIds, isExcluded, toggleExcluded, setExcluded,
     getSettings, saveSettings,
     getCustomQuestions, addCustomQuestions, deleteCustomQuestion, clearCustomQuestions,
     exportData, importData, clearAllData, getStorageUsage

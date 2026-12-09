@@ -500,6 +500,18 @@
     <input type="range" class="setup-count-range" id="setup-count-range" min="1" max="200" value="10" aria-label="出題数スライダー">
     <div class="setup-count-ticks" aria-hidden="true"><span>1</span><span>50</span><span>100</span><span>200</span></div>
   </div>
+  <div class="form-group setup-favorites-group" id="setup-favorites-group-container">
+    <label class="setup-favorites-toggle" for="setup-favorites-only">
+      <span class="setup-favorites-toggle-info">
+        <span class="setup-favorites-toggle-title">⭐ お気に入りのみ出題</span>
+        <span class="setup-favorites-toggle-desc" id="setup-favorites-desc">お気に入り登録した問題から出題します</span>
+      </span>
+      <span class="setup-favorites-switch">
+        <input type="checkbox" id="setup-favorites-only" class="setup-favorites-checkbox" onchange="App.setSetupFavoritesOnly(this.checked)">
+        <span class="setup-favorites-slider" aria-hidden="true"></span>
+      </span>
+    </label>
+  </div>
   <div class="filter-summary" id="filter-summary">
     <div class="filter-summary-item">📋 タイプ: <span class="filter-summary-value" id="summary-type">すべて</span></div>
     <div class="filter-summary-item" id="summary-diff-item">📊 難易度: <span class="filter-summary-value" id="summary-diff">すべて</span></div>
@@ -522,6 +534,11 @@
       <button type="button" class="btn btn-sm btn-secondary" id="btn-qlist-edit" onclick="App.toggleQuestionEditMode()" title="編集モード">🗑️ 編集</button>
       <button type="button" class="modal-close" aria-label="問題一覧モーダルを閉じる" onclick="UI.closeModal('modal-question-list')">✕</button>
     </div>
+  </div>
+  <div class="qlist-filter-bar" id="qlist-filter-bar" role="group" aria-label="問題一覧フィルタ">
+    <button type="button" class="btn btn-sm qlist-filter-btn active" data-qlist-filter="all" aria-pressed="true" onclick="App.setQlistFilter('all')">すべて (0)</button>
+    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="favorites" aria-pressed="false" onclick="App.setQlistFilter('favorites')">⭐ お気に入り (0)</button>
+    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="excluded" aria-pressed="false" onclick="App.setQlistFilter('excluded')">🚫 除外済み (0)</button>
   </div>
   <div class="qlist-stats text-muted mb-16" id="qlist-stats"></div>
   <div id="qlist-container" style="max-height:60vh;overflow-y:auto;padding-right:8px"></div>
