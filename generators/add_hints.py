@@ -40,8 +40,9 @@ TF_FORBIDDEN_EXACT = (
 # ○×問題の解説から抽出した文にこれらが含まれる場合は、真偽を推測させない中立表現へフォールバックする
 TF_NEGATION_OR_VERDICT_PATTERNS = (
     r"ため[真偽]",
-    r"[真偽](?:であ|だ|な|と)",
+    r"[真偽](?:であ|だ|な|と|の)",
     r"(?:^|[、。\s])(?:真|偽)(?:$|[、。\s])",
+    r"成り立",
     r"反例",
     r"不適",
     r"逆であ",
@@ -268,11 +269,23 @@ def has_answer_leak(q: dict, hint: str) -> str | None:
         t_compact = re.sub(r"\s+", "", t_norm)
         # 英単語や数式は境界も考慮する
         if re.fullmatch(r"[a-z0-9_.\-+*/^()]+", t_lower):
-            # 短い英数字解答（2-3文字、例: "in", "19", "on", "to", "1/2"）は境界付きで判定
+            if re.fullmatch(r"[+-]?\d+", t_lower):
+                # 整数解答（例: 40, -35, 13, 111）は 40x^3, 13.0, 111_(3), 80x³ も漏洩として検知する
+                pat = r"(?<![0-9.])" + re.escape(t_lower) + r"(?![0-9])"
+                if re.search(pat, h_lower) or re.search(pat, h_norm):
+                    return f"numeric_leak:{tok}"
+                continue
+            if re.fullmatch(r"[a-z]+", t_lower) and len(t_lower) <= 3:
+                # 短い英字・単位（例: GHz, in, on）は 1GHz のように数字直後でも検知する
+                pat = r"(?<![a-z])" + re.escape(t_lower) + r"(?![a-z])"
+                if re.search(pat, h_lower) or re.search(pat, h_norm):
+                    return f"short_alpha_leak:{tok}"
+                continue
+            # 短い混合数式（2-3文字、例: 1/2, x^2）は境界付きで判定
             if len(t_lower) <= 3:
-                pat = r"(?<![A-Za-z0-9_.])" + re.escape(t_lower) + r"(?![A-Za-z0-9_.])"
+                pat = r"(?<![a-z0-9_.])" + re.escape(t_lower) + r"(?![a-z0-9_.])"
                 if re.search(pat, h_lower) or re.search(
-                    r"(?<![A-Za-z0-9_.])" + re.escape(t_norm) + r"(?![A-Za-z0-9_.])",
+                    r"(?<![a-z0-9_.])" + re.escape(t_norm) + r"(?![a-z0-9_.])",
                     h_norm,
                 ):
                     return f"short_alnum_leak:{tok}"
@@ -373,11 +386,12 @@ def build_math_hint(q: dict, unit_name: str) -> str:
         r"(?:より[、\s]|よって|ゆえに|したがって|すなわち|なので|となるため|となり、|答えは|最小値は|最大値は|和は|個数は|確率は|値は|係数は|次数は|解は)",
         body,
         maxsplit=1,
-    )[0].strip()
+    )[0].strip("、。 ")
 
-    # 末尾の「= 答え」を除去
-    prefix = re.sub(r"\s*[=＝]\s*[^=＝。]+$", "", prefix).strip()
-    prefix = prefix.rstrip("、。 ")
+    # 末尾の「= 答え」（「= 10 × ... = 40x^3」等の連続展開も含む）を除去
+    prefix = re.sub(r"\s*[=＝]\s*[^=＝。]+$", "", prefix).strip("、。 ")
+    if re.search(r"[=＝]", prefix) and len(prefix.split("=")[0].strip()) >= 12:
+        prefix = prefix.split("=")[0].strip("、。 ")
 
     # 不完全な断片や「2数は〜である」のような答え直結ヒントを除外
     is_incomplete = bool(re.search(r"(?:^|[ぁ-んァ-ヶ一-龥A-Za-z0-9])(?:で|に|を|が|は|と|の|から|ため|も)$", prefix))
@@ -622,8 +636,12 @@ def build_general_hint(q: dict, unit_name: str, subject_name: str) -> str:
         elif re.fullmatch(r"[+-]?\d+(?:\.\d+)?", ans):
             extra_cl = "（数値・単位や計算過程を順に確認しよう）"
 
-    # 問題文中の「...」『...』から論点を抽出
-    quoted = re.findall(r"[「『]([^」』]{2,20})[」』]", q_text)
+    # 問題文中の「...」『...』から論点を抽出（空欄用の空白括弧は除外）
+    quoted = [
+        t.strip()
+        for t in re.findall(r"[「『]([^」』]{2,20})[」』]", q_text)
+        if not re.fullmatch(r"[\s（）()\u3000_＿・]+", t.strip())
+    ]
     if quoted:
         focus = "・".join(f"「{t}」" for t in quoted[:2])
         cand = f"【{unit_name}】{focus}の性質・背景・関連語句を手がかりに整理しよう{extra_cl}。"

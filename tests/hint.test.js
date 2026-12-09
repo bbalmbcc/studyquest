@@ -64,7 +64,7 @@ function findAnswerLeak(q, hint) {
     for (const tok of TF_FORBIDDEN_EXACT) {
       if (h.includes(tok)) return `tf_forbidden:${tok}`;
     }
-    if (/ため[真偽]|[真偽]である|(?:^|[、。\s])[真偽](?:$|[、。\s])/.test(h)) {
+    if (/ため[真偽]|[真偽](?:であ|だ|な|と|の)|成り立|(?:^|[、。\s])[真偽](?:$|[、。\s])/.test(h)) {
       return 'tf_truth_value_leak';
     }
     return null;
@@ -94,7 +94,13 @@ function findAnswerLeak(q, hint) {
       const aLower = a.toLowerCase();
       const aNorm = normalizeMathText(a);
       const aCompact = aNorm.replace(/\s+/g, '');
-      if (/^[a-z0-9_.\-+*/^()]+$/.test(aLower) && aLower.length <= 3) {
+      if (/^[+-]?\d+$/.test(aLower)) {
+        const re = new RegExp(`(?<![0-9.])${escapeRegExp(aLower)}(?![0-9])`);
+        if (re.test(hLower) || re.test(hNorm)) return `numeric_leak:${a}`;
+      } else if (/^[a-z]+$/.test(aLower) && aLower.length <= 3) {
+        const re = new RegExp(`(?<![a-z])${escapeRegExp(aLower)}(?![a-z])`);
+        if (re.test(hLower) || re.test(hNorm)) return `short_alpha_leak:${a}`;
+      } else if (/^[a-z0-9_.\-+*/^()]+$/.test(aLower) && aLower.length <= 3) {
         const re = new RegExp(`(?<![A-Za-z0-9_.])${escapeRegExp(aLower)}(?![A-Za-z0-9_.])`);
         if (re.test(hLower)) return `short_alnum_leak:${a}`;
       } else if (hLower.includes(aLower) || hNorm.includes(aNorm) || (aCompact.length > 2 && hCompact.includes(aCompact))) {
