@@ -15,6 +15,7 @@ window.App = (function () {
   let setupFavoritesOnly = false;
   let qlistFilterMode = 'all';
   let vocabCache = {};
+  let referenceData = { categories: [], items: [] };
 
   function isQuestionFavorite(questionId) {
     return Boolean(
@@ -540,9 +541,10 @@ window.App = (function () {
     try {
       const vocabEntries = Object.entries(VOCAB_BOOK_CONFIG);
       const ts = Date.now();
-      const [subRes, qRes, ...restResults] = await Promise.all([
+      const [subRes, qRes, refRes, ...restResults] = await Promise.all([
         fetch('data/subjects.json?t=' + ts).then(r => r.json()),
         fetch('data/questions.json?t=' + ts).then(r => r.json()),
+        fetch('data/references.json?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null),
         ...EXTRA_QUESTION_FILES.map(file =>
           fetch(file + '?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null)
         ),
@@ -550,6 +552,9 @@ window.App = (function () {
           fetch(cfg.file + '?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null)
         )
       ]);
+      if (refRes && Array.isArray(refRes.items)) {
+        referenceData = refRes;
+      }
       const extraResults = restResults.slice(0, EXTRA_QUESTION_FILES.length);
       const vocabResults = restResults.slice(EXTRA_QUESTION_FILES.length);
       subjects = subRes.subjects || [];
@@ -595,6 +600,9 @@ window.App = (function () {
         }
       }
       updateWrongCountUI();
+      if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
+        window.Reference.setData(referenceData, () => allQuestions);
+      }
     } catch (e) {
       console.error('データ読み込みエラー:', e);
       UI.showToast('データの読み込みに失敗しました', 'error');
@@ -1603,6 +1611,9 @@ window.App = (function () {
       if (typeof Storage.setFavorite === 'function') Storage.setFavorite(questionId, false);
       if (typeof Storage.setExcluded === 'function') Storage.setExcluded(questionId, false);
       updateWrongCountUI();
+      if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
+        window.Reference.setData(referenceData, () => allQuestions);
+      }
       UI.showToast('問題を削除しました', 'success');
       renderQuestionList(null);
       renderSubjects();
@@ -1750,6 +1761,62 @@ window.App = (function () {
     const unitEl = document.getElementById('quiz-unit-name');
     if (subjEl) subjEl.textContent = '⭐ お気に入り: ' + (subj ? subj.name : '');
     if (unitEl) unitEl.textContent = shuffled.length + '問';
+    UI.setQuizActive(true);
+    UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
+    return true;
+  }
+
+  function startReferenceQuiz(refIdOrItem) {
+    const refItems = (referenceData && Array.isArray(referenceData.items) && referenceData.items.length > 0)
+      ? referenceData.items
+      : ((typeof window !== 'undefined' && window.Reference && typeof window.Reference.getAllItems === 'function')
+          ? window.Reference.getAllItems()
+          : []);
+    const refItem = (refIdOrItem && typeof refIdOrItem === 'object')
+      ? refIdOrItem
+      : refItems.find(it => it && it.id === refIdOrItem);
+
+    if (!refItem || !Array.isArray(refItem.questionIds) || refItem.questionIds.length === 0) {
+      UI.showToast('関連する問題が見つかりません', 'warning');
+      return false;
+    }
+
+    const idSet = new Set(refItem.questionIds.filter(Boolean));
+    const matchedPool = allQuestions.filter(q => q && q.id && idSet.has(q.id));
+    if (matchedPool.length === 0) {
+      UI.showToast('関連する問題が見つかりません', 'warning');
+      return false;
+    }
+
+    const activePool = matchedPool.filter(q => !isQuestionExcluded(q.id));
+    if (activePool.length === 0) {
+      UI.showToast('この単元の関連問題はすべて出題除外されています', 'warning');
+      return false;
+    }
+
+    const settings = Storage.getSettings() || {};
+    const prefCount = parseInt(settings.questionCount, 10);
+    const targetCount = !isNaN(prefCount) && prefCount > 0 ? prefCount : 10;
+    const count = Math.min(activePool.length, targetCount);
+    const shuffled = selectQuizQuestionsWithSrs(activePool, count);
+    if (shuffled.length === 0) {
+      UI.showToast('出題除外されていない問題がありません', 'warning');
+      return false;
+    }
+
+    const primarySubjectId = (shuffled[0] && shuffled[0].subjectId) || 'reference';
+    currentQuiz = {
+      questions: shuffled,
+      currentIndex: 0,
+      answers: [],
+      subjectId: primarySubjectId,
+      config: { mode: 'reference', referenceId: refItem.id || '' }
+    };
+
+    const subjEl = document.getElementById('quiz-subject-name');
+    const unitEl = document.getElementById('quiz-unit-name');
+    if (subjEl) subjEl.textContent = '📖 ' + (refItem.subjectName ? refItem.subjectName + ' まとめ' : '公式・解法まとめ');
+    if (unitEl) unitEl.textContent = refItem.title ? '/ ' + refItem.title : '';
     UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
     return true;
@@ -2754,6 +2821,9 @@ window.App = (function () {
         }
         UI.showToast('データをインポートしました', 'success');
         updateWrongCountUI();
+      if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
+        window.Reference.setData(referenceData, () => allQuestions);
+      }
         renderHome();
         renderSubjects();
         initSettings();
@@ -2770,6 +2840,9 @@ window.App = (function () {
       Storage.clearAllData();
       UI.showToast('データを削除しました', 'info');
       updateWrongCountUI();
+      if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
+        window.Reference.setData(referenceData, () => allQuestions);
+      }
       renderHome();
       renderSubjects();
       initSettings();
@@ -2787,6 +2860,9 @@ window.App = (function () {
     }
     if (screen === 'home') renderHome();
     if (screen === 'subjects') renderSubjects();
+    if (screen === 'reference' && typeof window !== 'undefined' && window.Reference && typeof window.Reference.render === 'function') {
+      window.Reference.render();
+    }
     if (screen === 'settings') { initSettings(); document.getElementById('storage-usage').textContent = Storage.getStorageUsage().formatted; }
   }
 
@@ -3465,7 +3541,7 @@ ${query}
   return {
     quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, selectAllQuizTypes, setDifficulty, setQuizDirection,
     setSetupFavoritesOnly, getFilteredSetupPool,
-    startQuizFromSetup, startQuiz, startFavoriteQuiz, openQuestionList, setQlistFilter,
+    startQuizFromSetup, startQuiz, startFavoriteQuiz, startReferenceQuiz, openQuestionList, setQlistFilter,
     toggleCurrentFavorite, toggleCurrentExclude, toggleQuestionFavorite, toggleQuestionExclude,
     selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz, toggleQuizHint,
     retryQuiz, retryWrong, generateQuestions, onGenTypeChange, selectAllGenTypes, saveGeneratedQuestions,
