@@ -14,6 +14,11 @@ window.App = (function () {
   let questionEditMode = false;
   let setupFavoritesOnly = false;
   let qlistFilterMode = 'all';
+  let qlistUnitFilter = 'all';
+  let qlistCollapsedUnits = new Set();
+  let qlistCurrentLimit = 200;
+  let qlistVisibleUnitIds = [];
+  const QLIST_OTHER_UNIT_ID = '__other__';
   let vocabCache = {};
 
   function isQuestionFavorite(questionId) {
@@ -1266,10 +1271,15 @@ window.App = (function () {
     const editBtn = document.getElementById('btn-qlist-edit');
     if (editBtn) { editBtn.textContent = '🗑️ 編集'; editBtn.classList.remove('active'); }
     qlistFilterMode = getSetupFavoritesOnlyState() ? 'favorites' : 'all';
+    qlistUnitFilter = 'all';
+    qlistCurrentLimit = 200;
+    qlistCollapsedUnits.clear();
+    const unitFilterEl = typeof document !== 'undefined' ? document.getElementById('qlist-unit-filter') : null;
+    if (unitFilterEl) unitFilterEl.value = 'all';
     const container = document.getElementById('qlist-container');
     if (container && typeof container.scrollTop === 'number') container.scrollTop = 0;
 
-    renderQuestionList(null);
+    renderQuestionList(null, 200);
     UI.openModal('modal-question-list');
   }
 
@@ -1278,8 +1288,123 @@ window.App = (function () {
       mode = 'all';
     }
     qlistFilterMode = mode;
+    qlistCurrentLimit = 200;
     const container = document.getElementById('qlist-container');
     if (container && typeof container.scrollTop === 'number') container.scrollTop = 0;
+    renderQuestionList(null, 200);
+  }
+
+  function setQlistUnitFilter(unitId) {
+    qlistUnitFilter = unitId || 'all';
+    qlistCurrentLimit = 200;
+    const unitFilterEl = typeof document !== 'undefined' ? document.getElementById('qlist-unit-filter') : null;
+    if (unitFilterEl && unitFilterEl.value !== qlistUnitFilter) {
+      unitFilterEl.value = qlistUnitFilter;
+    }
+    const container = document.getElementById('qlist-container');
+    if (container && typeof container.scrollTop === 'number') container.scrollTop = 0;
+    renderQuestionList(null, 200);
+  }
+
+  // 単元定義順（subjects.json）で問題をグループ化する。未一致のカスタム問題は「その他」にまとめる
+  function groupQuestionsByUnit(questions, subjectId) {
+    const targetSubjectId = subjectId || selectedSubjectId || (questions[0] && questions[0].subjectId) || '';
+    const subj = subjects.find(s => s.id === targetSubjectId);
+    const orderedUnits = (subj && Array.isArray(subj.units)) ? subj.units : [];
+    const unitBuckets = new Map();
+    for (const u of orderedUnits) {
+      if (u && u.id && !unitBuckets.has(u.id)) {
+        unitBuckets.set(u.id, { unitId: u.id, unitName: u.name || u.id, items: [] });
+      }
+    }
+    const otherItems = [];
+    for (const q of questions) {
+      if (!q) continue;
+      if (q.unitId && unitBuckets.has(q.unitId)) {
+        unitBuckets.get(q.unitId).items.push(q);
+      } else {
+        otherItems.push(q);
+      }
+    }
+    const groups = [];
+    for (const bucket of unitBuckets.values()) {
+      if (bucket.items.length > 0) groups.push(bucket);
+    }
+    if (otherItems.length > 0) {
+      groups.push({ unitId: QLIST_OTHER_UNIT_ID, unitName: 'その他', items: otherItems });
+    }
+    return groups;
+  }
+
+  function resolveQlistUnitName(unitId) {
+    if (!unitId || unitId === QLIST_OTHER_UNIT_ID) return 'その他';
+    const subj = subjects.find(s => s.id === selectedSubjectId);
+    const unitObj = subj && Array.isArray(subj.units) ? subj.units.find(u => u.id === unitId) : null;
+    return (unitObj && unitObj.name) ? unitObj.name : unitId;
+  }
+
+  function syncQlistUnitFilterSelect(allModeGroups, totalModeCount) {
+    const unitFilterEl = typeof document !== 'undefined' ? document.getElementById('qlist-unit-filter') : null;
+    if (!unitFilterEl) return;
+    const opts = [`<option value="all">すべての単元 (${totalModeCount})</option>`];
+    let hasSelected = qlistUnitFilter === 'all';
+    for (const g of allModeGroups) {
+      if (g.unitId === qlistUnitFilter) hasSelected = true;
+      opts.push(`<option value="${escapeAttr(String(g.unitId))}">${escapeHtml(g.unitName)} (${g.items.length})</option>`);
+    }
+    if (!hasSelected && qlistUnitFilter) {
+      opts.push(`<option value="${escapeAttr(String(qlistUnitFilter))}">${escapeHtml(resolveQlistUnitName(qlistUnitFilter))} (0)</option>`);
+    }
+    unitFilterEl.innerHTML = opts.join('');
+    unitFilterEl.value = qlistUnitFilter;
+  }
+
+  function syncQlistAccordionControls(visibleGroups) {
+    const expandAllBtn = typeof document !== 'undefined' ? document.getElementById('btn-qlist-expand-all') : null;
+    const collapseAllBtn = typeof document !== 'undefined' ? document.getElementById('btn-qlist-collapse-all') : null;
+    if (!expandAllBtn && !collapseAllBtn) return;
+    const groups = Array.isArray(visibleGroups) ? visibleGroups : [];
+    const hasGroups = groups.length > 0;
+    const anyCollapsed = groups.some(g => qlistCollapsedUnits.has(g.unitId));
+    const anyExpanded = groups.some(g => !qlistCollapsedUnits.has(g.unitId));
+    if (expandAllBtn) expandAllBtn.disabled = !hasGroups || !anyCollapsed;
+    if (collapseAllBtn) collapseAllBtn.disabled = !hasGroups || !anyExpanded;
+  }
+
+  function toggleQlistUnit(unitId, btnEl) {
+    if (!unitId) return false;
+    const willCollapse = !qlistCollapsedUnits.has(unitId);
+    if (willCollapse) qlistCollapsedUnits.add(unitId);
+    else qlistCollapsedUnits.delete(unitId);
+
+    const isExpanded = !willCollapse;
+    const groupEl = btnEl && typeof btnEl.closest === 'function' ? btnEl.closest('.qlist-unit-group') : null;
+    const bodyEl = groupEl && typeof groupEl.querySelector === 'function' ? groupEl.querySelector('.qlist-unit-body') : null;
+    if (btnEl && groupEl && bodyEl) {
+      if (typeof btnEl.setAttribute === 'function') {
+        btnEl.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+      }
+      groupEl.classList.toggle('is-collapsed', !isExpanded);
+      bodyEl.hidden = !isExpanded;
+      if (isExpanded && typeof bodyEl.removeAttribute === 'function') bodyEl.removeAttribute('hidden');
+      if (!isExpanded && typeof bodyEl.setAttribute === 'function') bodyEl.setAttribute('hidden', '');
+      const visibleGroups = qlistVisibleUnitIds.map(id => ({ unitId: id }));
+      syncQlistAccordionControls(visibleGroups);
+    } else {
+      renderQuestionList(null);
+    }
+    return isExpanded;
+  }
+
+  function expandAllQlistUnits() {
+    qlistCollapsedUnits.clear();
+    renderQuestionList(null);
+  }
+
+  function collapseAllQlistUnits() {
+    for (const uid of qlistVisibleUnitIds) {
+      qlistCollapsedUnits.add(uid);
+    }
     renderQuestionList(null);
   }
 
@@ -1469,11 +1594,62 @@ window.App = (function () {
     });
   }
 
-  function renderQuestionList(pool, limit = 200) {
+  function renderQuestionCardHtml(q, idx) {
+    let ansText = escapeHtml(q.answer);
+    if (q.type === '選択' && q.choices) {
+      ansText = escapeHtml(q.answer) + ' <span style="font-size:0.8rem;color:var(--text-muted)">（他: ' + escapeHtml(q.choices.filter(c => c !== q.answer).join(', ')) + '）</span>';
+    }
+    const isFav = isQuestionFavorite(q.id);
+    const isExcl = isQuestionExcluded(q.id);
+    const safeQid = escapeAttr(q.id);
+    const favBtn = `<button type="button" class="btn-qlist-action btn-qlist-favorite${isFav ? ' is-active' : ''}" aria-pressed="${isFav ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionFavorite('${safeQid}')" title="${isFav ? 'お気に入り解除' : 'お気に入りに登録'}">${isFav ? '⭐' : '☆'}</button>`;
+    const exclBtn = `<button type="button" class="btn-qlist-action btn-qlist-exclude${isExcl ? ' is-active' : ''}" aria-pressed="${isExcl ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionExclude('${safeQid}')" title="${isExcl ? '出題除外を解除' : '出題から除外'}">${isExcl ? '🚫 除外解除' : '🚫 除外'}</button>`;
+    const deleteBtn = questionEditMode ? `<button class="btn-delete-question" onclick="event.stopPropagation();App.deleteQuestion('${safeQid}')" title="この問題を削除">✕</button>` : '';
+    const editBtn2 = questionEditMode ? `<button class="btn-edit-question" onclick="event.stopPropagation();App.openEditQuestion('${safeQid}')" title="この問題を編集">✏️</button>` : '';
+    const qVocabCfg = getVocabBookConfig(q.subjectId);
+    const metaBadge = qVocabCfg
+      ? `<span style="font-size:0.8rem;color:var(--text-muted)">No.${q.wordNum} / ${qVocabCfg.dirShort[q.direction] || q.direction}</span>`
+      : `<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ${q.difficulty}</span>`;
+    const exclBadge = isExcl ? '<span class="qlist-excluded-badge">除外中</span>' : '';
+    const ansId = `qlist-answer-${idx}`;
+    const extraClasses = [
+      questionEditMode ? 'edit-mode' : '',
+      isExcl ? 'is-excluded' : '',
+      isFav ? 'is-favorite' : ''
+    ].filter(Boolean).join(' ');
+    return `<div class="qlist-item ${extraClasses}" data-qid="${safeQid}">
+        <div class="qlist-item-header">
+          <div class="qlist-header-meta">
+            <span class="qlist-type-badge">${q.type}</span>
+            ${metaBadge}
+            ${exclBadge}
+          </div>
+          <div class="qlist-header-actions">${favBtn}${exclBtn}${editBtn2}${deleteBtn}</div>
+        </div>
+        <div class="qlist-question">${escapeHtml(q.question)}</div>
+        <div class="qlist-answer" data-revealed="false">
+          <button type="button" class="qlist-reveal-trigger" aria-pressed="false" aria-controls="${ansId}">
+            <span class="qlist-reveal-icon" aria-hidden="true">👁</span> <span class="qlist-reveal-text">長押しで正解を表示</span>
+          </button>
+          <div class="qlist-answer-body" id="${ansId}" aria-hidden="true">
+            <span class="qlist-answer-label">正解:</span> <span class="qlist-answer-value">${ansText}</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderQuestionList(pool, limit) {
+    const effectiveLimit = (typeof limit === 'number' && limit > 0) ? limit : qlistCurrentLimit;
+    qlistCurrentLimit = effectiveLimit;
     const basePool = pool || getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: true });
-    const allCount = basePool.length;
-    const favCount = basePool.filter(q => isQuestionFavorite(q.id)).length;
-    const exclCount = basePool.filter(q => isQuestionExcluded(q.id)).length;
+
+    const allBaseGroups = groupQuestionsByUnit(basePool);
+    const unitScopedBase = (qlistUnitFilter && qlistUnitFilter !== 'all')
+      ? ((allBaseGroups.find(g => g.unitId === qlistUnitFilter) || {}).items || [])
+      : basePool;
+    const allCount = unitScopedBase.length;
+    const favCount = unitScopedBase.filter(q => isQuestionFavorite(q.id)).length;
+    const exclCount = unitScopedBase.filter(q => isQuestionExcluded(q.id)).length;
 
     const filterBar = typeof document !== 'undefined' ? document.getElementById('qlist-filter-bar') : null;
     if (filterBar && typeof filterBar.querySelectorAll === 'function') {
@@ -1493,79 +1669,103 @@ window.App = (function () {
       });
     }
 
-    let displayPool = basePool;
+    let modePool = basePool;
     if (qlistFilterMode === 'favorites') {
-      displayPool = basePool.filter(q => isQuestionFavorite(q.id));
+      modePool = basePool.filter(q => isQuestionFavorite(q.id));
     } else if (qlistFilterMode === 'excluded') {
-      displayPool = basePool.filter(q => isQuestionExcluded(q.id));
+      modePool = basePool.filter(q => isQuestionExcluded(q.id));
+    }
+
+    const allModeGroups = groupQuestionsByUnit(modePool);
+    syncQlistUnitFilterSelect(allModeGroups, modePool.length);
+
+    const targetGroups = (qlistUnitFilter && qlistUnitFilter !== 'all')
+      ? allModeGroups.filter(g => g.unitId === qlistUnitFilter)
+      : allModeGroups;
+    const displayPool = [];
+    for (const g of targetGroups) {
+      for (const q of g.items) displayPool.push(q);
     }
 
     const statsEl = document.getElementById('qlist-stats');
     if (statsEl) {
-      statsEl.textContent = `全 ${displayPool.length} 問` + (displayPool.length > limit ? `（先頭 ${limit} 問を表示中）` : '');
+      statsEl.textContent = `全 ${displayPool.length} 問` + (displayPool.length > effectiveLimit ? `（先頭 ${effectiveLimit} 問を表示中）` : '');
     }
     const container = document.getElementById('qlist-container');
     if (!container) return;
     const prevScrollTop = typeof container.scrollTop === 'number' ? container.scrollTop : 0;
     hideActiveQlistAnswer();
     bindQlistHoldReveal(container);
+
     if (displayPool.length === 0) {
+      qlistVisibleUnitIds = [];
+      syncQlistAccordionControls([]);
       const emptyMsg = qlistFilterMode === 'favorites'
         ? 'お気に入り登録された問題はありません'
         : (qlistFilterMode === 'excluded' ? '出題除外された問題はありません' : '該当する問題がありません');
       container.innerHTML = `<p class="text-muted" style="text-align:center;padding:20px">${emptyMsg}</p>`;
     } else {
-      const slice = displayPool.slice(0, limit);
-      const itemsHtml = slice.map((q, idx) => {
-        let ansText = escapeHtml(q.answer);
-        if (q.type === '選択' && q.choices) {
-            ansText = escapeHtml(q.answer) + ' <span style="font-size:0.8rem;color:var(--text-muted)">（他: ' + escapeHtml(q.choices.filter(c => c !== q.answer).join(', ')) + '）</span>';
-        }
-        const isFav = isQuestionFavorite(q.id);
-        const isExcl = isQuestionExcluded(q.id);
-        const safeQid = escapeAttr(q.id);
-        const favBtn = `<button type="button" class="btn-qlist-action btn-qlist-favorite${isFav ? ' is-active' : ''}" aria-pressed="${isFav ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionFavorite('${safeQid}')" title="${isFav ? 'お気に入り解除' : 'お気に入りに登録'}">${isFav ? '⭐' : '☆'}</button>`;
-        const exclBtn = `<button type="button" class="btn-qlist-action btn-qlist-exclude${isExcl ? ' is-active' : ''}" aria-pressed="${isExcl ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionExclude('${safeQid}')" title="${isExcl ? '出題除外を解除' : '出題から除外'}">${isExcl ? '🚫 除外解除' : '🚫 除外'}</button>`;
-        const deleteBtn = questionEditMode ? `<button class="btn-delete-question" onclick="event.stopPropagation();App.deleteQuestion('${safeQid}')" title="この問題を削除">✕</button>` : '';
-        const editBtn2 = questionEditMode ? `<button class="btn-edit-question" onclick="event.stopPropagation();App.openEditQuestion('${safeQid}')" title="この問題を編集">✏️</button>` : '';
-        const qVocabCfg = getVocabBookConfig(q.subjectId);
-        const metaBadge = qVocabCfg
-          ? `<span style="font-size:0.8rem;color:var(--text-muted)">No.${q.wordNum} / ${qVocabCfg.dirShort[q.direction] || q.direction}</span>`
-          : `<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ${q.difficulty}</span>`;
-        const exclBadge = isExcl ? '<span class="qlist-excluded-badge">除外中</span>' : '';
-        const ansId = `qlist-answer-${idx}`;
-        const extraClasses = [
-          questionEditMode ? 'edit-mode' : '',
-          isExcl ? 'is-excluded' : '',
-          isFav ? 'is-favorite' : ''
-        ].filter(Boolean).join(' ');
-        return `<div class="qlist-item ${extraClasses}" data-qid="${safeQid}">
-            <div class="qlist-item-header">
-              <div class="qlist-header-meta">
-                <span class="qlist-type-badge">${q.type}</span>
-                ${metaBadge}
-                ${exclBadge}
-              </div>
-              <div class="qlist-header-actions">${favBtn}${exclBtn}${editBtn2}${deleteBtn}</div>
-            </div>
-            <div class="qlist-question">${escapeHtml(q.question)}</div>
-            <div class="qlist-answer" data-revealed="false">
-              <button type="button" class="qlist-reveal-trigger" aria-pressed="false" aria-controls="${ansId}">
-                <span class="qlist-reveal-icon" aria-hidden="true">👁</span> <span class="qlist-reveal-text">長押しで正解を表示</span>
-              </button>
-              <div class="qlist-answer-body" id="${ansId}" aria-hidden="true">
-                <span class="qlist-answer-label">正解:</span> <span class="qlist-answer-value">${ansText}</span>
-              </div>
-            </div>
-          </div>`;
+      const visibleGroups = [];
+      let remaining = effectiveLimit;
+      let globalIdx = 0;
+      for (const g of targetGroups) {
+        if (remaining <= 0) break;
+        const sliceItems = g.items.slice(0, remaining);
+        remaining -= sliceItems.length;
+        visibleGroups.push({
+          unitId: g.unitId,
+          unitName: g.unitName,
+          totalCount: g.items.length,
+          favCount: g.items.filter(q => isQuestionFavorite(q.id)).length,
+          exclCount: g.items.filter(q => isQuestionExcluded(q.id)).length,
+          items: sliceItems,
+          startIdx: globalIdx
+        });
+        globalIdx += sliceItems.length;
+      }
+
+      qlistVisibleUnitIds = targetGroups.map(g => g.unitId);
+      syncQlistAccordionControls(visibleGroups);
+
+      const groupsHtml = visibleGroups.map((vg, groupIdx) => {
+        const isCollapsed = qlistCollapsedUnits.has(vg.unitId);
+        const isExpanded = !isCollapsed;
+        const safeUnitId = escapeAttr(String(vg.unitId));
+        const unitBodyId = `qlist-unit-body-${groupIdx}`;
+        const countBadgeText = vg.items.length < vg.totalCount
+          ? `${vg.items.length}/${vg.totalCount}問`
+          : `${vg.totalCount}問`;
+        const favUnitBadge = vg.favCount > 0
+          ? `<span class="qlist-unit-fav-badge" title="お気に入り">⭐ ${vg.favCount}</span>`
+          : '';
+        const exclUnitBadge = vg.exclCount > 0
+          ? `<span class="qlist-unit-excl-badge" title="除外済み">🚫 ${vg.exclCount}</span>`
+          : '';
+        const cardsHtml = vg.items.map((q, localIdx) => renderQuestionCardHtml(q, vg.startIdx + localIdx)).join('');
+
+        return `<section class="qlist-unit-group${isCollapsed ? ' is-collapsed' : ''}" data-unit-id="${safeUnitId}">
+          <button type="button" class="qlist-unit-header" data-unit-id="${safeUnitId}" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-controls="${unitBodyId}" onclick="App.toggleQlistUnit('${safeUnitId}', this)">
+            <span class="qlist-unit-chevron" aria-hidden="true">▾</span>
+            <span class="qlist-unit-title">${escapeHtml(vg.unitName)}</span>
+            <span class="qlist-unit-badges">
+              <span class="qlist-unit-count-badge">${countBadgeText}</span>
+              ${favUnitBadge}
+              ${exclUnitBadge}
+            </span>
+          </button>
+          <div class="qlist-unit-body" id="${unitBodyId}"${isCollapsed ? ' hidden' : ''}>
+            ${cardsHtml}
+          </div>
+        </section>`;
       }).join('');
-      const moreBtn = displayPool.length > limit
-        ? `<div class="text-center mt-16"><button class="btn btn-secondary btn-sm" id="btn-qlist-more">さらに表示（残り ${displayPool.length - limit} 問）</button></div>`
+
+      const moreBtn = displayPool.length > effectiveLimit
+        ? `<div class="text-center mt-16"><button class="btn btn-secondary btn-sm" id="btn-qlist-more">さらに表示（残り ${displayPool.length - effectiveLimit} 問）</button></div>`
         : '';
-      container.innerHTML = itemsHtml + moreBtn;
+      container.innerHTML = groupsHtml + moreBtn;
       const moreEl = document.getElementById('btn-qlist-more');
       if (moreEl) {
-        moreEl.onclick = () => renderQuestionList(basePool, limit + 200);
+        moreEl.onclick = () => renderQuestionList(basePool, effectiveLimit + 200);
       }
     }
     if (typeof container.scrollTop === 'number') {
@@ -3466,6 +3666,7 @@ ${query}
     quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, selectAllQuizTypes, setDifficulty, setQuizDirection,
     setSetupFavoritesOnly, getFilteredSetupPool,
     startQuizFromSetup, startQuiz, startFavoriteQuiz, openQuestionList, setQlistFilter,
+    setQlistUnitFilter, toggleQlistUnit, expandAllQlistUnits, collapseAllQlistUnits,
     toggleCurrentFavorite, toggleCurrentExclude, toggleQuestionFavorite, toggleQuestionExclude,
     selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz, toggleQuizHint,
     retryQuiz, retryWrong, generateQuestions, onGenTypeChange, selectAllGenTypes, saveGeneratedQuestions,

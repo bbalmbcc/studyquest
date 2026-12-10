@@ -540,6 +540,18 @@
     <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="favorites" aria-pressed="false" onclick="App.setQlistFilter('favorites')">⭐ お気に入り (0)</button>
     <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="excluded" aria-pressed="false" onclick="App.setQlistFilter('excluded')">🚫 除外済み (0)</button>
   </div>
+  <div class="qlist-unit-toolbar" id="qlist-unit-toolbar">
+    <div class="qlist-unit-filter-wrap">
+      <label class="qlist-unit-filter-label" for="qlist-unit-filter">単元</label>
+      <select class="select qlist-unit-select" id="qlist-unit-filter" onchange="App.setQlistUnitFilter(this.value)">
+        <option value="all">すべての単元 (0)</option>
+      </select>
+    </div>
+    <div class="qlist-accordion-controls" role="group" aria-label="単元セクション開閉">
+      <button type="button" class="btn btn-sm btn-secondary qlist-accordion-ctrl-btn" id="btn-qlist-expand-all" onclick="App.expandAllQlistUnits()">すべて展開</button>
+      <button type="button" class="btn btn-sm btn-secondary qlist-accordion-ctrl-btn" id="btn-qlist-collapse-all" onclick="App.collapseAllQlistUnits()">すべて折りたたむ</button>
+    </div>
+  </div>
   <div class="qlist-stats text-muted mb-16" id="qlist-stats"></div>
   <div id="qlist-container" style="max-height:60vh;overflow-y:auto;padding-right:8px"></div>
 </div>
