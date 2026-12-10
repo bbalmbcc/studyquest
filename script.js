@@ -2332,19 +2332,19 @@ window.App = (function () {
 
     let html = '<div class="card quiz-question-card">' +
       '<div class="question-meta-row"><div class="question-meta-top"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div>' + metaActionsHtml + '</div>' + srsBadgeHtml + '</div>' +
-      '<div class="question-text">' + escapeHtml(q.question) + '</div>' +
+      '<div class="question-text">' + escapeHtml(formatDisplayText(q.question, q.subjectId)) + '</div>' +
       '<div class="quiz-hint-wrap">' +
       '<button type="button" class="quiz-hint-toggle" id="btn-quiz-hint" aria-expanded="false" aria-controls="quiz-hint-panel" onclick="App.toggleQuizHint()">💡 ヒントを見る</button>' +
       '<div class="quiz-hint-panel" id="quiz-hint-panel" role="region" aria-label="ヒント" hidden>' +
       '<span class="quiz-hint-label">ヒント</span>' +
-      '<span class="quiz-hint-body">' + escapeHtml(hintText) + '</span>' +
+      '<span class="quiz-hint-body">' + escapeHtml(formatDisplayText(hintText, q.subjectId)) + '</span>' +
       '</div>' +
       '</div>';
     let isDescriptive = false;
 
     if (q.type === '選択') {
       const displayChoices = shuffleArray(q.choices || []);
-      html += '<div class="choices-list">' + displayChoices.map((c, i) => '<button class="choice-btn" data-choice="' + escapeAttr(c) + '" onclick="App.selectChoice(this)">' + escapeHtml(c) + '</button>').join('') + '</div>';
+      html += '<div class="choices-list">' + displayChoices.map((c, i) => '<button class="choice-btn" data-choice="' + escapeAttr(c) + '" onclick="App.selectChoice(this)">' + escapeHtml(formatDisplayText(c, q.subjectId)) + '</button>').join('') + '</div>';
     } else if (q.type === '○×') {
       html += '<div class="tf-buttons"><button class="tf-btn" data-tf="○" onclick="App.selectTF(this)">○</button><button class="tf-btn" data-tf="×" onclick="App.selectTF(this)">×</button></div>';
     } else {
@@ -2444,7 +2444,7 @@ window.App = (function () {
       const normalize = (typeof window.Handwriting !== 'undefined' && window.Handwriting && typeof window.Handwriting.normalizeAnswer === 'function')
         ? window.Handwriting.normalizeAnswer
         : function (s) {
-            const subMap = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-', '₌': '=', '₍': '(', '₎': ')' };
+            const subMap = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-', '₌': '=', '₍': '(', '₎': ')', 'ₙ': 'n', 'ᵢ': 'i' };
             const supMap = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', '⁼': '=', '⁽': '(', '⁾': ')', 'ⁿ': 'n', 'ⁱ': 'i' };
             return String(s == null ? '' : s)
               .replace(/\u3000/g, ' ')
@@ -2452,10 +2452,16 @@ window.App = (function () {
               .replace(/[〜～\uFF5E]/g, '〜')
               .replace(/[−‐‑–—―]/g, '-')
               .replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi')
-              .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎]/g, ch => subMap[ch] || ch)
-              .replace(/_{([0-9]+)}/g, '$1').replace(/_([0-9]+)/g, '$1')
-              .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ]+/g, run => '^' + run.split('').map(c => supMap[c] || c).join(''))
+              .replace(/[≦≤]/g, '<=').replace(/[≧≥]/g, '>=').replace(/≠/g, '!=').replace(/±/g, '+-')
+              .replace(/⇔/g, '<=>').replace(/⇒/g, '=>').replace(/→/g, '->')
+              .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₙᵢ]/g, ch => subMap[ch] || ch)
+              .replace(/_{([A-Za-z0-9+\-=()]+)}/g, '$1').replace(/_\(([A-Za-z0-9+\-=]+)\)/g, '$1').replace(/_([A-Za-z0-9]+)/g, '$1')
+              .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ]+/g, run => {
+                const mapped = run.split('').map(c => supMap[c] || c).join('');
+                return /^[A-Za-z0-9].*[+\-=].*[A-Za-z0-9]$/.test(mapped) ? '^(' + mapped + ')' : '^' + mapped;
+              })
               .replace(/\^\{([^}]+)\}/g, '^$1')
+              .replace(/\^\(([+-]?(?:[0-9]+|[ni])|[0-9]*[+-])\)/g, '^$1')
               .replace(/\^([0-9]*[+-])(?![A-Za-z0-9.(])/g, '$1')
               .replace(/√\s*\(([^)]+)\)/g, 'sqrt($1)')
               .replace(/√\s*([A-Za-z0-9]+)/g, 'sqrt($1)')
@@ -2470,7 +2476,8 @@ window.App = (function () {
         isCorrect = q.alternativeAnswers.some(a => normalize(userAnswer) === normalize(a));
       }
     } else {
-      isCorrect = userAnswer === q.answer;
+      isCorrect = userAnswer === q.answer ||
+        formatDisplayText(userAnswer, q.subjectId) === formatDisplayText(q.answer, q.subjectId);
     }
 
     currentQuiz.answers.push({ questionId: q.id, userAnswer, correct: isCorrect });
@@ -2488,9 +2495,12 @@ window.App = (function () {
     if (!q) return;
     // ボタンの色を変える
     if (q.type === '選択') {
+      const formattedAns = formatDisplayText(q.answer, q.subjectId);
+      const formattedUser = formatDisplayText(userAnswer, q.subjectId);
       document.querySelectorAll('.choice-btn').forEach(b => {
-        if (b.dataset.choice === q.answer) b.classList.add('correct');
-        else if (b.dataset.choice === userAnswer && !isCorrect) b.classList.add('incorrect');
+        const bc = b.dataset.choice;
+        if (bc === q.answer || formatDisplayText(bc, q.subjectId) === formattedAns) b.classList.add('correct');
+        else if ((bc === userAnswer || formatDisplayText(bc, q.subjectId) === formattedUser) && !isCorrect) b.classList.add('incorrect');
         b.style.pointerEvents = 'none';
       });
     } else if (q.type === '○×') {
@@ -2524,10 +2534,10 @@ window.App = (function () {
       '</div>';
 
     if (!isCorrect && q.type === '記述') {
-      html += '<div class="quiz-correct-answer">正解: <strong>' + escapeHtml(q.answer) + '</strong></div>';
+      html += '<div class="quiz-correct-answer">正解: <strong>' + escapeHtml(formatDisplayText(q.answer, q.subjectId)) + '</strong></div>';
     }
     if (settings.showExplanation && q.explanation) {
-      html += '<div class="explanation-box"><strong>解説:</strong> ' + escapeHtml(q.explanation) + '</div>';
+      html += '<div class="explanation-box"><strong>解説:</strong> ' + escapeHtml(formatDisplayText(q.explanation, q.subjectId)) + '</div>';
     }
     fb.innerHTML = html;
     document.getElementById('quiz-actions').classList.remove('hidden');
@@ -2578,9 +2588,13 @@ window.App = (function () {
     list.innerHTML = currentQuiz.answers.map((a, i) => {
       const q = currentQuiz.questions[i];
       if (!q) return '';
-      return '<div class="result-review-item ' + (a.correct ? 'was-correct' : 'was-incorrect') + '"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:500">Q' + (i + 1) + '. ' + escapeHtml(q.question.substring(0, 60)) + (q.question.length > 60 ? '...' : '') + '</span><span style="font-size:1.2rem">' + (a.correct ? '✅' : '❌') + '</span></div>' +
-        (!a.correct ? '<div style="margin-top:6px;font-size:.85rem"><span class="text-muted">あなたの回答:</span> ' + escapeHtml(a.userAnswer) + ' <span class="text-muted">→ 正解:</span> <strong>' + escapeHtml(q.answer) + '</strong></div>' : '') +
-        (q.explanation ? '<div style="margin-top:4px;font-size:.8rem;color:var(--text-muted)">' + escapeHtml(q.explanation) + '</div>' : '') + '</div>';
+      const qDisplay = formatDisplayText(q.question, q.subjectId);
+      const userDisplay = formatDisplayText(a.userAnswer, q.subjectId);
+      const ansDisplay = formatDisplayText(q.answer, q.subjectId);
+      const expDisplay = q.explanation ? formatDisplayText(q.explanation, q.subjectId) : '';
+      return '<div class="result-review-item ' + (a.correct ? 'was-correct' : 'was-incorrect') + '"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:500">Q' + (i + 1) + '. ' + escapeHtml(qDisplay.substring(0, 60)) + (qDisplay.length > 60 ? '...' : '') + '</span><span style="font-size:1.2rem">' + (a.correct ? '✅' : '❌') + '</span></div>' +
+        (!a.correct ? '<div style="margin-top:6px;font-size:.85rem"><span class="text-muted">あなたの回答:</span> ' + escapeHtml(userDisplay) + ' <span class="text-muted">→ 正解:</span> <strong>' + escapeHtml(ansDisplay) + '</strong></div>' : '') +
+        (expDisplay ? '<div style="margin-top:4px;font-size:.8rem;color:var(--text-muted)">' + escapeHtml(expDisplay) + '</div>' : '') + '</div>';
     }).join('');
   }
 
@@ -3112,6 +3126,13 @@ window.App = (function () {
   }
   function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
   function escapeAttr(s) { return s.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function formatDisplayText(text, subjectId) {
+    const str = text == null ? '' : String(text);
+    if (typeof window !== 'undefined' && window.Symbols && typeof window.Symbols.formatMathChem === 'function') {
+      return window.Symbols.formatMathChem(str, subjectId);
+    }
+    return str;
+  }
 
   // === 起動 ===
   document.addEventListener('DOMContentLoaded', init);
