@@ -3,7 +3,7 @@
  */
 window.UI = (function () {
   let currentScreen = 'home';
-  const screens = ['home', 'subjects', 'quiz', 'results', 'settings'];
+  const screens = ['home', 'subjects', 'reference', 'quiz', 'results', 'settings'];
   const modalOpenerStack = [];
   let modalA11yInitialized = false;
   let quizActive = false;

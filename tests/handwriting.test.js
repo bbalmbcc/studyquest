@@ -515,13 +515,15 @@ test('script.js 統合: 記述問題での正規化判定と手書きマウン�
 
   // checkAnswer 経由と同等の正規化＋実記述問題チェック（questions.json の記述問題で確認）
   const qJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'questions.json'), 'utf8'));
-  const mathQ = qJson.questions.find(q => q.type === '記述' && q.answer === 'x^2 - 2x - 15');
-  const ionQ = qJson.questions.find(q => q.type === '記述' && q.answer === 'SO4^2-');
+  const mathQ = qJson.questions.find(q => q.type === '記述' && q.answer === 'x² - 2x - 15');
+  const ionQ = qJson.questions.find(q => q.type === '記述' && q.answer === 'SO₄²⁻');
   const sqrtQ = qJson.questions.find(q => q.type === '記述' && q.answer === '2√6');
   assert(mathQ && ionQ && sqrtQ, 'questions.json に検証対象の記述問題が見つからない');
 
   assert.strictEqual(ctx.Handwriting.normalizeAnswer('ｘ²−２ｘ−１５'), ctx.Handwriting.normalizeAnswer(mathQ.answer));
+  assert.strictEqual(ctx.Handwriting.normalizeAnswer('x^2 - 2x - 15'), ctx.Handwriting.normalizeAnswer(mathQ.answer));
   assert.strictEqual(ctx.Handwriting.normalizeAnswer('SO₄²⁻'), ctx.Handwriting.normalizeAnswer(ionQ.answer));
+  assert.strictEqual(ctx.Handwriting.normalizeAnswer('SO4^2-'), ctx.Handwriting.normalizeAnswer(ionQ.answer));
   assert.strictEqual(ctx.Handwriting.normalizeAnswer('2sqrt(6)'), ctx.Handwriting.normalizeAnswer(sqrtQ.answer));
 
   // mount -> モード切替 -> 手書きボタン類の存在確認
