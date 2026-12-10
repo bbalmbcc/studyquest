@@ -340,6 +340,29 @@
 </div>
 </section>
 
+<!-- ===== REFERENCE ===== -->
+<section id="screen-reference" class="screen" hidden aria-hidden="true">
+<div class="ref-header">
+  <h2 class="ref-screen-title">📖 公式・解法・暗記まとめ</h2>
+  <p class="ref-screen-subtitle">数学・英語・現代文/古典・化学の重要ポイントを確認して、そのまま関連問題に挑戦できます。</p>
+</div>
+<div class="ref-toolbar">
+  <div class="ref-category-tabs" id="ref-category-tabs" role="tablist" aria-label="まとめカテゴリ"></div>
+  <div class="ref-search-row">
+    <div class="ref-search-box">
+      <span class="ref-search-icon" aria-hidden="true">🔍</span>
+      <input type="search" class="input ref-search-input" id="ref-search-input" placeholder="公式名・文法・キーワードで検索（例: 平方完成, 仮定法, 敬語, mol）" aria-label="公式・解法を検索">
+      <button type="button" class="ref-search-clear" id="ref-search-clear" aria-label="検索をクリア" hidden>✕</button>
+    </div>
+    <span class="ref-result-count" id="ref-result-count" aria-live="polite">0件のまとめを表示中</span>
+  </div>
+</div>
+<div class="ref-workspace" id="ref-workspace">
+  <div class="ref-list-pane" id="ref-card-list"></div>
+  <aside class="ref-detail-pane" id="ref-detail-pane" aria-label="まとめ詳細"></aside>
+</div>
+</section>
+
 <!-- ===== QUIZ ===== -->
 <section id="screen-quiz" class="screen" hidden aria-hidden="true">
 <div class="quiz-header">
@@ -450,6 +473,7 @@
 <nav class="bottom-nav" aria-label="メインナビゲーション">
   <button type="button" class="nav-item active" data-nav="home" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1"/></svg><span class="nav-label">ホーム</span></button>
   <button type="button" class="nav-item" data-nav="subjects"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg><span class="nav-label">教科</span></button>
+  <button type="button" class="nav-item" data-nav="reference"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M8 7h8M8 11h6"/></svg><span class="nav-label">まとめ</span></button>
   <button type="button" class="nav-item" data-nav="quiz" id="nav-quiz" hidden aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg><span class="nav-label">クイズ</span></button>
   <button type="button" class="nav-item" data-nav="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg><span class="nav-label">設定</span></button>
 </nav>
@@ -727,6 +751,7 @@
 <script src="modules/ui.js?v=8"></script>
 <script src="modules/questionGenerator.js?v=3"></script>
 <script src="modules/handwriting.js?v=1"></script>
+<script src="modules/reference.js?v=1"></script>
 <script src="script.js?v=21"></script>
 <!-- <script type="module" src="main.js"></script> Firebase機能一時使用禁止中 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
