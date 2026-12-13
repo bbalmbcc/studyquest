@@ -28,7 +28,7 @@ OUTPUT_PATH = DATA_DIR / "references.json"
 REQUIRED_CATEGORIES = ("math", "english", "japanese", "chemistry")
 MIN_QUESTION_IDS_PER_ITEM = 5
 
-# 生の未整形表記（x^2, Al^3+, sqrt(...), H2O 等）を検出する禁止パターン
+# 生の未整形表記（x^2, Al^3+, sqrt(...), H2O, 結合文字矢印・ドット演算子 等）を検出する禁止パターン
 RAW_NOTATION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("raw caret exponent/charge (^)", re.compile(r"[A-Za-z0-9\)\]\}⁰-⁹]\^[A-Za-z0-9\+\-\(\{]")),
     ("raw sqrt(...)", re.compile(r"\bsqrt\s*\(", re.IGNORECASE)),
@@ -37,7 +37,30 @@ RAW_NOTATION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("raw H2O/CO2/H2SO4/O2/N2/NH3/CH4/SO4/NO3/MnO4", re.compile(
         r"\b(?:H2O|CO2|H2SO4|HNO3|C3H8|C2H4|C2H6|NH3|CH4|O2|H2|N2|Cl2|SO2|SO4\^?2-|NO3\^?-|MnO4\^?-|Al3\+|Fe2\+|Fe3\+|Cu2\+|Ca2\+|Mg2\+|Zn2\+|NH4\+|OH-)\b"
     )),
+    ("combining vector arrow (U+20D7)", re.compile(r"\u20d7")),
+    ("dot operator (U+22C5)", re.compile(r"\u22c5")),
+    ("unsafe combining symbol (U+20D0-U+20FF)", re.compile(r"[\u20d0-\u20d6\u20d8-\u20ff]")),
 ]
+
+# 許可された図解 diagramId のホワイトリスト（JP/Chem 拡張時もここに追加）
+ALLOWED_DIAGRAM_IDS: frozenset[str] = frozenset({
+    "math-quad-vertex",
+    "math-quad-discriminant",
+    "math-trig-triangle",
+    "math-trig-unit-circle",
+    "math-calculus-integral",
+    "math-vector-inner-product",
+    "math-quad-placement",
+    "math-circle-power",
+    "math-fig-distance",
+    "math-cubic-8box",
+    "math-normal-dist",
+    "math-vector-lever",
+    "math-conics-overview",
+    "math-complex-rotation",
+})
+
+VEC_TOKEN_RE = re.compile(r"\[\[vec:([A-Za-z0-9_′'+-]+)\]\]")
 
 CATEGORIES = [
     {"id": "math", "label": "数学", "icon": "∑", "color": "var(--math)"},
@@ -123,6 +146,7 @@ def build_reference_specs() -> list[dict[str, Any]]:
         {
             "id": "math-quad-func",
             "category": "math",
+            "diagramId": "math-quad-vertex",
             "subjectName": "数学Ⅰ",
             "unitName": "二次関数",
             "title": "2次関数の平方完成と最大・最小",
@@ -154,6 +178,7 @@ def build_reference_specs() -> list[dict[str, Any]]:
         {
             "id": "math-quad-eq",
             "category": "math",
+            "diagramId": "math-quad-discriminant",
             "subjectName": "数学Ⅰ",
             "unitName": "二次関数・2次不等式",
             "title": "解の公式・判別式 D と2次不等式",
@@ -184,6 +209,7 @@ def build_reference_specs() -> list[dict[str, Any]]:
         {
             "id": "math-trig-ratio",
             "category": "math",
+            "diagramId": "math-trig-triangle",
             "subjectName": "数学Ⅰ",
             "unitName": "図形と計量",
             "title": "三角比・正弦定理・余弦定理と面積",
@@ -215,6 +241,7 @@ def build_reference_specs() -> list[dict[str, Any]]:
         {
             "id": "math-trig-func",
             "category": "math",
+            "diagramId": "math-trig-unit-circle",
             "subjectName": "数学Ⅱ",
             "unitName": "三角関数",
             "title": "弧度法・加法定理・2倍角・三角関数の合成",
@@ -246,6 +273,7 @@ def build_reference_specs() -> list[dict[str, Any]]:
         {
             "id": "math-calculus",
             "category": "math",
+            "diagramId": "math-calculus-integral",
             "subjectName": "数学Ⅱ",
             "unitName": "微分法と積分法",
             "title": "微分法（接線・極値）と定積分・1/6公式",
@@ -308,27 +336,28 @@ def build_reference_specs() -> list[dict[str, Any]]:
         {
             "id": "math-vector",
             "category": "math",
+            "diagramId": "math-vector-inner-product",
             "subjectName": "数学C",
             "unitName": "ベクトル",
             "title": "ベクトル（成分演算・内積・垂直条件・位置ベクトル）",
             "subtitle": "図形問題をベクトルの計算へ翻訳する定型手順",
-            "summary": "ベクトルの大きさ・角度・垂直関係は内積 a⃗ ⋅ b⃗ を軸に処理する。図形の位置関係はすべて「1つの始点」からの位置ベクトルで表し、係数和 = 1（共線条件）などの定型条件に持ち込む。",
+            "summary": "ベクトルの大きさ・角度・垂直関係は内積 [[vec:a]] · [[vec:b]] を軸に処理する。図形の位置関係はすべて「1つの始点」からの位置ベクトルで表し、係数和 = 1（共線条件）などの定型条件に持ち込む。",
             "formulas": [
-                {"label": "成分と大きさ", "expr": "a⃗ = (a₁, a₂) のとき |a⃗| = √(a₁² + a₂²)"},
-                {"label": "内積の定義と成分", "expr": "a⃗ ⋅ b⃗ = |a⃗||b⃗| cos θ = a₁b₁ + a₂b₂"},
-                {"label": "平行・垂直条件", "expr": "平行: a⃗ = kb⃗（a₁b₂ − a₂b₁ = 0）／ 垂直: a⃗ ⋅ b⃗ = 0"},
-                {"label": "内分・重心", "expr": "m:n 内分 p⃗ = (na⃗ + mb⃗)/(m + n)、重心 g⃗ = (a⃗ + b⃗ + c⃗)/3"},
+                {"label": "成分と大きさ", "expr": "[[vec:a]] = (a₁, a₂) のとき |[[vec:a]]| = √(a₁² + a₂²)"},
+                {"label": "内積の定義と成分", "expr": "[[vec:a]] · [[vec:b]] = |[[vec:a]]||[[vec:b]]| cos θ = a₁b₁ + a₂b₂"},
+                {"label": "平行・垂直条件", "expr": "平行: [[vec:a]] = k[[vec:b]]（a₁b₂ − a₂b₁ = 0）／ 垂直: [[vec:a]] · [[vec:b]] = 0"},
+                {"label": "内分・重心", "expr": "m:n 内分 [[vec:p]] = (n[[vec:a]] + m[[vec:b]])/(m + n)、重心 [[vec:g]] = ([[vec:a]] + [[vec:b]] + [[vec:c]])/3"},
             ],
             "steps": [
-                "問題の条件に現れるベクトルを、1つの始点（O または頂点 A）からの基本ベクトル a⃗, b⃗ に統一する。",
-                "大きさ |a⃗ + tb⃗| を扱うときは2乗して |a⃗ + tb⃗|² = |a⃗|² + 2t(a⃗ ⋅ b⃗) + t²|b⃗|² と展開する。",
-                "交点 P の位置ベクトルは、2本の直線上にそれぞれ乗る条件（OP⃗ = sOA⃗ + tOB⃗ など）を立てて係数比較で求める。",
+                "問題の条件に現れるベクトルを、1つの始点（O または頂点 A）からの基本ベクトル [[vec:a]], [[vec:b]] に統一する。",
+                "大きさ |[[vec:a]] + t[[vec:b]]| を扱うときは2乗して |[[vec:a]] + t[[vec:b]]|² = |[[vec:a]]|² + 2t([[vec:a]] · [[vec:b]]) + t²|[[vec:b]]|² と展開する。",
+                "交点 P の位置ベクトルは、2本の直線上にそれぞれ乗る条件（[[vec:OP]] = s[[vec:OA]] + t[[vec:OB]] など）を立てて係数比較で求める。",
             ],
             "example": {
-                "problem": "a⃗ = (2, 1), b⃗ = (−1, 3) について、a⃗ + tb⃗ と a⃗ − b⃗ が垂直になる実数 t を求めよ。",
-                "solution": "a⃗ + tb⃗ = (2 − t, 1 + 3t)、a⃗ − b⃗ = (3, −2)。垂直条件より内積 (2 − t)×3 + (1 + 3t)×(−2) = 6 − 3t − 2 − 6t = 4 − 9t = 0 ⇒ t = 4/9。",
+                "problem": "[[vec:a]] = (2, 1), [[vec:b]] = (−1, 3) について、[[vec:a]] + t[[vec:b]] と [[vec:a]] − [[vec:b]] が垂直になる実数 t を求めよ。",
+                "solution": "[[vec:a]] + t[[vec:b]] = (2 − t, 1 + 3t)、[[vec:a]] − [[vec:b]] = (3, −2)。垂直条件より内積 (2 − t)×3 + (1 + 3t)×(−2) = 6 − 3t − 2 − 6t = 4 − 9t = 0 ⇒ t = 4/9。",
             },
-            "tips": "直線上にある条件（A, B, P が一直線上）は「OP⃗ = sOA⃗ + tOB⃗ かつ s + t = 1」。平面上の3点と交わる条件も同様に「係数の和 = 1」が最強の武器になる。",
+            "tips": "直線上にある条件（A, B, P が一直線上）は「[[vec:OP]] = s[[vec:OA]] + t[[vec:OB]] かつ s + t = 1」。平面上の3点と交わる条件も同様に「係数の和 = 1」が最強の武器になる。",
             "keywords": ["ベクトル", "内積", "垂直条件", "平行条件", "位置ベクトル", "共線条件", "成分"],
             "match": {
                 "subjectIds": {"mathC"},
@@ -951,7 +980,9 @@ def build_references() -> dict[str, Any]:
     items: list[dict[str, Any]] = []
 
     for spec in specs:
-        item = {k: v for k, v in spec.items() if k not in ("match", "query", "question_ids")}
+        item = {k: v for k, v in spec.items() if k not in ("match", "query", "question_ids", "diagramId")}
+        if spec.get("diagramId"):
+            item["diagramId"] = spec["diagramId"]
         if "question_ids" in spec and spec["question_ids"] is not None:
             qids = list(spec["question_ids"])
         else:
@@ -1053,8 +1084,21 @@ def validate_references(data: dict[str, Any]) -> list[str]:
         if not isinstance(ex, dict) or not ex.get("problem") or not ex.get("solution"):
             errors.append(f"{iid}: example must have problem and solution")
 
+        # 図解 diagramId チェック（任意フィールド）
+        diagram_id = item.get("diagramId")
+        if diagram_id is not None:
+            if not isinstance(diagram_id, str) or not diagram_id:
+                errors.append(f"{iid}: diagramId must be a non-empty string")
+            elif diagram_id not in ALLOWED_DIAGRAM_IDS:
+                errors.append(f"{iid}: unknown diagramId {diagram_id!r}")
+
         # 表記チェック
         for field_name, text in _iter_text_fields(item):
+            # [[vec:...]] トークンが不正な形式でないか検査し、検査時は安全なプレースホルダへ置換する
+            if "[[vec:" in text:
+                stripped_vec = VEC_TOKEN_RE.sub("V", text)
+                if "[[vec:" in stripped_vec or "[[" in stripped_vec:
+                    errors.append(f"{iid}.{field_name}: malformed [[vec:...]] token in {text!r}")
             for label, pat in RAW_NOTATION_PATTERNS:
                 m = pat.search(text)
                 if m:

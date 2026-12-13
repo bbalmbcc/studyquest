@@ -4229,3 +4229,96 @@ button.card:not(:disabled):active,
     transform: none;
   }
 }
+
+/* === SWARM: worker-summary-math-fix === */
+.math-vec {
+  display: inline-block;
+  position: relative;
+  padding-top: 0.38em;
+  margin: 0 0.04em;
+  line-height: 1.05;
+  vertical-align: baseline;
+}
+
+.math-vec-arrow {
+  position: absolute;
+  top: -0.02em;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.64em;
+  line-height: 1;
+  font-weight: 700;
+  color: currentColor;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.math-vec-body {
+  display: inline;
+  font-style: normal;
+  line-height: 1;
+}
+
+.ref-diagram-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-theme="dark"] .ref-diagram-card {
+  background: rgba(34, 212, 255, 0.05);
+  border-color: var(--border-color);
+}
+
+.ref-diagram-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ref-diagram-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+}
+
+.ref-diagram-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.ref-diagram-frame {
+  width: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  padding: 6px;
+  overflow: hidden;
+}
+
+.ref-diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 250px;
+}
+
+.ref-diagram-caption {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-sub);
+  margin: 0;
+}

@@ -69,6 +69,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-quad-placement",
             "category": "math",
+            "diagramId": "math-quad-placement",
             "subjectName": "数学Ⅰ",
             "unitName": "二次関数",
             "title": "2次方程式の解の配置4パターン・定数分離と文字係数",
@@ -110,17 +111,17 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
             "formulas": [
                 {"label": "ヘロンと対角線面積公式", "expr": "△ABC: S = √(s(s − a)(s − b)(s − c))（s = (a+b+c)/2）／ 一般四角形: S = ½pq sin θ"},
                 {"label": "角の二等分線の長さ", "expr": "AB = a, AC = b, BD = c, CD = d のとき 内角: AD = √(ab − cd)、外角 (a ≠ b): AD' = √(cd − ab)"},
-                {"label": "ブラーマグプタとトレミー", "expr": "円に内接する四角形 ABCD (s = (a+b+c+d)/2): S = √((s−a)(s−b)(s−c)(s−d))、AC⋅BD = AB⋅DC + AD⋅BC"},
+                {"label": "ブラーマグプタとトレミー", "expr": "円に内接する四角形 ABCD (s = (a+b+c+d)/2): S = √((s−a)(s−b)(s−c)(s−d))、AC·BD = AB·DC + AD·BC"},
                 {"label": "3直角四面体 (OA⊥OB⊥OC)", "expr": "S²_△ABC = S²_△OAB + S²_△OBC + S²_△OCA、高さ h について 1/h² = 1/a² + 1/b² + 1/c²"},
             ],
             "steps": [
                 "角の二等分線の長さは、記述で頂角が 60°・90°・120° なら「全体の面積＝左右の面積の和」、3辺既知なら比 a : b = c : d と余弦定理2回で解き、AD = √(ab − cd) は検算・マーク式に使う。",
                 "円に内接する四角形の面積や対角線は、記述では「対角の内角の和 180°」と余弦定理で cos B を求め、ブラーマグプタ・トレミーで検算する。",
-                "3直角四面体の垂線の長さ h は、記述では体積を V = (1/6)abc = (1/3)S_△ABC ⋅ h の2通りで表して求める。",
+                "3直角四面体の垂線の長さ h は、記述では体積を V = (1/6)abc = (1/3)S_△ABC · h の2通りで表して求める。",
             ],
             "example": {
                 "problem": "△ABC で AB = 6, AC = 3, ∠A = 120° とし、∠A の二等分線と BC の交点を D とするとき AD の長さを求めよ。",
-                "solution": "記述王道: △ABC = △ABD + △ACD より ½⋅6⋅3⋅sin 120° = ½⋅6⋅AD⋅sin 60° + ½⋅3⋅AD⋅sin 60° ⇒ 9 = (9/2)AD ⇒ AD = 2。裏技検算: 余弦定理より BC = √(36+9+18) = 3√7、BD = 2√7, CD = √7 なので AD = √(6⋅3 − 2√7⋅√7) = √(18 − 14) = 2。",
+                "solution": "記述王道: △ABC = △ABD + △ACD より ½·6·3·sin 120° = ½·6·AD·sin 60° + ½·3·AD·sin 60° ⇒ 9 = (9/2)AD ⇒ AD = 2。裏技検算: 余弦定理より BC = √(36+9+18) = 3√7、BD = 2√7, CD = √7 なので AD = √(6·3 − 2√7·√7) = √(18 − 14) = 2。",
             },
             "tips": "【安全度ランクC（マーク式・検算専用）】ブラーマグプタ・トレミー・角の二等分線長さ公式は共通テストの時短と記述の検算に使い、記述本文は面積分割や余弦定理など教科書標準の解法で書くのが安全。",
             "keywords": ["角の二等分線", "ヘロンの公式", "ブラーマグプタの公式", "トレミーの定理", "四平方の定理", "3直角四面体", "円に内接する四角形"],
@@ -142,7 +143,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
             "summary": "新課程で加わった「外れ値（Q₁ − 1.5×IQR 以下・Q₃ + 1.5×IQR 以上）」と「仮説検定の考え方（帰無仮説 H₀・p値・有意水準）」に加え、変量変換 u = ax + b の公式と2グループを合わせた全体の分散公式を押さえることで、共通テストの計算と正誤問題を高速かつ正確に処理できる。",
             "formulas": [
                 {"label": "四分位数と外れ値", "expr": "IQR = Q₃ − Q₁、四分位偏差 = (Q₃ − Q₁)/2、外れ値目安: Q₁ − 1.5×IQR 以下 または Q₃ + 1.5×IQR 以上"},
-                {"label": "変量変換 (u = ax + b, v = cy + d)", "expr": "ū = ax̄ + b、s_u² = a²s_x²、s_u = |a|s_x、s_uv = ac⋅s_xy、r_uv = (ac > 0 なら r_xy、ac < 0 なら −r_xy)"},
+                {"label": "変量変換 (u = ax + b, v = cy + d)", "expr": "ū = ax̄ + b、s_u² = a²s_x²、s_u = |a|s_x、s_uv = ac·s_xy、r_uv = (ac > 0 なら r_xy、ac < 0 なら −r_xy)"},
                 {"label": "和のデータ z = x + y の分散", "expr": "s_z² = s_x² + s_y² + 2s_xy = s_x² + s_y² + 2r_xy s_x s_y"},
                 {"label": "2グループ合体の分散 (個数 m, n)", "expr": "s_z² = (ms_x² + ns_y²)/(m + n) + {mn/(m + n)²}(x̄ − ȳ)²"},
             ],
@@ -204,6 +205,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-plane-geometry",
             "category": "math",
+            "diagramId": "math-circle-power",
             "subjectName": "数学A",
             "unitName": "図形の性質",
             "title": "チェバ・メネラウス・方べき・接弦定理と五心（オイラー線）",
@@ -211,13 +213,13 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
             "summary": "平面幾何の比と長さの問題は「角の二等分線比」「チェバの定理（内部の交点）」「メネラウスの定理（直線が3辺または延長と交わる）」で処理し、円が絡めば「方べきの定理」「接弦定理」「円に内接する四角形の条件」を用いる。五心では外心 O・重心 G・垂心 H が一直線上に並ぶオイラー線（OG : GH = 1 : 2）が頻出。",
             "formulas": [
                 {"label": "角の二等分線と辺の比", "expr": "内角・外角ともに AB : AC = BD : DC（内分・外分の違いに注意）"},
-                {"label": "チェバ・メネラウス", "expr": "(AR/RB)⋅(BP/PC)⋅(CQ/QA) = 1（頂点 → 分点 → 頂点 → 分点 と一筆書きで辿る）"},
-                {"label": "方べきの定理", "expr": "2弦 AB, CD の交点 P について PA⋅PB = PC⋅PD（接線 PT のときは PA⋅PB = PT²）"},
+                {"label": "チェバ・メネラウス", "expr": "(AR/RB)·(BP/PC)·(CQ/QA) = 1（頂点 → 分点 → 頂点 → 分点 と一筆書きで辿る）"},
+                {"label": "方べきの定理", "expr": "2弦 AB, CD の交点 P について PA·PB = PC·PD（接線 PT のときは PA·PB = PT²）"},
                 {"label": "接弦定理・オイラー線", "expr": "接線と弦のなす角＝その弦に対する円周角 ／ 外心 O・重心 G・垂心 H は同一直線上で OG : GH = 1 : 2"},
             ],
             "steps": [
                 "三角形の内部で3本の線分が1点で交わるときはチェバの定理、1本の直線が三角形の辺（または延長）を横切るときはメネラウスの定理を「頂点→分点→頂点」の順で適用する。",
-                "円と2直線が交わる・接する図では、相似を作らず直ちに方べきの定理 PA⋅PB = PC⋅PD（または PT²）を立てる。",
+                "円と2直線が交わる・接する図では、相似を作らず直ちに方べきの定理 PA·PB = PC·PD（または PT²）を立てる。",
                 "円に接する角の角度追跡では、接弦定理と円周角の定理・円内接四角形の対角和 180° を組み合わせる。",
             ],
             "example": {
@@ -304,6 +306,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-fig-and-eq",
             "category": "math",
+            "diagramId": "math-fig-distance",
             "subjectName": "数学Ⅱ",
             "unitName": "図形と方程式",
             "title": "点と直線の距離・束の除外の罠・通過領域の3大解法",
@@ -345,7 +348,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
             "formulas": [
                 {"label": "和から積の公式（暗記推奨）", "expr": "sin A ± sin B = 2 sin((A±B)/2) cos((A∓B)/2)、cos A + cos B = 2 cos((A+B)/2) cos((A−B)/2)、cos A − cos B = −2 sin((A+B)/2) sin((A−B)/2)"},
                 {"label": "積から和（加法定理の和・差÷2）", "expr": "sin α cos β = ½{sin(α+β)+sin(α−β)}、cos α cos β = ½{cos(α+β)+cos(α−β)}、sin α sin β = −½{cos(α+β)−cos(α−β)}"},
-                {"label": "対数の見落としやすい時短公式", "expr": "a の (logₐ M) 乗 = M、logₐ b = 1 / log_b a、log_{aᵖ}(bᵍ) = (q/p)logₐ b、logₐ b ⋅ log_b c = logₐ c"},
+                {"label": "対数の見落としやすい時短公式", "expr": "a の (logₐ M) 乗 = M、logₐ b = 1 / log_b a、log_{aᵖ}(bᵍ) = (q/p)logₐ b、logₐ b · log_b c = logₐ c"},
                 {"label": "常用対数（桁数・最高位）", "expr": "k ≦ log₁₀ N < k + 1 なら k + 1 桁、小数部分 d について log₁₀ m ≦ d < log₁₀(m + 1) なら最高位は m"},
             ],
             "steps": [
@@ -370,6 +373,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-calculus-advanced",
             "category": "math",
+            "diagramId": "math-cubic-8box",
             "subjectName": "数学Ⅱ",
             "unitName": "微分法と積分法",
             "title": "3次関数「8等分ボックス」と面積の5大公式（|a|/6〜|a|/30）",
@@ -378,8 +382,8 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
             "formulas": [
                 {"label": "3次関数の対称性 (f(x)=ax³+bx²+⋯)", "expr": "変曲点 x = −b/3a、極大＋極小 = 2f(−b/3a)、|極大 − 極小| = (|a|/2)(β − α)³"},
                 {"label": "接点・再交点と水平線の比", "expr": "接点 α・変曲点・再交点 β の距離比は 1 : 2（2α + β = −b/a）／ 変曲点水平線との交点比は 1 : √3"},
-                {"label": "2次関数系の面積 (3乗)", "expr": "2交点: |a|/6 ⋅ (β − α)³、接線と縦線: |a|/3 ⋅ (β − α)³、放物線と2接線: |a|/12 ⋅ (β − α)³（交点 x = (α+β)/2 で左右 1:1）"},
-                {"label": "3次・4次関数と等積条件", "expr": "3次関数と1接線: |a|/12 ⋅ (β − α)⁴ ／ 4次W型と二重接線: |a|/30 ⋅ (β − α)⁵ ／ 等積 S₁ = S₂ ⇒ ∫[α→γ] (f − g) dx = 0"},
+                {"label": "2次関数系の面積 (3乗)", "expr": "2交点: |a|/6 · (β − α)³、接線と縦線: |a|/3 · (β − α)³、放物線と2接線: |a|/12 · (β − α)³（交点 x = (α+β)/2 で左右 1:1）"},
+                {"label": "3次・4次関数と等積条件", "expr": "3次関数と1接線: |a|/12 · (β − α)⁴ ／ 4次W型と二重接線: |a|/30 · (β − α)⁵ ／ 等積 S₁ = S₂ ⇒ ∫[α→γ] (f − g) dx = 0"},
             ],
             "steps": [
                 "3次関数の極値和や差・再交点を求める際は 8等分ボックスで見通しを立て、記述では f'(x) = 3a(x − α)(x − β) の積分や (x − α)²(x − β) の解と係数で3行示して安全に書く。",
@@ -410,7 +414,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
             "subtitle": "連続整数積・階乗型・等差×等比の一発公式と漸化式の見分け方",
             "summary": "複雑なΣ計算は差 f(k + 1) − f(k) を作って途中を消す望遠鏡和（差分法）で因数分解済みの形を一発で得られる。またあらゆる漸化式は最終的に「等差・等比・階差」の3基本形へ帰着させるのが鉄則であり、n = 1 の成立確認と公比 r = 1 の場合分けが減点防止の要。",
             "formulas": [
-                {"label": "望遠鏡和（連続積・階乗）", "expr": "Σ[k=1→n] k(k+1) = n(n+1)(n+2)/3、Σ[k=1→n] k(k+1)(k+2) = n(n+1)(n+2)(n+3)/4、Σ[k=1→n] k⋅k! = (n+1)! − 1"},
+                {"label": "望遠鏡和（連続積・階乗）", "expr": "Σ[k=1→n] k(k+1) = n(n+1)(n+2)/3、Σ[k=1→n] k(k+1)(k+2) = n(n+1)(n+2)(n+3)/4、Σ[k=1→n] k·k! = (n+1)! − 1"},
                 {"label": "等差×等比の和（検算一発公式）", "expr": "初項 a, 公差 d, 公比 r ≠ 1: S = [a − {a + (n − 1)d}rⁿ]/(1 − r) + dr(1 − rⁿ⁻¹)/(1 − r)²"},
                 {"label": "指数型・n次式型・対数型・分数型", "expr": "指数型 aₙ₊₁ = paₙ + rⁿ ⇒ rⁿ⁺¹ で割る（p = r なら等差）／ 分数型 aₙ₊₁ = (paₙ + q)/(raₙ + s) ⇒ 特性方程式2解なら (aₙ − β)/(aₙ − α) が等比、重解なら 1/(aₙ − α) が等差"},
                 {"label": "隣接3項間・連立漸化式", "expr": "aₙ₊₂ + paₙ₊₁ + qaₙ = 0: x² + px + q = 0 の2解 α, β で aₙ₊₂ − αaₙ₊₁ = β(aₙ₊₁ − αaₙ)（重解 α は αⁿ⁺¹ で割り等差型）／ 連立: λ法または消去で3項間へ"},
@@ -422,7 +426,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
             ],
             "example": {
                 "problem": "a₁ = 3, a₂ = 4, aₙ₊₂ − 3aₙ₊₁ + 2aₙ = 0 で定められる数列 {aₙ} の一般項を求めよ。",
-                "solution": "特性方程式 x² − 3x + 2 = 0 より x = 1, 2。aₙ₊₂ − aₙ₊₁ = 2(aₙ₊₁ − aₙ) より aₙ₊₁ − aₙ = (a₂ − a₁)2ⁿ⁻¹ = 2ⁿ⁻¹（階差型、かつ他方の式 aₙ₊₂ − 2aₙ₊₁ = 1⋅(aₙ₊₁ − 2aₙ) = −2 との連立でも可）。よって aₙ = 3 + Σ[k=1→n−1] 2ᵏ⁻¹ = 2 + 2ⁿ⁻¹（n = 1 でも 2 + 1 = 3 で成立）。",
+                "solution": "特性方程式 x² − 3x + 2 = 0 より x = 1, 2。aₙ₊₂ − aₙ₊₁ = 2(aₙ₊₁ − aₙ) より aₙ₊₁ − aₙ = (a₂ − a₁)2ⁿ⁻¹ = 2ⁿ⁻¹（階差型、かつ他方の式 aₙ₊₂ − 2aₙ₊₁ = 1·(aₙ₊₁ − 2aₙ) = −2 との連立でも可）。よって aₙ = 3 + Σ[k=1→n−1] 2ᵏ⁻¹ = 2 + 2ⁿ⁻¹（n = 1 でも 2 + 1 = 3 で成立）。",
             },
             "tips": "特殊解型 aₙ₊₁ = paₙ + q で「特性方程式より α = …」と書かなくても、計算用紙で α を出して答案冒頭からいきなり aₙ₊₁ − α = p(aₙ − α) と変形を書けば減点リスクのない安全な時短（ランクA）になる。",
             "keywords": ["望遠鏡和", "差分法", "等差かける等比", "漸化式", "隣接3項間", "1次分数型", "連立漸化式", "指数型漸化式"],
@@ -437,6 +441,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-stat-inference",
             "category": "math",
+            "diagramId": "math-normal-dist",
             "subjectName": "数学B",
             "unitName": "統計的な推測",
             "title": "正規分布の「覚えるべき4数値」と信頼区間・仮説検定の完全攻略",
@@ -471,24 +476,25 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-vector-advanced",
             "category": "math",
+            "diagramId": "math-vector-lever",
             "subjectName": "数学C",
             "unitName": "ベクトル",
             "title": "てこの原理（加重重心）・正射影・空間外積と空間の平面・直線・距離",
             "subtitle": "平面面積比の瞬殺と空間ベクトルの外積4大応用・切片形",
-            "summary": "平面ベクトルでは正射影ベクトルと加重重心（てこの原理）により交点位置・面積比を連立なしで即算できる。空間ベクトルでは外積 a⃗ × b⃗ をマスターすることで、垂直な法線ベクトル・空間の三角形面積・平行六面体と四面体の体積を一括で求められる。",
+            "summary": "平面ベクトルでは正射影ベクトルと加重重心（てこの原理）により交点位置・面積比を連立なしで即算できる。空間ベクトルでは外積 [[vec:a]] × [[vec:b]] をマスターすることで、垂直な法線ベクトル・空間の三角形面積・平行六面体と四面体の体積を一括で求められる。",
             "formulas": [
-                {"label": "面積と正射影・加重重心", "expr": "S = ½√(|a⃗|²|b⃗|² − (a⃗⋅b⃗)²) = ½|x₁y₂ − x₂y₁|、正射影 OH⃗ = {(a⃗⋅b⃗)/|a⃗|²}a⃗ ／ aPA⃗ + bPB⃗ + cPC⃗ = 0⃗ ⇒ △PBC:△PCA:△PAB = a:b:c"},
-                {"label": "空間ベクトルの外積", "expr": "a⃗ × b⃗ = (a₂b₃ − a₃b₂, a₃b₁ − a₁b₃, a₁b₂ − a₂b₁) ⇒ 三角形面積 ½|a⃗ × b⃗|、四面体体積 (1/6)|(a⃗ × b⃗)⋅c⃗|"},
+                {"label": "面積と正射影・加重重心", "expr": "S = ½√(|[[vec:a]]|²|[[vec:b]]|² − ([[vec:a]]·[[vec:b]])²) = ½|x₁y₂ − x₂y₁|、正射影 [[vec:OH]] = {([[vec:a]]·[[vec:b]])/|[[vec:a]]|²}[[vec:a]] ／ a[[vec:PA]] + b[[vec:PB]] + c[[vec:PC]] = [[vec:0]] ⇒ △PBC:△PCA:△PAB = a:b:c"},
+                {"label": "空間ベクトルの外積", "expr": "[[vec:a]] × [[vec:b]] = (a₂b₃ − a₃b₂, a₃b₁ − a₁b₃, a₁b₂ − a₂b₁) ⇒ 三角形面積 ½|[[vec:a]] × [[vec:b]]|、四面体体積 (1/6)|([[vec:a]] × [[vec:b]])·[[vec:c]]|"},
                 {"label": "平面の方程式と距離", "expr": "法線 (a,b,c): ax + by + cz + d = 0 ／ 切片形: x/p + y/q + z/r = 1 ／ 点と平面の距離: |ax₁+by₁+cz₁+d|/√(a²+b²+c²)"},
                 {"label": "空間の直線の方程式", "expr": "媒介変数: x = x₀ + tl, y = y₀ + tm, z = z₀ + tn ／ 標準形 (l,m,n ≠ 0): (x − x₀)/l = (y − y₀)/m = (z − z₀)/n"},
             ],
             "steps": [
                 "平面で 2直線の交点比を求める際、マーク式や検算では共通頂点の重みを揃えて「内分比＝重みの逆比、内分点の重み＝両端の和」のてこの原理（ランクC）を使う。",
-                "空間の平面の方程式では、3点が座標軸上 (p, 0, 0), (0, q, 0), (0, 0, r) なら切片形 x/p + y/q + z/r = 1 を、一般の3点なら外積で法線ベクトル n⃗ を求める。",
-                "外積を記述で使う際は「求めた n⃗ について n⃗⋅a⃗ = 0 かつ n⃗⋅b⃗ = 0 より両方に垂直」（ランクB）と1行確認を添え、点と平面の距離は AH⃗ = kn⃗ から3行導出できるようにしておく。",
+                "空間の平面の方程式では、3点が座標軸上 (p, 0, 0), (0, q, 0), (0, 0, r) なら切片形 x/p + y/q + z/r = 1 を、一般の3点なら外積で法線ベクトル [[vec:n]] を求める。",
+                "外積を記述で使う際は「求めた [[vec:n]] について [[vec:n]]·[[vec:a]] = 0 かつ [[vec:n]]·[[vec:b]] = 0 より両方に垂直」（ランクB）と1行確認を添え、点と平面の距離は [[vec:AH]] = k[[vec:n]] から3行導出できるようにしておく。",
             ],
             "example": {
-                "problem": "△ABC で 2PA⃗ + 3PB⃗ + PC⃗ = 0⃗ のとき △PBC : △ABC を求め、また 3点 (1,0,0), (0,2,0), (0,0,3) を通る平面の方程式を求めよ。",
+                "problem": "△ABC で 2[[vec:PA]] + 3[[vec:PB]] + [[vec:PC]] = [[vec:0]] のとき △PBC : △ABC を求め、また 3点 (1,0,0), (0,2,0), (0,0,3) を通る平面の方程式を求めよ。",
                 "solution": "加重重心より △PBC : △PCA : △PAB = 2 : 3 : 1 なので △PBC : △ABC = 2 : (2+3+1) = 1 : 3。平面の方程式は切片形より x/1 + y/2 + z/3 = 1、すなわち 6x + 3y + 2z = 6。",
             },
             "tips": "空間直線の方向ベクトル (l, m, n) に 0 が含まれるときは分母 0 となるため標準形が使えない！必ず媒介変数表示に戻し、0 成分は独立に「x = 3, y = 1」のように表記する。また4点の共面条件では「3点が一直線上にない」の確認を忘れない。",
@@ -504,6 +510,7 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-conics-polar",
             "category": "math",
+            "diagramId": "math-conics-overview",
             "subjectName": "数学C",
             "unitName": "平面上の曲線と複素数平面",
             "title": "2次曲線（放物線・楕円・双曲線）・極と極線・楕円変換・極座標",
@@ -537,13 +544,14 @@ def get_math_extension_specs() -> list[dict[str, Any]]:
         {
             "id": "math-ext-complex-plane",
             "category": "math",
+            "diagramId": "math-complex-rotation",
             "subjectName": "数学C",
             "unitName": "平面上の曲線と複素数平面",
             "title": "複素数平面：極形式・図形言い換え辞典と単位円・1のn乗根",
             "subtitle": "ド・モアブル、共役消去 z̄ = 1/z による垂心と 1のn乗根4ステップ",
             "summary": "複素数平面の問題は① z と z̄ の計算（本質・簡潔）、②極形式 r(cos θ + i sin θ) とド・モアブルの定理（回転・n乗）、③ z = x + yi の座標計算の3路線から選ぶ。さらに図形条件の言い換え、単位円上の z̄ = 1/z 置換、1の n乗根の4手順を押さえれば難問にも対応できる。",
             "formulas": [
-                {"label": "実数・純虚数・回転角", "expr": "実数 ⇔ w = w̄、純虚数 ⇔ w = −w̄ かつ w ≠ 0 ／ AB⃗ から AC⃗ への回転角 = arg((γ − α)/(β − α))（実数: 共線、純虚数: 垂直）"},
+                {"label": "実数・純虚数・回転角", "expr": "実数 ⇔ w = w̄、純虚数 ⇔ w = −w̄ かつ w ≠ 0 ／ [[vec:AB]] から [[vec:AC]] への回転角 = arg((γ − α)/(β − α))（実数: 共線、純虚数: 垂直）"},
                 {"label": "直線・円・アポロニウスの円", "expr": "垂直二等分線 |z − α| = |z − β| ／ 原点中心円接線 ᾱz + αz̄ = 2r² ／ アポロニウス |z − α| : |z − β| = m : n (m ≠ n)"},
                 {"label": "共円条件・面積・正三角形", "expr": "共円: 複比 {(β−γ)(α−δ)}/{(α−γ)(β−δ)} が実数（非共線4点）／ 面積: ½|Im(z̄₁z₂)| ／ 正三角形: α²+β²+γ²−αβ−βγ−γα = 0"},
                 {"label": "単位円と 1のn乗根 (zⁿ = 1)", "expr": "|z| = 1 ⇒ z̄ = 1/z、内接△の垂心 H = α + β + γ（OG : GH = 1 : 2）／ 弦長 |1 − α| = 2 sin(頂角/2)、積 (1−α₁)⋯(1−αₙ₋₁) = n"},
@@ -590,7 +598,9 @@ def build_math_extension_items(
 
     items: list[dict[str, Any]] = []
     for spec in get_math_extension_specs():
-        item = {k: v for k, v in spec.items() if k not in ("query", "question_ids")}
+        item = {k: v for k, v in spec.items() if k not in ("query", "question_ids", "diagramId")}
+        if spec.get("diagramId"):
+            item["diagramId"] = spec["diagramId"]
         if "question_ids" in spec and spec["question_ids"] is not None:
             item["questionIds"] = list(spec["question_ids"])
         else:
@@ -680,6 +690,13 @@ def validate_math_extension() -> tuple[list[str], list[dict[str, Any]]]:
             errors.append(f"{iid}: example must have problem and solution")
         if not isinstance(item.get("keywords"), list) or not item["keywords"]:
             errors.append(f"{iid}: keywords must be non-empty")
+
+        diagram_id = item.get("diagramId")
+        if diagram_id is not None:
+            if not isinstance(diagram_id, str) or not diagram_id:
+                errors.append(f"{iid}: diagramId must be a non-empty string")
+            elif diagram_id not in br.ALLOWED_DIAGRAM_IDS:
+                errors.append(f"{iid}: unknown diagramId {diagram_id!r}")
 
         for field_name, text in br._iter_text_fields(item):
             for label, pat in br.RAW_NOTATION_PATTERNS:
