@@ -970,12 +970,16 @@ def build_references() -> dict[str, Any]:
     """data/references.json の完全なデータ構造を生成する。"""
     from generators.ref_math_ext import get_math_extension_specs
     from generators.ref_english_ext import get_english_extension_specs
+    from generators.ref_japanese_ext import get_japanese_extension_specs
+    from generators.ref_chemistry_ext import get_chemistry_extension_specs
 
     all_questions, _ = load_all_questions()
     specs = (
         build_reference_specs()
         + get_math_extension_specs()
         + get_english_extension_specs()
+        + get_japanese_extension_specs()
+        + get_chemistry_extension_specs()
     )
     items: list[dict[str, Any]] = []
 
