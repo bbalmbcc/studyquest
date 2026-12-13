@@ -49,11 +49,21 @@ window.Reference = (function () {
     return text;
   }
 
+  const VEC_TOKEN_RE = /\[\[vec:([A-Za-z0-9_′'+-]+)\]\]/g;
+
   function renderText(raw) {
-    return escapeHtml(formatDisplayText(raw));
+    const escaped = escapeHtml(formatDisplayText(raw));
+    return escaped.replace(VEC_TOKEN_RE, function (_, name) {
+      return (
+        '<span class="math-vec" aria-label="ベクトル' + name + '">' +
+          '<span class="math-vec-arrow" aria-hidden="true">→</span>' +
+          '<span class="math-vec-body">' + name + '</span>' +
+        '</span>'
+      );
+    });
   }
 
-  // 検索用に上付き・下付き・全角記号をASCII相当へ緩やかに正規化する
+  // 検索用にベクトル記法・上付き・下付き・全角記号をASCII相当へ緩やかに正規化する
   function normalizeForSearch(raw) {
     const subSupMap = {
       '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
@@ -66,6 +76,7 @@ window.Reference = (function () {
       '　': ' '
     };
     return String(raw == null ? '' : raw)
+      .replace(/\[\[vec:(.*?)\]\]/g, '$1')
       .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻₀₁₂₃₄₅₆₇₈₉ₙᵣₖₓᵧ＋−×÷≦≧　]/g, ch => subSupMap[ch] || ch)
       .replace(/\^/g, '')
       .toLowerCase()
@@ -250,6 +261,30 @@ window.Reference = (function () {
     }).join('');
   }
 
+  function renderDiagramHtml(item) {
+    if (!item || !item.diagramId) return '';
+    if (typeof window === 'undefined' || !window.RefDiagrams || typeof window.RefDiagrams.getDiagramSvg !== 'function') {
+      return '';
+    }
+    const svg = window.RefDiagrams.getDiagramSvg(item.diagramId);
+    if (!svg) return '';
+    const meta = typeof window.RefDiagrams.getDiagramMeta === 'function'
+      ? window.RefDiagrams.getDiagramMeta(item.diagramId)
+      : null;
+    const title = meta && meta.title ? meta.title : 'ビジュアル図解';
+    const caption = meta && meta.caption ? meta.caption : '';
+    return (
+      '<div class="ref-detail-section ref-diagram-card" data-diagram-id="' + escapeAttr(item.diagramId) + '">' +
+        '<div class="ref-diagram-header">' +
+          '<span class="ref-diagram-badge">図解</span>' +
+          '<span class="ref-diagram-title">' + escapeHtml(title) + '</span>' +
+        '</div>' +
+        '<div class="ref-diagram-frame">' + svg + '</div>' +
+        (caption ? '<p class="ref-diagram-caption">' + escapeHtml(caption) + '</p>' : '') +
+      '</div>'
+    );
+  }
+
   function renderDetailPanel(item) {
     const detailEl = typeof document !== 'undefined' ? document.getElementById('ref-detail-pane') : null;
     if (!detailEl) return;
@@ -306,6 +341,7 @@ window.Reference = (function () {
           '<h4 class="ref-section-heading">📌 要点・考え方</h4>' +
           '<p class="ref-summary-text">' + renderText(item.summary) + '</p>' +
         '</div>' +
+        renderDiagramHtml(item) +
         (formulasHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">📐 重要公式・ルール</h4><ul class="ref-formula-list">' + formulasHtml + '</ul></div>' : '') +
         (stepsHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">🧭 解法・読解手順</h4><ol class="ref-step-list">' + stepsHtml + '</ol></div>' : '') +
         (ex.problem ? '<div class="ref-detail-section ref-example-box"><h4 class="ref-section-heading">✏️ 例題と解法</h4><div class="ref-example-problem"><strong>【例題】</strong>' + renderText(ex.problem) + '</div><div class="ref-example-solution"><strong>【解答】</strong>' + renderText(ex.solution || '') + '</div></div>' : '') +
@@ -442,6 +478,7 @@ window.Reference = (function () {
     getAllItems,
     getActiveQuestionCount,
     formatDisplayText,
+    renderText,
     normalizeForSearch
   };
 })();

@@ -25,6 +25,11 @@ window.UI = (function () {
         navQuiz.removeAttribute('hidden');
         navQuiz.removeAttribute('aria-hidden');
       }
+      if (navQuiz.style) {
+        if (navQuiz.style.display === 'none') navQuiz.style.display = '';
+        if (navQuiz.style.opacity === '0') navQuiz.style.opacity = '';
+        if (navQuiz.style.visibility === 'hidden') navQuiz.style.visibility = '';
+      }
     } else {
       navQuiz.hidden = true;
       if (typeof navQuiz.setAttribute === 'function') {
@@ -293,6 +298,7 @@ window.UI = (function () {
     currentScreen = screenId;
     updateNavActive(screenId);
     updateFooterVisibility(screenId);
+    syncQuizTabVisibility();
 
     if (hasTransition && fadeOutMs > 0) {
       if (current.classList) {
@@ -310,6 +316,8 @@ window.UI = (function () {
 
   function setupNavigation() {
     document.querySelectorAll('[data-nav]').forEach(el => {
+      if (el._navBound) return;
+      el._navBound = true;
       el.addEventListener('click', (e) => {
         e.preventDefault();
         const targetScreen = el.dataset.nav;
@@ -369,15 +377,17 @@ window.UI = (function () {
     const isDark = theme === 'dark';
     const headerBtn = typeof document.getElementById === 'function' ? document.getElementById('btn-header-theme') : null;
     if (headerBtn) {
+      const nextModeLabel = isDark ? 'ライトモード（Light）へ切り替え' : 'ダークモード（Dark）へ切り替え';
       if (typeof headerBtn.setAttribute === 'function') {
         headerBtn.setAttribute('aria-pressed', String(isDark));
-        headerBtn.setAttribute('aria-label', isDark ? 'ライトモード（Ocean Glass）へ切り替え' : 'ダークモード（Abyss）へ切り替え');
+        headerBtn.setAttribute('aria-label', nextModeLabel);
+        headerBtn.setAttribute('title', nextModeLabel);
       }
       if (typeof headerBtn.querySelector === 'function') {
         const icon = headerBtn.querySelector('.theme-toggle-icon');
         const txt = headerBtn.querySelector('.theme-toggle-text');
         if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-        if (txt) txt.textContent = isDark ? 'Ocean Glass' : 'Abyss';
+        if (txt) txt.textContent = isDark ? 'Light' : 'Dark';
       }
     }
     const settingsToggle = typeof document.getElementById === 'function' ? document.getElementById('toggle-theme') : null;
@@ -393,21 +403,22 @@ window.UI = (function () {
 
   // --- テーマ切替（切替時の遷移滲み抑制） ---
   function applyTheme(theme) {
+    const resolvedTheme = theme === 'light' ? 'light' : 'dark';
     const root = document.documentElement;
     if (root && root.classList && typeof window.requestAnimationFrame === 'function') {
       root.classList.add('theme-switching');
-      root.setAttribute('data-theme', theme);
+      root.setAttribute('data-theme', resolvedTheme);
       void root.offsetHeight;
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => root.classList.remove('theme-switching'));
       });
     } else if (root) {
-      root.setAttribute('data-theme', theme);
+      root.setAttribute('data-theme', resolvedTheme);
     }
     const settings = window.Storage.getSettings();
-    settings.theme = theme;
+    settings.theme = resolvedTheme;
     window.Storage.saveSettings(settings);
-    syncThemeControls(theme);
+    syncThemeControls(resolvedTheme);
   }
 
   function toggleTheme() {

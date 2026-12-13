@@ -63,7 +63,7 @@ function syncStaticThemeBtn(theme) {
   var icon = btn.querySelector('.theme-toggle-icon');
   var txt = btn.querySelector('.theme-toggle-text');
   if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
-  if (txt) txt.textContent = theme === 'dark' ? 'Ocean Glass' : 'Abyss';
+  if (txt) txt.textContent = theme === 'dark' ? 'Light' : 'Dark';
   btn.setAttribute('aria-pressed', String(theme === 'dark'));
 }
 document.addEventListener('DOMContentLoaded', function(){ syncStaticThemeBtn(document.documentElement.getAttribute('data-theme') || 'dark'); });
@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', function(){ syncStaticThemeBtn(doc
       <div class="app-header-actions">
         <button type="button" class="theme-toggle-btn" id="btn-header-theme" onclick="toggleStaticTheme()" aria-label="テーマ切り替え" aria-pressed="true">
           <span class="theme-toggle-icon" aria-hidden="true">☀️</span>
-          <span class="theme-toggle-text">Ocean Glass</span>
+          <span class="theme-toggle-text">Light</span>
         </button>
       </div>
     </div>

@@ -2620,9 +2620,17 @@ window.App = (function () {
 
   function retryWrong() {
     const wrongQsAll = currentQuiz.answers.filter(a => !a.correct).map(a => currentQuiz.questions.find(q => q.id === a.questionId)).filter(Boolean);
-    if (wrongQsAll.length === 0) { UI.showToast('間違えた問題はありません！', 'success'); return; }
+    if (wrongQsAll.length === 0) {
+      UI.setQuizActive(false);
+      UI.showToast('間違えた問題はありません！', 'success');
+      return;
+    }
     const wrongQs = wrongQsAll.filter(q => !isQuestionExcluded(q.id));
-    if (wrongQs.length === 0) { UI.showToast('出題除外されていない問題がありません', 'warning'); return; }
+    if (wrongQs.length === 0) {
+      UI.setQuizActive(false);
+      UI.showToast('出題除外されていない問題がありません', 'warning');
+      return;
+    }
     currentQuiz.questions = shuffleArray(wrongQs);
     currentQuiz.currentIndex = 0;
     currentQuiz.answers = [];
@@ -3052,6 +3060,8 @@ window.App = (function () {
   function clearAllData() {
     UI.confirm('すべてのデータを削除しますか？この操作は取り消せません。', () => {
       Storage.clearAllData();
+      currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
+      UI.setQuizActive(false);
       UI.showToast('データを削除しました', 'info');
       updateWrongCountUI();
       if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
@@ -3066,7 +3076,8 @@ window.App = (function () {
   // === ナビゲーション ===
   function onNavigate(screen) {
     if (screen === 'quiz') {
-      if (!UI.isQuizActive()) {
+      if (!UI.isQuizActive() || !currentQuiz || !Array.isArray(currentQuiz.questions) || currentQuiz.questions.length === 0) {
+        UI.setQuizActive(false);
         UI.navigateTo('home');
         renderHome();
       }

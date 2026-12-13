@@ -31,7 +31,7 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 
 <script>
 (function(){
@@ -124,9 +124,9 @@
     </a>
     <div class="app-header-actions">
       <div id="syncStatus" class="sync-pill"></div>
-      <button type="button" class="theme-toggle-btn" id="btn-header-theme" onclick="App.toggleThemeFromHeader()" aria-label="テーマをライトモードへ切り替え" aria-pressed="true">
+      <button type="button" class="theme-toggle-btn" id="btn-header-theme" onclick="App.toggleThemeFromHeader()" aria-label="ライトモード（Light）へ切り替え" title="ライトモード（Light）へ切り替え" aria-pressed="true">
         <span class="theme-toggle-icon" aria-hidden="true">☀️</span>
-        <span class="theme-toggle-text">Ocean Glass</span>
+        <span class="theme-toggle-text">Light</span>
       </button>
     </div>
   </div>
@@ -405,7 +405,7 @@
 <div class="settings-section card">
   <h2>表示</h2>
   <div class="setting-row">
-    <div class="setting-info"><div class="setting-name" id="label-toggle-theme">ダークモード</div><div class="setting-desc">ダーク (Abyss) / ライト (Ocean Glass) テーマを切り替え</div></div>
+    <div class="setting-info"><div class="setting-name" id="label-toggle-theme">ダークモード</div><div class="setting-desc">ダーク (Dark) / ライト (Light) テーマを切り替え</div></div>
     <button type="button" class="toggle active" id="toggle-theme" role="switch" aria-checked="true" aria-labelledby="label-toggle-theme" onclick="App.toggleTheme(this)"></button>
   </div>
   <div class="setting-row">
@@ -748,12 +748,13 @@
 <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="modules/storage.js?v=6"></script>
-<script src="modules/ui.js?v=9"></script>
+<script src="modules/ui.js?v=10"></script>
 <script src="modules/questionGenerator.js?v=3"></script>
 <script src="modules/symbols.js?v=1"></script>
 <script src="modules/handwriting.js?v=2"></script>
+<script src="modules/ref_diagrams.js?v=1"></script>
 <script src="modules/reference.js?v=1"></script>
-<script src="script.js?v=22"></script>
+<script src="script.js?v=23"></script>
 <!-- <script type="module" src="main.js"></script> Firebase機能一時使用禁止中 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
