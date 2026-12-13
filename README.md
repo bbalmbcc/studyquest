@@ -19,10 +19,6 @@
    - 各教科とも 3 段階難易度（基礎 `334` 問 / 標準 `333` 問 / 応用 `333` 問）を均等収録し、全 20,000 問に解答非漏洩のヒント（`hint`）と解説（`explanation`）を実装しています。
 
 2. **単語帳モード（3 冊・計 3,910 語 / 自動生成 23,460 問）**
-   - **ターゲット1900 6訂版**（1,900 語 / 11,400 問）
-   - **英検準1級 単熟語EX**（1,680 語 / 10,080 問）
-   - **古文単語330**（330 語 / 1,980 問）
-   - 出題番号範囲指定・出題方向切替（英語→日本語 / 日本語→英語 / ランダム）に対応しています。
 
 3. **まとめタブ（公式・解法・暗記まとめ：全 59 項目 / 実在問題リンク 708 件）**
    - **数学（24 項目）**: 重要公式・定理・解の配置・面積公式・漸化式パターン・ベクトル・複素数平面・統計的な推測・裏技と減点対策
@@ -61,42 +57,4 @@
 - `generators/` — 問題バンク構築・ヒント生成（`add_hints.py`）・Unicode 記号整形（`format_symbols.py`）・まとめ生成（`build_references.py`, `ref_math_ext.py`, `ref_english_ext.py`）スクリプト群
 - `tests/` — Node.js ユニットテスト群（`handwriting.test.js`, `srs_review.test.js`, `hint.test.js`, `favorites_exclude.test.js`, `symbols.test.js`, `list_by_unit.test.js`, `reference_tab.test.js`）
 
----
 
-## ローカル起動方法
-
-1. **前提**
-   - Python 3.10+（静的ファイル配信および `generators/*.py` 実行用）
-2. **操作**
-   ```bash
-   python -m http.server 8000
-   ```
-   起動後、ブラウザで `http://localhost:8000/` を開きます。
-3. **期待結果**
-   - `index.html`、各 `data/*.json`、および `modules/*.js` が HTTP `200 OK` で読み込まれ、Manabits のホーム・教科・まとめ・設定画面が利用できます。
-
----
-
-## テスト・データ検証手順
-
-1. **前提**
-   - Node.js および Python 3.10+ がインストールされており、リポジトリルートにいること
-2. **操作**
-   ```bash
-   # JS ユニットテスト（全 7 スイート）
-   node tests/handwriting.test.js
-   node tests/srs_review.test.js
-   node tests/hint.test.js
-   node tests/favorites_exclude.test.js
-   node tests/symbols.test.js
-   node tests/list_by_unit.test.js
-   node tests/reference_tab.test.js
-
-   # データ・表記・ヒント・まとめ整合性監査
-   python generators/format_symbols.py --check
-   python generators/add_hints.py --check
-   python generators/build_references.py --check
-   ```
-3. **期待結果**
-   - 7 つの `tests/*.test.js` がすべて終了コード `0`（`FAIL=0`）で合格すること
-   - Python による `--check` 監査がすべて終了コード `0`（記号不備・ヒント解答リーク・リンク切れ `0` 件）で完了すること
