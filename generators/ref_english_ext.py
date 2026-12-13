@@ -806,7 +806,11 @@ def validate_english_extension() -> list[str]:
     existing_items: list[dict[str, Any]] = []
     if OUTPUT_PATH.exists():
         existing_data = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
-        existing_items = existing_data.get("items", [])
+        # 統合済みの eng-ext-* 自体は除外し、ベース項目との衝突のみ検査する
+        existing_items = [
+            it for it in (existing_data.get("items") or [])
+            if isinstance(it, dict) and not str(it.get("id", "")).startswith("eng-ext-")
+        ]
 
     payload = {
         "version": 1,

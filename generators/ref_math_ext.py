@@ -638,9 +638,13 @@ def validate_math_extension() -> tuple[list[str], list[dict[str, Any]]]:
     existing_data: dict[str, Any] = {"version": 1, "categories": br.CATEGORIES, "items": []}
     if REFERENCES_PATH.exists():
         existing_data = json.loads(REFERENCES_PATH.read_text(encoding="utf-8"))
-        existing_items = list(existing_data.get("items") or [])
-        existing_ids = {it.get("id") for it in existing_items if isinstance(it, dict) and it.get("id")}
-        existing_titles = {it.get("title") for it in existing_items if isinstance(it, dict) and it.get("title")}
+        # 統合済みの math-ext-* 自体は除外し、ベース項目との衝突のみ検査する
+        existing_items = [
+            it for it in (existing_data.get("items") or [])
+            if isinstance(it, dict) and not str(it.get("id", "")).startswith("math-ext-")
+        ]
+        existing_ids = {it.get("id") for it in existing_items if it.get("id")}
+        existing_titles = {it.get("title") for it in existing_items if it.get("title")}
 
     seen_ext_ids: set[str] = set()
     seen_ext_titles: set[str] = set()
