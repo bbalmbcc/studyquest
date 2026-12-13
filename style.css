@@ -460,22 +460,20 @@ textarea:focus-visible,
   gap: 4px;
   position: relative;
 }
-.bottom-nav .nav-item[hidden] {
+.bottom-nav .nav-item[hidden],
+.bottom-nav .nav-item[aria-hidden="true"] {
   display: none !important;
 }
-.bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
+.bottom-nav .nav-item[data-nav="quiz"]:not([hidden]):not([aria-hidden="true"]) {
+  display: flex;
+  opacity: 1;
+  visibility: visible;
   transition:
     transform var(--dur-base) var(--ease-out),
     opacity var(--dur-base) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
-}
-@starting-style {
-  .bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
-    opacity: 0;
-    transform: translateY(6px) scale(0.95);
-  }
 }
 .nav-item::before {
   content: '';
@@ -2167,14 +2165,11 @@ button.card:not(:disabled):active,
     transition: opacity 140ms ease-out;
   }
 
-  .bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
+  .bottom-nav .nav-item[data-nav="quiz"]:not([hidden]):not([aria-hidden="true"]) {
+    display: flex;
+    opacity: 1;
+    visibility: visible;
     transition: opacity 140ms ease-out;
-  }
-  @starting-style {
-    .bottom-nav .nav-item[data-nav="quiz"]:not([hidden]) {
-      opacity: 0;
-      transform: none;
-    }
   }
   .nav-item::before,
   .nav-item svg,
