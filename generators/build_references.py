@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 DATA_DIR = REPO_ROOT / "data"
 OUTPUT_PATH = DATA_DIR / "references.json"
 
@@ -937,21 +939,34 @@ def build_reference_specs() -> list[dict[str, Any]]:
 
 def build_references() -> dict[str, Any]:
     """data/references.json の完全なデータ構造を生成する。"""
+    from generators.ref_math_ext import get_math_extension_specs
+    from generators.ref_english_ext import get_english_extension_specs
+
     all_questions, _ = load_all_questions()
-    specs = build_reference_specs()
+    specs = (
+        build_reference_specs()
+        + get_math_extension_specs()
+        + get_english_extension_specs()
+    )
     items: list[dict[str, Any]] = []
 
     for spec in specs:
-        m = spec["match"]
-        qids = select_matching_question_ids(
-            all_questions,
-            subject_ids=m["subjectIds"],
-            unit_ids=m.get("unitIds"),
-            include_regex=m["include"],
-            exclude_regex=m.get("exclude"),
-            limit=12,
-        )
-        item = {k: v for k, v in spec.items() if k != "match"}
+        item = {k: v for k, v in spec.items() if k not in ("match", "query", "question_ids")}
+        if "question_ids" in spec and spec["question_ids"] is not None:
+            qids = list(spec["question_ids"])
+        else:
+            m = spec.get("match") or spec.get("query") or {}
+            subject_ids = set(m.get("subjectIds") or m.get("subject_ids") or ())
+            raw_units = m.get("unitIds") or m.get("unit_ids")
+            unit_ids = set(raw_units) if raw_units else None
+            qids = select_matching_question_ids(
+                all_questions,
+                subject_ids=subject_ids,
+                unit_ids=unit_ids,
+                include_regex=m.get("include") or m.get("include_regex") or "",
+                exclude_regex=m.get("exclude") or m.get("exclude_regex"),
+                limit=int(m.get("limit", 12)),
+            )
         item["questionIds"] = qids
         items.append(item)
 
