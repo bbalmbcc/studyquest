@@ -2,6 +2,9 @@
  * Manabits（マナビッツ） - メインアプリケーション
  */
 window.App = (function () {
+  const FEATURE_FLAGS = Object.freeze({
+    enableFirebaseSync: false
+  });
   let subjects = [];
   let allQuestions = [];
   let currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
@@ -21,6 +24,8 @@ window.App = (function () {
   const QLIST_OTHER_UNIT_ID = '__other__';
   let vocabCache = {};
   let referenceData = { categories: [], items: [] };
+  let selectedCountPreset = null;
+  let activeWebSearchController = null;
 
   function isQuestionFavorite(questionId) {
     return Boolean(
@@ -110,13 +115,43 @@ window.App = (function () {
     return cfg.maxNum;
   }
 
+  // 廃止されたAIモデル・旧クオータ系LocalStorageキー（APIキー・学習履歴は保持）
+  const OBSOLETE_AI_STORAGE_KEYS = [
+    'manabits_geminiModel',
+    'studyquest_geminiModel',
+    'quizApp_aiModel',
+    'manabits_aiModel',
+    'studyquest_aiModel',
+    'manabits_geminiSearchCount',
+    'studyquest_geminiSearchCount',
+    'manabits_geminiRPM',
+    'studyquest_geminiRPM'
+  ];
+
+  function cleanupLegacyAiStorage() {
+    if (typeof localStorage === 'undefined') return;
+    for (const key of OBSOLETE_AI_STORAGE_KEYS) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    }
+  }
+
+  function applyFeatureFlags() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    document.querySelectorAll('[data-feature-flag]').forEach(el => {
+      const flagName = el.getAttribute('data-feature-flag');
+      const enabled = flagName ? Boolean(FEATURE_FLAGS[flagName]) : false;
+      el.hidden = !enabled;
+      el.setAttribute('aria-hidden', String(!enabled));
+    });
+  }
+
   // 旧ブランド（StudyQuest）のLocalStorageキーをManabits用へ安全に引き継ぐ
   function migrateLegacyStorageKeys() {
     if (typeof localStorage === 'undefined') return;
     const keyPairs = [
       ['studyquest_geminiApiKey', 'manabits_geminiApiKey'],
-      ['studyquest_geminiSearchCount', 'manabits_geminiSearchCount'],
-      ['studyquest_geminiRPM', 'manabits_geminiRPM'],
       ['studyquest_firebaseConfig', 'manabits_firebaseConfig']
     ];
     for (const [oldKey, newKey] of keyPairs) {
@@ -127,18 +162,22 @@ window.App = (function () {
         }
       } catch (e) {}
     }
+    cleanupLegacyAiStorage();
   }
 
   // === 初期化 ===
   async function init() {
     migrateLegacyStorageKeys();
+    applyFeatureFlags();
     UI.init();
+    if (typeof window !== 'undefined' && window.ContactEmail && typeof window.ContactEmail.init === 'function') {
+      window.ContactEmail.init();
+    }
     await loadData();
     renderHome();
     renderSubjects();
     initSettings();
     populateGenerateModal();
-    // Firebase同期はmain.js (ES Module) が担当
   }
 
   // 単語帳データから決定論的に問題群を構築する（VOCAB_BOOK_CONFIG共通）
@@ -852,6 +891,85 @@ window.App = (function () {
     return { start, end };
   }
 
+  function validateSetupRange(autoFixInputs = false) {
+    const feedbackEl = typeof document !== 'undefined' ? document.getElementById('setup-range-feedback') : null;
+    if (!getVocabBookConfig(selectedSubjectId)) {
+      if (feedbackEl) {
+        feedbackEl.hidden = true;
+        feedbackEl.textContent = '';
+      }
+      return true;
+    }
+    const maxNum = getSubjectMaxWordNum(selectedSubjectId) || 1900;
+    const startEl = document.getElementById('setup-range-start');
+    const endEl = document.getElementById('setup-range-end');
+    const rawStart = startEl ? parseInt(startEl.value, 10) : NaN;
+    const rawEnd = endEl ? parseInt(endEl.value, 10) : NaN;
+    const norm = getSetupRange(selectedSubjectId);
+    const hasRawNumbers = !isNaN(rawStart) && !isNaN(rawEnd);
+    const isInverted = hasRawNumbers && rawStart > rawEnd;
+    const outOfBounds = hasRawNumbers && (rawStart < 1 || rawEnd < 1 || rawStart > maxNum || rawEnd > maxNum);
+
+    if (autoFixInputs && startEl && endEl) {
+      startEl.value = norm.start;
+      endEl.value = norm.end;
+    }
+
+    if (feedbackEl) {
+      if (isInverted) {
+        feedbackEl.textContent = autoFixInputs
+          ? `開始番号が終了番号より大きかったため ${norm.start}〜${norm.end} に自動補正しました`
+          : `開始番号 (${rawStart}) が終了番号 (${rawEnd}) を超えています（自動補正して ${norm.start}〜${norm.end} で計算します）`;
+        feedbackEl.hidden = false;
+      } else if (autoFixInputs && outOfBounds) {
+        feedbackEl.textContent = `範囲は 1〜${maxNum} の間に補正しました（No.${norm.start}〜${norm.end}）`;
+        feedbackEl.hidden = false;
+      } else {
+        feedbackEl.hidden = true;
+        feedbackEl.textContent = '';
+      }
+    }
+    return !isInverted;
+  }
+
+  function syncSetupCountPresetButtons(currentVal, poolLength) {
+    const presetContainer = typeof document !== 'undefined' ? document.getElementById('setup-count-presets') : null;
+    if (!presetContainer || typeof presetContainer.querySelectorAll !== 'function') return;
+    const allTarget = poolLength > 0 ? Math.min(500, poolLength) : null;
+    presetContainer.querySelectorAll('.setup-count-preset-btn').forEach(btn => {
+      const presetKey = btn.dataset ? btn.dataset.count : '';
+      let active = false;
+      if (presetKey === 'all') {
+        active = selectedCountPreset === 'all' && allTarget !== null && currentVal === allTarget;
+      } else {
+        const presetNum = parseInt(presetKey, 10);
+        active = selectedCountPreset !== 'all' && !isNaN(presetNum) && currentVal === presetNum;
+      }
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function setSetupQuestionCount(preset) {
+    const pool = getFilteredSetupPool();
+    let targetCount;
+    if (preset === 'all') {
+      selectedCountPreset = 'all';
+      targetCount = pool.length > 0 ? Math.max(1, Math.min(500, pool.length)) : 10;
+    } else {
+      const parsed = parseInt(preset, 10);
+      if (isNaN(parsed) || parsed < 1) return;
+      selectedCountPreset = String(parsed);
+      targetCount = Math.max(1, Math.min(500, parsed));
+    }
+    const setupCountNum = document.getElementById('setup-count-num');
+    const setupCountRange = document.getElementById('setup-count-range');
+    if (setupCountNum) setupCountNum.value = targetCount;
+    if (setupCountRange) setupCountRange.value = Math.min(targetCount, 200);
+    updateQuestionCount(targetCount);
+    updateFilterSummary();
+  }
+
   /**
    * 出題タイプ指定（'all' / 単一文字列 / Array / Set）をフィルタ用 Set（全選択時は null）へ正規化する
    */
@@ -951,6 +1069,7 @@ window.App = (function () {
     document.querySelectorAll('#filter-direction-group [data-dir]').forEach(b => b.classList.toggle('active', b.dataset.dir === 'random'));
 
     // 出題数の初期化と双方向同期
+    selectedCountPreset = null;
     const settings = Storage.getSettings() || {};
     const parsedSettingCount = parseInt(settings.questionCount, 10);
     const initialCount = !isNaN(parsedSettingCount) && parsedSettingCount >= 1 ? parsedSettingCount : 10;
@@ -963,6 +1082,7 @@ window.App = (function () {
     if (setupCountNum) {
       setupCountNum.value = initialCount;
       setupCountNum.oninput = function () {
+        selectedCountPreset = null;
         const raw = parseInt(this.value, 10);
         if (isNaN(raw)) return;
         const clamped = Math.max(1, Math.min(500, raw));
@@ -972,6 +1092,7 @@ window.App = (function () {
         updateFilterSummary();
       };
       setupCountNum.onchange = function () {
+        selectedCountPreset = null;
         const raw = parseInt(this.value, 10);
         const cur = parseInt((Storage.getSettings() || {}).questionCount, 10);
         const fallback = !isNaN(cur) && cur >= 1 ? cur : 10;
@@ -984,6 +1105,7 @@ window.App = (function () {
     if (setupCountRange) {
       setupCountRange.value = Math.min(initialCount, 200);
       setupCountRange.oninput = function () {
+        selectedCountPreset = null;
         const raw = parseInt(this.value, 10);
         const clamped = isNaN(raw) ? 10 : Math.max(1, Math.min(200, raw));
         syncQuestionCountControls(clamped, true);
@@ -1025,14 +1147,18 @@ window.App = (function () {
         rangeEndEl.max = maxNum;
         rangeStartEl.value = 1;
         rangeEndEl.value = maxNum;
-        const syncRangeInput = () => {
+        const syncRangeInput = (autoFix) => {
           unitSelect.value = 'all';
+          validateSetupRange(autoFix);
           updateFilterSummary();
         };
-        rangeStartEl.oninput = syncRangeInput;
-        rangeEndEl.oninput = syncRangeInput;
+        rangeStartEl.oninput = () => syncRangeInput(false);
+        rangeEndEl.oninput = () => syncRangeInput(false);
+        rangeStartEl.onchange = () => syncRangeInput(true);
+        rangeEndEl.onchange = () => syncRangeInput(true);
       }
     }
+    validateSetupRange(false);
 
     // 単語帳教科の場合は「単語一覧を見る」ボタンを表示
     const vocabBtn = document.getElementById('btn-vocab-list');
@@ -1058,6 +1184,7 @@ window.App = (function () {
             rangeEndEl.value = maxN;
           }
         }
+        validateSetupRange(false);
       }
       updateFilterSummary();
     };
@@ -1152,13 +1279,52 @@ window.App = (function () {
     }
 
     const setupCountNum = document.getElementById('setup-count-num');
+    const setupCountRange = document.getElementById('setup-count-range');
     const settingsCount = parseInt((Storage.getSettings() || {}).questionCount, 10);
+    if (selectedCountPreset === 'all' && pool.length > 0) {
+      const syncedAll = Math.max(1, Math.min(500, pool.length));
+      if (setupCountNum) setupCountNum.value = syncedAll;
+      if (setupCountRange) setupCountRange.value = Math.min(syncedAll, 200);
+    }
     const rawCount = setupCountNum ? parseInt(setupCountNum.value, 10) : NaN;
     const requestedCount = !isNaN(rawCount)
       ? rawCount
       : (!isNaN(settingsCount) && settingsCount >= 1 ? settingsCount : 10);
     const effectiveQuizCount = pool.length > 0 ? Math.min(pool.length, Math.max(1, requestedCount)) : 0;
     if (summaryQuizCount) summaryQuizCount.textContent = effectiveQuizCount + '問';
+    syncSetupCountPresetButtons(requestedCount, pool.length);
+
+    const startBtn = typeof document !== 'undefined' ? document.getElementById('btn-start-quiz-setup') : null;
+    const emptyWarnEl = typeof document !== 'undefined' ? document.getElementById('setup-empty-warning') : null;
+    if (pool.length === 0) {
+      if (startBtn) {
+        startBtn.disabled = true;
+        if (typeof startBtn.setAttribute === 'function') startBtn.setAttribute('aria-disabled', 'true');
+      }
+      if (emptyWarnEl) {
+        const isFavOnly = getSetupFavoritesOnlyState();
+        if (isFavOnly) {
+          const favBeforeExcl = getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: false });
+          emptyWarnEl.textContent = favBeforeExcl.length > 0
+            ? 'お気に入り問題がすべて出題除外されています。問題一覧から除外設定を確認してください。'
+            : 'お気に入り登録された問題が条件内にありません。お気に入り解除または条件を変更してください。';
+        } else {
+          const allMatching = getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: true });
+          emptyWarnEl.textContent = allMatching.length > 0
+            ? '条件内の問題がすべて出題除外されています。問題一覧から除外設定を変更してください。'
+            : '条件に一致する問題がありません。単元・難易度・タイプ等の条件を変更してください。';
+        }
+        emptyWarnEl.hidden = false;
+      }
+    } else {
+      if (startBtn) {
+        startBtn.disabled = false;
+        if (typeof startBtn.setAttribute === 'function') startBtn.setAttribute('aria-disabled', 'false');
+      }
+      if (emptyWarnEl) {
+        emptyWarnEl.hidden = true;
+      }
+    }
 
     if (unitStatsHint) {
       const subj = subjects.find(s => s.id === selectedSubjectId);
@@ -1225,6 +1391,7 @@ window.App = (function () {
 
   // === クイズエンジン ===
   function startQuizFromSetup() {
+    validateSetupRange(true);
     const unitEl = document.getElementById('setup-unit');
     const unitId = unitEl ? unitEl.value : 'all';
     const isFavOnly = getSetupFavoritesOnlyState();
@@ -1233,6 +1400,7 @@ window.App = (function () {
       : (isFavOnly ? { favoritesOnly: true } : null);
     const pool = getFilteredSetupPool();
     if (pool.length === 0) {
+      updateFilterSummary();
       if (isFavOnly) {
         const favBeforeExcl = getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: false });
         UI.showToast(
@@ -2971,6 +3139,7 @@ window.App = (function () {
 
   // === 設定 ===
   function initSettings() {
+    applyFeatureFlags();
     const s = Storage.getSettings();
     const themeToggle = document.getElementById('toggle-theme');
     const expToggle = document.getElementById('toggle-explanation');
@@ -2984,8 +3153,11 @@ window.App = (function () {
       expToggle.classList.toggle('active', showExp);
       if (typeof expToggle.setAttribute === 'function') expToggle.setAttribute('aria-checked', String(showExp));
     }
-    renderFirebaseStatus();
-    document.getElementById('storage-usage').textContent = Storage.getStorageUsage().formatted;
+    if (FEATURE_FLAGS.enableFirebaseSync) {
+      renderFirebaseStatus();
+    }
+    const storageUsageEl = document.getElementById('storage-usage');
+    if (storageUsageEl) storageUsageEl.textContent = Storage.getStorageUsage().formatted;
     renderApiKeyStatus();
   }
 
@@ -3088,7 +3260,9 @@ window.App = (function () {
     if (screen === 'reference' && typeof window !== 'undefined' && window.Reference && typeof window.Reference.render === 'function') {
       window.Reference.render();
     }
-    if (screen === 'settings') { initSettings(); document.getElementById('storage-usage').textContent = Storage.getStorageUsage().formatted; }
+    if (screen === 'settings') {
+      initSettings();
+    }
   }
 
   // === クラウド同期 ===
@@ -3275,39 +3449,74 @@ window.App = (function () {
     }).join('');
   }
 
-  // === Gemini API + Search Grounding 設定 ===
+  // === Gemini API + Search Grounding 設定 (Gemini 4 Hydrogen 一本化) ===
   const GEMINI_API_KEY_STORAGE = 'manabits_geminiApiKey';
-  const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+  const GEMINI_AI_CONFIG = Object.freeze({
+    displayName: 'Gemini 4 Hydrogen',
+    modelId: 'gemini-4-hydrogen',
+    endpointBase: 'https://generativelanguage.googleapis.com/v1beta/models'
+  });
 
   function getGeminiApiKey() {
-    return localStorage.getItem(GEMINI_API_KEY_STORAGE) || '';
+    if (typeof localStorage === 'undefined') return '';
+    return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+  }
+
+  function setApiKeyVisibility(visible) {
+    const input = typeof document !== 'undefined' ? document.getElementById('api-key-input') : null;
+    const toggleBtn = typeof document !== 'undefined' ? document.getElementById('btn-toggle-api-key-visibility') : null;
+    const isVisible = Boolean(visible);
+    if (input) input.type = isVisible ? 'text' : 'password';
+    if (toggleBtn) {
+      toggleBtn.textContent = isVisible ? '🙈 隠す' : '👁️ 表示';
+      if (typeof toggleBtn.setAttribute === 'function') {
+        toggleBtn.setAttribute('aria-label', isVisible ? 'APIキーを隠す' : 'APIキーを表示');
+        toggleBtn.setAttribute('aria-pressed', String(isVisible));
+      }
+    }
+  }
+
+  function toggleApiKeyVisibility() {
+    const input = typeof document !== 'undefined' ? document.getElementById('api-key-input') : null;
+    if (!input) return;
+    setApiKeyVisibility(input.type === 'password');
   }
 
   function setGeminiApiKey(key) {
-    if (key) {
-      localStorage.setItem(GEMINI_API_KEY_STORAGE, key.trim());
-    } else {
-      localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+    if (typeof localStorage !== 'undefined') {
+      if (key && String(key).trim()) {
+        localStorage.setItem(GEMINI_API_KEY_STORAGE, String(key).trim());
+      } else {
+        localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+        try {
+          localStorage.removeItem('studyquest_geminiApiKey');
+        } catch (e) {}
+      }
     }
+    setApiKeyVisibility(false);
     renderApiKeyStatus();
   }
 
-  function getGeminiEndpoint(modelOverride) {
-    const key = getGeminiApiKey();
-    const model = modelOverride || DEFAULT_GEMINI_MODEL;
-    return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+  function getGeminiEndpoint() {
+    return `${GEMINI_AI_CONFIG.endpointBase}/${GEMINI_AI_CONFIG.modelId}:generateContent`;
   }
 
   function renderApiKeyStatus() {
     const container = document.getElementById('api-key-status');
-    if (!container) return;
+    const deleteBtn = document.getElementById('btn-delete-api-key');
     const key = getGeminiApiKey();
+    if (deleteBtn) {
+      deleteBtn.disabled = !key;
+      if (typeof deleteBtn.setAttribute === 'function') {
+        deleteBtn.setAttribute('aria-disabled', String(!key));
+      }
+    }
+    if (!container) return;
     if (key) {
       const masked = key.slice(0, 8) + '••••••••' + key.slice(-4);
       container.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
         '<span style="color:var(--correct);font-weight:600">✅ 設定済み</span>' +
         '<code style="font-size:0.8rem;background:var(--bg-subtle);border:1px solid var(--border-color);padding:4px 10px;border-radius:6px;color:var(--text-muted)">' + escapeHtml(masked) + '</code>' +
-        '<button class="btn btn-sm btn-danger" onclick="App.deleteApiKey()" style="padding:6px 14px;font-size:0.8rem">🗑️ 削除</button>' +
         '</div>';
     } else {
       container.innerHTML = '<span style="color:var(--warning);font-weight:600">⚠️ 未設定 — AI検索を使用するにはAPIキーを入力してください</span>';
@@ -3326,68 +3535,52 @@ window.App = (function () {
   }
 
   function deleteApiKey() {
-    UI.confirm('Gemini APIキーを削除しますか？AI検索機能が使えなくなります。', () => {
-      setGeminiApiKey(null);
-      UI.showToast('APIキーを削除しました', 'info');
+    const input = document.getElementById('api-key-input');
+    if (input) input.value = '';
+    setGeminiApiKey(null);
+    UI.showToast('APIキーを削除しました', 'info');
+  }
+
+  function createAbortError() {
+    const err = new Error('ユーザーによってAI検索がキャンセルされました');
+    err.name = 'AbortError';
+    err.status = -1;
+    return err;
+  }
+
+  function waitWithAbort(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal && signal.aborted) {
+        reject(createAbortError());
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (signal && typeof signal.removeEventListener === 'function') {
+          signal.removeEventListener('abort', onAbort);
+        }
+        resolve();
+      }, ms);
+      function onAbort() {
+        clearTimeout(timer);
+        if (signal && typeof signal.removeEventListener === 'function') {
+          signal.removeEventListener('abort', onAbort);
+        }
+        reject(createAbortError());
+      }
+      if (signal && typeof signal.addEventListener === 'function') {
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
     });
   }
-  const SEARCH_COUNT_KEY = 'manabits_geminiSearchCount';
-  const SEARCH_RPM_KEY = 'manabits_geminiRPM';
-  const DAILY_LIMIT = 1500;  // 無料枠: 1日1500リクエスト
-  const RPM_LIMIT = 15;      // 無料枠: 1分間15リクエスト
 
-  function getSearchCount() {
-    const data = JSON.parse(localStorage.getItem(SEARCH_COUNT_KEY) || '{}');
-    const today = new Date().toISOString().slice(0, 10);
-    if (data.date !== today) return { date: today, count: 0 };
-    return data;
-  }
-
-  function incrementSearchCount() {
-    const data = getSearchCount();
-    data.count++;
-    localStorage.setItem(SEARCH_COUNT_KEY, JSON.stringify(data));
-    // RPM追跡
-    const now = Date.now();
-    const rpmData = JSON.parse(localStorage.getItem(SEARCH_RPM_KEY) || '[]');
-    rpmData.push(now);
-    // 1分以上前のものを除去
-    const filtered = rpmData.filter(t => now - t < 60000);
-    localStorage.setItem(SEARCH_RPM_KEY, JSON.stringify(filtered));
-    updateSearchRemaining();
-  }
-
-  function checkRPMLimit() {
-    const now = Date.now();
-    const rpmData = JSON.parse(localStorage.getItem(SEARCH_RPM_KEY) || '[]');
-    const recent = rpmData.filter(t => now - t < 60000);
-    return recent.length < RPM_LIMIT;
-  }
-
-  function getRPMWaitTime() {
-    const now = Date.now();
-    const rpmData = JSON.parse(localStorage.getItem(SEARCH_RPM_KEY) || '[]');
-    const recent = rpmData.filter(t => now - t < 60000);
-    if (recent.length < RPM_LIMIT) return 0;
-    const oldest = Math.min(...recent);
-    return Math.ceil((oldest + 60000 - now) / 1000);
-  }
-
-  function updateSearchRemaining() {
-    const data = getSearchCount();
-    const remaining = Math.max(0, DAILY_LIMIT - data.count);
-    const el = document.getElementById('web-search-remaining');
-    if (el) el.textContent = remaining;
-    const rpmEl = document.getElementById('web-search-rpm');
-    if (rpmEl) {
-      const now = Date.now();
-      const rpmData = JSON.parse(localStorage.getItem(SEARCH_RPM_KEY) || '[]');
-      const recentCount = rpmData.filter(t => now - t < 60000).length;
-      rpmEl.textContent = Math.max(0, RPM_LIMIT - recentCount);
+  function cancelWebSearch() {
+    if (activeWebSearchController) {
+      activeWebSearchController.abort();
+      activeWebSearchController = null;
     }
   }
 
-  async function callGeminiAPI(prompt, useGrounding, statusEl, modelOverride) {
+  async function callGeminiAPI(prompt, useGrounding, statusEl, signal) {
     const requestBody = {
       contents: [{
         role: 'user',
@@ -3402,29 +3595,47 @@ window.App = (function () {
       requestBody.tools = [{ google_search: {} }];
     }
 
-    const maxRetries = 3;
-    const baseDelay = 5000; // 5秒
+    const maxRetries = 2;
+    const baseDelay = 4000;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      if (signal && signal.aborted) {
+        throw createAbortError();
+      }
       if (attempt > 0) {
-        const delay = baseDelay * Math.pow(2, attempt - 1); // 5s, 10s, 20s
+        const delay = baseDelay * Math.pow(2, attempt - 1);
         const delaySec = Math.round(delay / 1000);
         if (statusEl) {
-          statusEl.innerHTML = '<div class="web-search-loading"><div class="spinner"></div> レート制限中... ' + delaySec + '秒後にリトライします (試行 ' + (attempt + 1) + '/' + (maxRetries + 1) + ')</div>';
+          statusEl.innerHTML = '<div class="web-search-loading"><span><div class="spinner"></div> レート制限中... ' + delaySec + '秒後にリトライします (試行 ' + (attempt + 1) + '/' + (maxRetries + 1) + ')</span>' +
+            '<button type="button" class="btn btn-sm btn-secondary" id="btn-web-search-cancel" onclick="App.cancelWebSearch()">キャンセル</button></div>';
         }
-        await new Promise(r => setTimeout(r, delay));
+        await waitWithAbort(delay, signal);
         if (statusEl) {
-          statusEl.innerHTML = '<div class="web-search-loading"><div class="spinner"></div> リトライ中... (試行 ' + (attempt + 1) + '/' + (maxRetries + 1) + ')</div>';
+          statusEl.innerHTML = '<div class="web-search-loading"><span><div class="spinner"></div> ' + escapeHtml(GEMINI_AI_CONFIG.displayName) + ' にリトライ中... (試行 ' + (attempt + 1) + '/' + (maxRetries + 1) + ')</span>' +
+            '<button type="button" class="btn btn-sm btn-secondary" id="btn-web-search-cancel" onclick="App.cancelWebSearch()">キャンセル</button></div>';
         }
       }
 
-      const endpoint = getGeminiEndpoint(modelOverride);
-      if (!endpoint || !getGeminiApiKey()) throw { status: 0, message: 'APIキーが設定されていません。設定画面でAPIキーを入力してください。' };
-      const res = await fetch(endpoint, {
+      const apiKey = getGeminiApiKey();
+      const endpoint = getGeminiEndpoint();
+      if (!endpoint || !apiKey) {
+        throw { status: 0, message: 'APIキーが設定されていません。設定画面でAPIキーを入力してください。' };
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw { status: 0, message: '現在オフラインのためAI検索を実行できません。ネットワーク接続を確認してください。' };
+      }
+
+      const fetchOptions = {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
         body: JSON.stringify(requestBody)
-      });
+      };
+      if (signal) fetchOptions.signal = signal;
+
+      const res = await fetch(endpoint, fetchOptions);
 
       if (res.ok) {
         return await res.json();
@@ -3435,43 +3646,63 @@ window.App = (function () {
         const detail = errData.error?.message || '';
         console.warn('Gemini 429 (attempt ' + (attempt + 1) + '):', detail);
         if (attempt === maxRetries) {
-          throw { status: 429, message: detail || 'レート制限', retried: true };
+          throw { status: 429, message: detail || 'レート制限 (HTTP 429) を超過しました。しばらく待ってから再度お試しください。', retried: true };
         }
         continue;
       }
 
-      // 429以外のエラー
       const errData = await res.json().catch(() => ({}));
-      throw { status: res.status, message: errData.error?.message || 'HTTP ' + res.status };
+      const rawMsg = errData.error?.message || '';
+      if (res.status === 404) {
+        throw {
+          status: 404,
+          message: `モデル (${GEMINI_AI_CONFIG.modelId}) またはAPIエンドポイントが見つかりませんでした (HTTP 404)。${rawMsg ? '詳細: ' + rawMsg : ''}`.trim()
+        };
+      }
+      throw { status: res.status, message: rawMsg || 'HTTP ' + res.status };
     }
   }
 
   async function searchWeb() {
-    const query = document.getElementById('web-search-query').value.trim();
-    if (!query) { UI.showToast('検索キーワードを入力してください', 'warning'); return; }
-
-    if (!getGeminiApiKey()) {
-      UI.showToast('APIキーが設定されていません。設定画面で入力してください', 'error');
-      return;
-    }
-
-    const searchData = getSearchCount();
-    if (searchData.count >= DAILY_LIMIT) {
-      UI.showToast('本日のAPI制限（' + DAILY_LIMIT + '件）に達しました。明日までお待ちください', 'error');
-      return;
-    }
-
-    const modelSelect = document.getElementById('web-search-model');
-    const selectedModel = modelSelect ? modelSelect.value : undefined;
-
+    cleanupLegacyAiStorage();
+    const queryEl = document.getElementById('web-search-query');
+    const query = queryEl ? queryEl.value.trim() : '';
     const statusEl = document.getElementById('web-search-status');
     const resultsEl = document.getElementById('web-search-results');
     const searchBtn = document.getElementById('btn-web-search');
 
-    statusEl.classList.remove('hidden');
-    statusEl.innerHTML = '<div class="web-search-loading"><div class="spinner"></div> Gemini AI が Google 検索中...</div>';
-    resultsEl.classList.add('hidden');
-    searchBtn.disabled = true;
+    if (!query) { UI.showToast('検索キーワードを入力してください', 'warning'); return; }
+
+    if (!getGeminiApiKey()) {
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.innerHTML = '<div class="web-search-error">❌ APIキーが設定されていません。設定画面で Google Gemini APIキーを入力してください。</div>';
+      }
+      UI.showToast('APIキーが設定されていません。設定画面で入力してください', 'error');
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.innerHTML = '<div class="web-search-error">❌ オフラインのためAI検索を実行できません。インターネット接続を確認してください。</div>';
+      }
+      UI.showToast('オフラインのためAI検索を実行できません', 'error');
+      return;
+    }
+
+    cancelWebSearch();
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    activeWebSearchController = controller;
+    const signal = controller ? controller.signal : null;
+
+    if (statusEl) {
+      statusEl.classList.remove('hidden');
+      statusEl.innerHTML = '<div class="web-search-loading"><span><div class="spinner"></div> ' + escapeHtml(GEMINI_AI_CONFIG.displayName) + ' が Google 検索中...</span>' +
+        '<button type="button" class="btn btn-sm btn-secondary" id="btn-web-search-cancel" onclick="App.cancelWebSearch()">キャンセル</button></div>';
+    }
+    if (resultsEl) resultsEl.classList.add('hidden');
+    if (searchBtn) searchBtn.disabled = true;
 
     const prompt = `あなたは学習教材の専門家です。以下のトピックについて、最新かつ正確な情報を収集してください。
 
@@ -3512,37 +3743,49 @@ ${query}
 
       // まずSearch Grounding付きで試行
       try {
-        statusEl.innerHTML = '<div class="web-search-loading"><div class="spinner"></div> Gemini AI が Google 検索中 (Search Grounding)...</div>';
-        data = await callGeminiAPI(prompt, true, statusEl, selectedModel);
+        if (statusEl) {
+          statusEl.innerHTML = '<div class="web-search-loading"><span><div class="spinner"></div> ' + escapeHtml(GEMINI_AI_CONFIG.displayName) + ' が Google 検索中 (Search Grounding)...</span>' +
+            '<button type="button" class="btn btn-sm btn-secondary" id="btn-web-search-cancel" onclick="App.cancelWebSearch()">キャンセル</button></div>';
+        }
+        data = await callGeminiAPI(prompt, true, statusEl, signal);
         usedGrounding = true;
       } catch (groundingErr) {
-        if (groundingErr.status === 429 && groundingErr.retried) {
-          // Search Groundingのレート制限 → Groundingなしで再試行
+        if (groundingErr && groundingErr.name === 'AbortError') {
+          throw groundingErr;
+        }
+        if (groundingErr && groundingErr.status === 429 && groundingErr.retried) {
           console.warn('Search Grounding 429, falling back to non-grounding mode');
-          statusEl.innerHTML = '<div class="web-search-loading"><div class="spinner"></div> Search Grounding制限中... AIの知識のみで回答を生成中...</div>';
+          if (statusEl) {
+            statusEl.innerHTML = '<div class="web-search-loading"><span><div class="spinner"></div> Search Grounding制限中... ' + escapeHtml(GEMINI_AI_CONFIG.displayName) + ' で回答を生成中...</span>' +
+              '<button type="button" class="btn btn-sm btn-secondary" id="btn-web-search-cancel" onclick="App.cancelWebSearch()">キャンセル</button></div>';
+          }
           try {
-            data = await callGeminiAPI(prompt, false, statusEl, selectedModel);
+            data = await callGeminiAPI(prompt, false, statusEl, signal);
             usedGrounding = false;
           } catch (fallbackErr) {
-            throw new Error('Gemini API エラー: ' + (fallbackErr.message || '不明なエラー'));
+            if (fallbackErr && fallbackErr.name === 'AbortError') {
+              throw fallbackErr;
+            }
+            const fbErr = new Error('Gemini API エラー: ' + (fallbackErr?.message || '不明なエラー'));
+            fbErr.status = fallbackErr?.status;
+            throw fbErr;
           }
         } else {
-          throw new Error('Gemini API エラー: ' + (groundingErr.message || '不明なエラー'));
+          const gErr = new Error('Gemini API エラー: ' + (groundingErr?.message || '不明なエラー'));
+          gErr.status = groundingErr?.status;
+          throw gErr;
         }
       }
 
-      incrementSearchCount();
-
       // レスポンスからテキストを抽出
       let responseText = '';
-      if (data.candidates && data.candidates[0]) {
+      if (data && data.candidates && data.candidates[0]) {
         const parts = data.candidates[0].content?.parts || [];
         responseText = parts.map(p => p.text || '').join('\n');
       }
 
       if (!responseText) {
-        statusEl.innerHTML = '<div class="web-search-empty">⚠️ 検索結果を取得できませんでした。キーワードを変えてお試しください。</div>';
-        searchBtn.disabled = false;
+        if (statusEl) statusEl.innerHTML = '<div class="web-search-empty">⚠️ 検索結果を取得できませんでした。キーワードを変えてお試しください。</div>';
         return;
       }
 
@@ -3568,31 +3811,39 @@ ${query}
           '<strong>📚 情報ソース:</strong><br>' +
           searchResults.slice(0, 5).map(chunk => {
             const web = chunk.web;
-            if (web) return '<a href="' + escapeAttr(web.uri || '') + '" target="_blank" style="color:var(--accent);text-decoration:underline">' + escapeHtml(web.title || web.uri || '') + '</a>';
+            if (web) return '<a href="' + escapeAttr(web.uri || '') + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline">' + escapeHtml(web.title || web.uri || '') + '</a>';
             return '';
           }).filter(Boolean).join('<br>') +
           '</div>';
       }
 
-      const modeLabel = usedGrounding ? '✅ Gemini AI が Search Grounding で情報を取得しました' : '✅ Gemini AI の知識から情報を生成しました（Search Grounding 制限のためフォールバック）';
-      statusEl.innerHTML = '<div class="web-search-success">' + modeLabel + '</div>';
-      resultsEl.classList.remove('hidden');
-      resultsEl.innerHTML = '<div class="web-results-header">🤖 AI検索結果プレビュー</div>' + resultHtml +
-        '<div class="text-muted" style="font-size:0.8rem;margin-top:8px;text-align:center">↑ 上記のテキストから問題を生成します。下の「問題を生成」ボタンを押してください。</div>';
+      const modeLabel = usedGrounding
+        ? `✅ ${GEMINI_AI_CONFIG.displayName} が Search Grounding で情報を取得しました`
+        : `✅ ${GEMINI_AI_CONFIG.displayName} の知識から情報を生成しました（Search Grounding 制限のためフォールバック）`;
+      if (statusEl) statusEl.innerHTML = '<div class="web-search-success">' + escapeHtml(modeLabel) + '</div>';
+      if (resultsEl) {
+        resultsEl.classList.remove('hidden');
+        resultsEl.innerHTML = '<div class="web-results-header">🤖 AI検索結果プレビュー (' + escapeHtml(GEMINI_AI_CONFIG.displayName) + ')</div>' + resultHtml +
+          '<div class="text-muted" style="font-size:0.8rem;margin-top:8px;text-align:center">↑ 上記のテキストから問題を生成します。下の「問題を生成」ボタンを押してください。</div>';
+      }
     } catch (err) {
+      if (err && err.name === 'AbortError') {
+        if (statusEl) statusEl.innerHTML = '<div class="web-search-empty">⏹️ AI検索をキャンセルしました。</div>';
+        return;
+      }
       console.error('Gemini API Error:', err);
-      const errMsg = err.message || String(err);
+      const errMsg = err?.message || String(err);
       let filterHint = '';
-      if (err.status === 403 || err.status === 0 || /failed to fetch|network|block|refused|cors/i.test(errMsg)) {
+      if (err?.status === 403 || err?.status === 0 || /failed to fetch|network|block|refused|cors|オフライン/i.test(errMsg)) {
         filterHint = '<div style="margin-top:8px;padding:8px 12px;background:rgba(239,68,68,0.1);border-radius:6px;font-size:0.8rem;color:var(--text-secondary);line-height:1.6">' +
-          '⚠️ <strong>学校等のネットワーク制限の可能性があります：</strong><br>' +
-          '学校のi-FILTERやファイアウォール設定により、AI生成APIへの通信がブロックされた可能性があります。内蔵の問題セット（国語・英語・定期試験問題）をご利用いただくか、ご自宅などの一般ネットワーク環境でお試しください。' +
+          '⚠️ <strong>ネットワーク接続・制限の可能性があります：</strong><br>' +
+          'オフライン環境や学校等のネットワーク制限（i-FILTER・ファイアウォール等）により、AI検索APIへの通信がブロックされた可能性があります。内蔵の問題セットをご利用いただくか、通信環境をご確認ください。' +
           '</div>';
       }
-      statusEl.innerHTML = '<div class="web-search-error">❌ AI検索エラー: ' + escapeHtml(errMsg) + '</div>' + filterHint;
+      if (statusEl) statusEl.innerHTML = '<div class="web-search-error">❌ AI検索エラー: ' + escapeHtml(errMsg) + '</div>' + filterHint;
     } finally {
-      searchBtn.disabled = false;
-      updateSearchRemaining();
+      activeWebSearchController = null;
+      if (searchBtn) searchBtn.disabled = false;
     }
   }
 
@@ -3692,13 +3943,14 @@ ${query}
   // 新アーキテクチャではfirebase/firebase-config.jsに設定を直接記述します。
   // 以下の関数群は既存UIとの互換性のために残しています。
   function renderFirebaseStatus() {
+    if (!FEATURE_FLAGS.enableFirebaseSync) return;
     const el = document.getElementById('firebase-status');
     if (!el) return;
     const syncBadge = document.getElementById('syncStatus');
-    if (syncBadge && syncBadge.textContent.includes('同期済み')) {
+    if (syncBadge && syncBadge.textContent && syncBadge.textContent.includes('同期済み')) {
       el.innerHTML = '<span style="color:var(--correct);font-weight:600">✅ Firebase接続済み</span>';
     } else {
-      const saved = localStorage.getItem('manabits_firebaseConfig');
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('manabits_firebaseConfig') : null;
       if (saved) {
         el.innerHTML = '<span style="color:var(--correct);font-weight:600">✅ カスタム設定済み（サイトから入力済）</span>';
       } else {
@@ -3708,13 +3960,15 @@ ${query}
   }
 
   function openFirebaseConfigModal() {
-    const saved = localStorage.getItem('manabits_firebaseConfig');
+    if (!FEATURE_FLAGS.enableFirebaseSync) return;
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('manabits_firebaseConfig') : null;
     const input = document.getElementById('firebase-config-input');
     if (saved && input) input.value = saved;
     UI.openModal('modal-firebase-config');
   }
 
   function saveFirebaseConfig() {
+    if (!FEATURE_FLAGS.enableFirebaseSync) return;
     const input = document.getElementById('firebase-config-input');
     if (!input) return;
     try {
@@ -3742,6 +3996,7 @@ ${query}
   }
 
   function deleteFirebaseConfig() {
+    if (!FEATURE_FLAGS.enableFirebaseSync) return;
     UI.confirm('Firebase設定を削除しますか？', () => {
       localStorage.removeItem('manabits_firebaseConfig');
       UI.showToast('Firebase設定を削除しました。ページをリロードします。', 'info');
@@ -3752,6 +4007,7 @@ ${query}
   }
 
   async function uploadToFirebase() {
+    if (!FEATURE_FLAGS.enableFirebaseSync) return;
     if (!window.FirebaseSyncModule) {
       UI.showToast('Firebase未接続です', 'warning');
       return;
@@ -3772,22 +4028,23 @@ ${query}
 
   return {
     quickStart: quickStartMixed, openWrongReviewModal, startWrongReview, openSubjectSetup, setQuizType, selectAllQuizTypes, setDifficulty, setQuizDirection,
-    setSetupFavoritesOnly, getFilteredSetupPool,
+    setSetupFavoritesOnly, setSetupQuestionCount, getFilteredSetupPool,
     startQuizFromSetup, startQuiz, startFavoriteQuiz, startReferenceQuiz, openQuestionList, setQlistFilter,
     setQlistUnitFilter, toggleQlistUnit, expandAllQlistUnits, collapseAllQlistUnits,
     toggleCurrentFavorite, toggleCurrentExclude, toggleQuestionFavorite, toggleQuestionExclude,
     selectChoice, selectTF, submitAnswer, nextQuestion, quitQuiz, toggleQuizHint,
     retryQuiz, retryWrong, generateQuestions, onGenTypeChange, selectAllGenTypes, saveGeneratedQuestions,
-    toggleTheme, toggleThemeFromHeader, toggleSetting,
+    toggleTheme, toggleThemeFromHeader, toggleSetting, updateQuestionCount,
     exportData, importData, clearAllData, filterCategory, onNavigate,
     openVocabList, renderVocabUnit,
-    switchGenMode, handleFileUpload, removeFile, searchWeb,
+    switchGenMode, handleFileUpload, removeFile, searchWeb, cancelWebSearch,
     toggleQuestionEditMode, deleteQuestion, syncQuestions,
     openEditQuestion, saveEditedQuestion, openSubjectAnswerBreakdown,
-    saveApiKeyFromInput, deleteApiKey, renderApiKeyStatus,
+    saveApiKeyFromInput, deleteApiKey, toggleApiKeyVisibility, renderApiKeyStatus,
     openQuickStartModal, quickStartMixed, quickStartSubject,
     openFirebaseConfigModal, saveFirebaseConfig, deleteFirebaseConfig, uploadToFirebase,
     removeGenQuestion, renderFirebaseStatus,
-    updateAppQuizData
+    updateAppQuizData,
+    FEATURE_FLAGS, GEMINI_AI_CONFIG
   };
 })();

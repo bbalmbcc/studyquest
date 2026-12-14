@@ -31,7 +31,7 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 
 <script>
 (function(){
@@ -192,128 +192,39 @@
   <p id="admin-message-display-text" style="font-size: 0.95rem; line-height: 1.65; color: var(--text-main);">
     「みなさんこんにちは！管理者 <strong>bbalmbcc</strong> です。日々新しい知識とスキルを身につけることで、皆さんの試験対策や学習習慣形成を強力にサポートします。自学自習や試験前の総復習にぜひご活用ください！なお、個人開発・運営のため、アプリ上のバグや問題の誤字・解答ミスなどが発生している場合がございます。あらかじめご理解いただけますと幸いです。お気づきの点がありましたら、下記の公式連絡先よりお気軽にお知らせください。」
   </p>
-  <div style="margin-top: 12px; font-size: 0.85rem; color: var(--text-sub); display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
-    <span>公式連絡先: <a href="mailto:wewe35104@gmail.com" style="color: var(--accent-text); font-weight: 600;">wewe35104@gmail.com</a> (<a href="#contact-section" style="color: var(--accent-text); text-decoration: underline;">お問い合わせ</a>)</span>
+  <div style="margin-top: 12px; font-size: 0.85rem; color: var(--text-sub); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+    <span>公式連絡先:</span>
+    <span class="contact-email-widget" data-contact-email></span>
+    <noscript>JavaScriptを有効にすると連絡先メールアドレスを表示できます。</noscript>
+    <span>(<a href="contact/" style="color: var(--accent-text); text-decoration: underline;">お問い合わせページ</a>)</span>
   </div>
 </section>
 
-<!-- Site Description Block -->
-<section class="card mt-16" style="padding: 20px; border-left: 4px solid var(--accent-solid);" aria-label="サイトについて">
-  <h2 style="font-size: 1.08rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-text);">Manabits（マナビッツ）へようこそ</h2>
-  <p style="font-size: 0.95rem; line-height: 1.65; color: var(--text-main);">
-    Manabits（マナビッツ）は、高校生の日常学習や定期試験対策、大学受験対策（共通テスト・二次試験など）、単語テストの自学自習を効率化するためのWeb学習支援プラットフォームです。主要20教科の実戦演習に加え、古文単語（古文単語330）や英単語（ターゲット1900 6訂版・英検準1級 単熟語EX）のチェック、選択式・記述問題の演習、誤答復習をブラウザ上で完全オフライン対応にて利用できます。弱点分野のリアルタイム把握や試験前の効率的な復習により、着実な学力向上をサポートします。
-  </p>
-
-  <!-- クローラー向け静的教科・コンテンツ一覧 -->
-  <div class="static-content-summary" style="margin-top: 16px; padding: 14px; background: var(--accent-subtle); border: 1px solid var(--accent-border); border-radius: 10px;">
-    <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; color: var(--accent-text);">📖 対応教科・収録コンテンツ一覧</h3>
-    <ul style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem; color: var(--text-main); margin: 0;">
-      <li><strong>国語・古典</strong>：古文単語（古文単語330 等）、現代文重要語句、漢文句形・定期試験対策・大学受験対策（共通テスト・二次試験など）演習</li>
-      <li><strong>英語</strong>：英単語・熟語（ターゲット1900 6訂版・英検準1級 単熟語EX 等）、英文法、定期試験対策・大学受験対策問題</li>
-      <li><strong>数学・理科・社会・情報</strong>：高校の定期試験対策から大学受験対策（共通テスト・二次試験など）まで対応した選択問題・記述問題・一問一答演習</li>
+<!-- 簡潔なサービス概要（折りたたみ） -->
+<details class="card mt-16 home-about-details" aria-label="Manabitsについて">
+  <summary class="home-about-summary">
+    <span>ℹ️ Manabits（マナビッツ）について・対応教科一覧</span>
+    <span class="home-about-hint" aria-hidden="true"></span>
+  </summary>
+  <div class="home-about-body">
+    <p>
+      Manabits（マナビッツ）は、高校生の定期試験対策・大学受験対策（共通テスト・二次試験など）および単語学習（古文単語330・ターゲット1900 6訂版・英検準1級 単熟語EX）をブラウザ単体で演習・誤答復習できる無料の学習プラットフォームです。
+    </p>
+    <ul>
+      <li><strong>国語・古典</strong>：古文単語330、現代文重要語句、漢文句形</li>
+      <li><strong>英語</strong>：ターゲット1900 6訂版・英検準1級 単熟語EX、英文法</li>
+      <li><strong>数学・理科・社会・情報</strong>：定期試験〜大学受験レベルの選択・記述・○×演習</li>
     </ul>
+    <div class="home-about-links">
+      <a href="#" onclick="UI.navigateTo('home'); if(window.App&&typeof window.App.onNavigate==='function')window.App.onNavigate('home'); return false;">ホーム / ダッシュボード</a>
+      <a href="about/">About</a>
+      <a href="contact/">お問い合わせ</a>
+      <a href="privacy/">プライバシーポリシー</a>
+      <a href="terms/">利用規約</a>
+      <a href="sitemap/">サイトマップ</a>
+    </div>
   </div>
-
-  <div class="last-updated-badge" style="margin-top: 14px;">最終更新日: <time datetime="2026-12-04">2026年12月4日</time></div>
-</section>
-
-<!-- ===== 静的情報セクション (i-FILTER / 信頼性向上 / ホーム画面内配置) ===== -->
-<div class="static-info-container mt-24" style="border-top: 1px solid var(--border-color); padding-top: 24px;">
-  <!-- About -->
-  <section class="card mb-16" id="about-section" style="padding: 20px;" aria-label="当サイトについて">
-    <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--accent-text); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-      ℹ️ 当サイトについて (About)
-    </h2>
-    <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 8px;">Manabits（マナビッツ）</h3>
-    <p style="font-size: 0.95rem; line-height: 1.7; color: var(--text-main); margin-bottom: 12px;">
-      Manabitsは、高校生の日常学習や定期試験対策、大学受験対策（共通テスト・二次試験など）、単語テスト（古文単語330、ターゲット1900 6訂版、英検準1級 単熟語EX等）の自学自習を支援する無料の教育用Webアプリケーションです。オフライン対応の単語チェック、選択式・記述式・○×形式の問題演習、間違い復習をブラウザ単体で手軽に実践できます。
-    </p>
-    <ul style="font-size: 0.9rem; line-height: 1.8; color: var(--text-sub); margin: 0; padding-left: 20px;">
-      <li><strong>サイト目的</strong>: 高校生の定期試験対策および大学受験対策（共通テスト・二次試験など）・基礎学力の定着支援</li>
-      <li><strong>運営者</strong>: bbalmbcc (Manabits 運営チーム)</li>
-      <li><strong>料金</strong>: 完全無料（課金要素やゲーム要素は一切ありません）</li>
-      <li><strong>最終更新日</strong>: 2026年12月4日</li>
-    </ul>
-    <div style="margin-top: 12px;">
-      <a href="about/" style="font-size: 0.85rem; color: var(--accent-text); text-decoration: underline;">📄 詳細なAboutページはこちら</a>
-    </div>
-  </section>
-
-  <!-- お問い合わせ -->
-  <section class="card mb-16" id="contact-section" style="padding: 20px;" aria-label="お問い合わせ">
-    <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--accent-text); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-      ✉️ お問い合わせ (Contact)
-    </h2>
-    <p style="font-size: 0.95rem; line-height: 1.7; color: var(--text-main); margin-bottom: 10px;">
-      Manabitsに関する不具合報告・ご意見・お問い合わせは以下の連絡先までご連絡ください。
-    </p>
-    <div style="background: var(--accent-subtle); border: 1px solid var(--accent-border); padding: 12px 16px; border-radius: 8px; margin-bottom: 10px;">
-      <strong>公式メール窓口:</strong> <a href="mailto:wewe35104@gmail.com" style="color: var(--accent-text); font-weight: 600;">wewe35104@gmail.com</a>
-    </div>
-    <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin: 0;">
-      ※ 個人の学習サポート活動として運営されているため、返信にお時間をいただく場合や対応できない場合がございます。あらかじめご了承ください。
-    </p>
-    <div style="margin-top: 12px;">
-      <a href="contact/" style="font-size: 0.85rem; color: var(--accent-text); text-decoration: underline;">📄 詳細なお問い合わせ案内はこちら</a>
-    </div>
-  </section>
-
-  <!-- プライバシーポリシー -->
-  <section class="card mb-16" id="privacy-section" style="padding: 20px;" aria-label="プライバシーポリシー">
-    <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--accent-text); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-      🔒 プライバシーポリシー (Privacy Policy)
-    </h2>
-    <div style="font-size: 0.9rem; line-height: 1.7; color: var(--text-sub);">
-      <p><strong>1. データの保存について</strong><br>ユーザーの学習進捗、正答率、設定情報はブラウザの内部ストレージ（LocalStorage）にのみ保存されます。ユーザーの学習データが外部サーバーへ無断送信されることは一切ありません。</p>
-      <p><strong>2. 外部通信・APIの利用について</strong><br>フォント表示のために Google Fonts（静的アセット配信）を利用しています。AI問題生成機能を明示的に使用する場合のみ、Google Gemini API への通信が発生します。</p>
-      <p><strong>3. 個人情報の取り扱い</strong><br>お問い合わせ等で受領したメールアドレス等の個人情報は、返信およびお問い合わせ内容への対応目的以外では使用いたしません。</p>
-    </div>
-    <div style="margin-top: 12px;">
-      <a href="privacy/" style="font-size: 0.85rem; color: var(--accent-text); text-decoration: underline;">📄 詳細なプライバシーポリシーはこちら</a>
-    </div>
-  </section>
-
-  <!-- 利用規約 -->
-  <section class="card mb-16" id="terms-section" style="padding: 20px;" aria-label="利用規約">
-    <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--accent-text); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-      📜 利用規約 (Terms of Use)
-    </h2>
-    <div style="font-size: 0.9rem; line-height: 1.7; color: var(--text-sub);">
-      <p><strong>1. 利用目的・権利帰属</strong><br>当サイトは個人の自学自習および定期試験対策の補助を目的として提供されています。掲載されている教材名や商品名は各権利者に帰属し、学習内容の同定・指定の目的でのみ参照しています。</p>
-      <p><strong>2. 免責事項</strong><br>当サイトに掲載されている問題や解説等の正確性には配慮しておりますが、内容の完全性を保証するものではありません。当サイトの利用により生じたいかなる損害についても運営者は責任を負いかねます。</p>
-    </div>
-    <div style="margin-top: 12px;">
-      <a href="terms/" style="font-size: 0.85rem; color: var(--accent-text); text-decoration: underline;">📄 詳細な利用規約はこちら</a>
-    </div>
-  </section>
-
-  <!-- サイトマップ -->
-  <section class="card mb-16" id="sitemap-section" style="padding: 20px;" aria-label="サイトマップ">
-    <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--accent-text); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-      🗺️ サイトマップ (Sitemap)
-    </h2>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-size: 0.9rem;">
-      <div>
-        <strong>📌 主要機能</strong>
-        <ul style="padding-left: 20px; margin: 6px 0; line-height: 1.8;">
-          <li><a href="#" onclick="UI.navigateTo('home'); if(window.App&&typeof window.App.onNavigate==='function')window.App.onNavigate('home'); return false;" style="color: var(--accent-text);">ホーム / ダッシュボード</a></li>
-          <li><a href="#" onclick="UI.navigateTo('subjects'); return false;" style="color: var(--accent-text);">教科を選択</a></li>
-          <li><a href="#" onclick="UI.navigateTo('settings'); return false;" style="color: var(--accent-text);">設定</a></li>
-        </ul>
-      </div>
-      <div>
-        <strong>📄 サイト情報・ポリシー</strong>
-        <ul style="padding-left: 20px; margin: 6px 0; line-height: 1.8;">
-          <li><a href="#about-section" style="color: var(--accent-text);">当サイトについて (About)</a></li>
-          <li><a href="#contact-section" style="color: var(--accent-text);">お問い合わせ (Contact)</a></li>
-          <li><a href="#privacy-section" style="color: var(--accent-text);">プライバシーポリシー</a></li>
-          <li><a href="#terms-section" style="color: var(--accent-text);">利用規約</a></li>
-          <li><a href="sitemap/" style="color: var(--accent-text);">HTMLサイトマップ一覧</a></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-</div>
+</details>
 </section>
 
 <!-- ===== SUBJECTS ===== -->
@@ -416,16 +327,18 @@
 <div class="settings-section card">
   <h2>🔑 Gemini API キー</h2>
   <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
-    <div class="setting-info"><label for="api-key-input" class="setting-name" style="display:block">APIキー設定</label><div class="setting-desc">AI検索機能を使用するためのGoogle Gemini APIキーを管理します</div></div>
+    <div class="setting-info"><label for="api-key-input" class="setting-name" style="display:block">APIキー設定</label><div class="setting-desc">AI検索機能（Gemini 4 Hydrogen）を使用するためのGoogle Gemini APIキーを管理します</div></div>
     <div id="api-key-status" style="margin:4px 0"></div>
-    <div style="display:flex;gap:8px">
+    <div class="api-key-input-row">
       <input type="password" class="input" id="api-key-input" placeholder="AIza... で始まるAPIキーを入力" style="flex:1;min-width:0" autocomplete="off">
+      <button type="button" class="btn btn-sm btn-secondary" id="btn-toggle-api-key-visibility" aria-label="APIキーを表示" aria-pressed="false" onclick="App.toggleApiKeyVisibility()" style="white-space:nowrap">👁️ 表示</button>
       <button type="button" class="btn btn-sm btn-primary" onclick="App.saveApiKeyFromInput()" style="white-space:nowrap">💾 保存</button>
+      <button type="button" class="btn btn-sm btn-danger" id="btn-delete-api-key" onclick="App.deleteApiKey()" style="white-space:nowrap">🗑️ キーを削除</button>
     </div>
-    <div class="text-muted" style="font-size:0.78rem">※ APIキーはこのブラウザのローカルストレージに保存されます。外部に送信されません。</div>
+    <div class="text-muted" id="api-key-security-note" style="font-size:0.78rem;line-height:1.6">※ APIキーはこのブラウザのローカルストレージ（LocalStorage）にのみ保存され、AI検索の実行時以外に外部へ送信されることはありません。学校・塾・家族と共有している端末で利用した場合は、使用後に必ずAPIキーを削除してください。</div>
   </div>
 </div>
-<div class="settings-section card" style="opacity: 0.82;">
+<div class="settings-section card" id="section-firebase-sync" data-feature-flag="enableFirebaseSync" hidden aria-hidden="true" style="opacity: 0.82;">
   <h2>🔄 クラウド同期 (Firebase) <span style="font-size: 0.78rem; color: var(--incorrect); background: rgba(220,38,38,0.12); padding: 2px 8px; border-radius: 8px; font-weight: 600; border: 1px solid rgba(220,38,38,0.28);">🚫 一時使用禁止中</span></h2>
   <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
     <div class="setting-info">
@@ -457,11 +370,11 @@
 <footer class="site-footer">
   <div class="site-footer-inner">
     <nav class="site-footer-nav" aria-label="フッターナビゲーション">
-      <a href="#about-section">About</a>
-      <a href="#contact-section">お問い合わせ</a>
-      <a href="#privacy-section">プライバシーポリシー</a>
-      <a href="#terms-section">利用規約</a>
-      <a href="#sitemap-section">サイトマップ</a>
+      <a href="about/">About</a>
+      <a href="contact/">お問い合わせ</a>
+      <a href="privacy/">プライバシーポリシー</a>
+      <a href="terms/">利用規約</a>
+      <a href="sitemap/">サイトマップ</a>
     </nav>
     <div class="site-footer-copyright">
       &copy; 2026 Manabits. All Rights Reserved.
@@ -496,6 +409,7 @@
       <span style="font-weight:700;color:var(--text-secondary)" aria-hidden="true">〜</span>
       <input type="number" class="input" id="setup-range-end" min="1" max="1900" value="1900" style="flex:1;text-align:center" aria-label="終了番号">
     </div>
+    <div id="setup-range-feedback" class="setup-range-feedback" role="status" aria-live="polite" hidden></div>
     <div class="text-muted" style="font-size:0.78rem;margin-top:4px">※ 単元選択と連動します。任意の番号範囲で出題できます。</div>
   </div>
   <!-- 単語帳用 出題方式選択 -->
@@ -522,7 +436,13 @@
       <input type="number" class="input setup-count-num" id="setup-count-num" min="1" max="500" value="10" aria-label="出題数">
     </div>
     <input type="range" class="setup-count-range" id="setup-count-range" min="1" max="200" value="10" aria-label="出題数スライダー">
-    <div class="setup-count-ticks" aria-hidden="true"><span>1</span><span>50</span><span>100</span><span>200</span></div>
+    <div class="setup-count-presets" id="setup-count-presets" role="group" aria-label="出題数プリセット">
+      <button type="button" class="btn btn-sm setup-count-preset-btn" data-count="10" aria-pressed="false" onclick="App.setSetupQuestionCount(10)">10問</button>
+      <button type="button" class="btn btn-sm setup-count-preset-btn" data-count="20" aria-pressed="false" onclick="App.setSetupQuestionCount(20)">20問</button>
+      <button type="button" class="btn btn-sm setup-count-preset-btn" data-count="50" aria-pressed="false" onclick="App.setSetupQuestionCount(50)">50問</button>
+      <button type="button" class="btn btn-sm setup-count-preset-btn" data-count="100" aria-pressed="false" onclick="App.setSetupQuestionCount(100)">100問</button>
+      <button type="button" class="btn btn-sm setup-count-preset-btn" data-count="all" aria-pressed="false" onclick="App.setSetupQuestionCount('all')">全問</button>
+    </div>
   </div>
   <div class="form-group setup-favorites-group" id="setup-favorites-group-container">
     <label class="setup-favorites-toggle" for="setup-favorites-only">
@@ -544,7 +464,8 @@
     <div class="filter-summary-item">📝 対象: <span class="filter-summary-value" id="summary-count">0問</span></div>
     <div class="filter-summary-item">🎯 出題数: <span class="filter-summary-value" id="summary-quiz-count">10問</span></div>
   </div>
-  <button type="button" class="btn btn-primary btn-block mt-16" onclick="App.startQuizFromSetup()">🚀 スタート</button>
+  <div id="setup-empty-warning" class="setup-empty-warning" role="alert" hidden>条件に一致する問題がありません。単元・難易度・お気に入り等の条件を変更してください。</div>
+  <button type="button" class="btn btn-primary btn-block mt-16" id="btn-start-quiz-setup" onclick="App.startQuizFromSetup()">🚀 スタート</button>
   <button type="button" class="btn btn-secondary btn-block mt-8" onclick="App.openQuestionList()">問題一覧を見る</button>
   <button type="button" class="btn btn-secondary btn-block mt-8" id="btn-vocab-list" onclick="App.openVocabList()" style="display:none">📖 単語一覧を見る</button>
 </div>
@@ -632,12 +553,9 @@
   <!-- ネット検索モード (Gemini AI + Search Grounding) -->
   <div id="gen-mode-web" class="gen-mode-content">
     <div class="form-group">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px">
         <label class="form-label" style="margin:0" for="web-search-query">🤖 AI検索 (Gemini + Search Grounding)</label>
-        <select id="web-search-model" aria-label="使用するAIモデル" class="input" style="width: auto; padding: 6px 10px; font-size: 0.85rem;">
-          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash</option>
-          <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-        </select>
+        <span class="ai-model-badge" id="ai-model-badge">使用モデル: Gemini 4 Hydrogen (Google検索連携)</span>
       </div>
       <div class="web-search-notice" style="font-size:0.82rem; line-height:1.5; color:var(--text-primary); background:var(--accent-subtle); border:1px solid var(--accent-border); border-left:3px solid var(--accent-solid); padding:10px 12px; border-radius:8px; margin-bottom:10px;">
         ※外部通信は、利用者自身が設定画面でGoogle Gemini APIキーを登録し、明示的に実行した場合のみ発生します。初期状態では外部サーバーへの通信は一切行われません。
@@ -647,8 +565,8 @@
         <button type="button" class="btn btn-primary" onclick="App.searchWeb()" id="btn-web-search">🔍 AI検索</button>
       </div>
       <div class="web-search-hint text-muted" style="font-size:0.78rem;margin-top:6px">
-        💡 Gemini AIがGoogle検索を自動実行し、最新情報から学習資料を生成します<br>
-        ⚠️ 無料枠制限: 1日<span id="web-search-remaining">--</span>件 / 1分間<span id="web-search-rpm">--</span>回
+        💡 Gemini 4 Hydrogen が Google 検索を自動実行し、最新情報から学習資料を生成します<br>
+        ℹ️ 無料枠・利用上限はご利用の Google AI Studio のプランに準じます
       </div>
     </div>
     <div id="web-search-status" class="hidden" role="status" aria-live="polite"></div>
@@ -711,7 +629,7 @@
 </div>
 </div>
 
-<div class="modal" id="modal-firebase-config" role="dialog" aria-modal="true" aria-labelledby="modal-firebase-config-title">
+<div class="modal" id="modal-firebase-config" data-feature-flag="enableFirebaseSync" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-firebase-config-title">
 <div class="modal-content" style="max-width:550px" tabindex="-1">
   <div class="modal-header"><h2 id="modal-firebase-config-title">⚙️ Firebase設定</h2><button type="button" class="modal-close" aria-label="Firebase設定モーダルを閉じる" onclick="UI.closeModal('modal-firebase-config')">✕</button></div>
   <div class="form-group"><label class="form-label" for="firebase-config-input">Firebase設定JSON</label>
@@ -754,7 +672,8 @@
 <script src="modules/handwriting.js?v=2"></script>
 <script src="modules/ref_diagrams.js?v=1"></script>
 <script src="modules/reference.js?v=1"></script>
-<script src="script.js?v=23"></script>
+<script src="modules/contact.js?v=1"></script>
+<script src="script.js?v=24"></script>
 <!-- <script type="module" src="main.js"></script> Firebase機能一時使用禁止中 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
