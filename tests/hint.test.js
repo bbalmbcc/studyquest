@@ -226,7 +226,8 @@ function createHarness(options = {}) {
             if (ariaCtrl) btn.setAttribute('aria-controls', ariaCtrl[1]);
             const typeAttr = this._rawInnerHTML.match(/type="([^"]*)"[^>]*id="btn-quiz-hint"/);
             if (typeAttr) btn.setAttribute('type', typeAttr[1]);
-            btn.textContent = '💡 ヒントを見る';
+            const hintMatch = this._rawInnerHTML.match(/id="btn-quiz-hint"[^>]*>([\s\S]*?)<\/button>/);
+            btn.innerHTML = hintMatch ? hintMatch[1] : 'ヒントを見る';
           }
           if (this._rawInnerHTML.includes('id="quiz-hint-panel"')) {
             const panel = makeEl('div', 'quiz-hint-panel', ['quiz-hint-panel']);
@@ -340,7 +341,7 @@ function createHarness(options = {}) {
   sandbox.globalThis = sandbox;
 
   const ctx = vm.createContext(sandbox);
-  for (const rel of ['modules/storage.js', 'modules/ui.js', 'script.js']) {
+  for (const rel of ['modules/storage.js', 'modules/icons.js', 'modules/ui.js', 'script.js']) {
     const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     vm.runInContext(code, ctx, { filename: rel });
   }
@@ -511,7 +512,8 @@ test('Quiz Hint Toggle UI の描画位置・トグル状態遷移・次問遷移
   assert.strictEqual(btn.getAttribute('type'), 'button');
   assert.strictEqual(btn.getAttribute('aria-expanded'), 'false');
   assert.strictEqual(btn.getAttribute('aria-controls'), 'quiz-hint-panel');
-  assert.strictEqual(btn.textContent, '💡 ヒントを見る');
+  assert.strictEqual(btn.textContent.trim(), 'ヒントを見る');
+  assert(btn.innerHTML.includes('<svg') && btn.innerHTML.includes('data-icon="bulb"'));
   assert.strictEqual(panel.getAttribute('role'), 'region');
   assert.strictEqual(panel.hidden, true);
 
@@ -529,12 +531,14 @@ test('Quiz Hint Toggle UI の描画位置・トグル状態遷移・次問遷移
   assert.strictEqual(panel.hidden, false);
   assert.strictEqual(panel.hasAttribute('hidden'), false);
   assert.strictEqual(btn.getAttribute('aria-expanded'), 'true');
-  assert.strictEqual(btn.textContent, '💡 ヒントを隠す');
+  assert.strictEqual(btn.textContent.trim(), 'ヒントを隠す');
+  assert(btn.innerHTML.includes('<svg') && btn.innerHTML.includes('data-icon="bulb"'));
 
   h.sandbox.App.toggleQuizHint();
   assert.strictEqual(panel.hidden, true);
   assert.strictEqual(btn.getAttribute('aria-expanded'), 'false');
-  assert.strictEqual(btn.textContent, '💡 ヒントを見る');
+  assert.strictEqual(btn.textContent.trim(), 'ヒントを見る');
+  assert(btn.innerHTML.includes('<svg') && btn.innerHTML.includes('data-icon="bulb"'));
 
   // 4. 開いたまま次の問題（App.nextQuestion()）へ進むとリセットされて非表示に戻る
   h.sandbox.App.toggleQuizHint();
@@ -545,7 +549,8 @@ test('Quiz Hint Toggle UI の描画位置・トグル状態遷移・次問遷移
   panel = h.elements.get('quiz-hint-panel');
   assert.strictEqual(panel.hidden, true);
   assert.strictEqual(btn.getAttribute('aria-expanded'), 'false');
-  assert.strictEqual(btn.textContent, '💡 ヒントを見る');
+  assert.strictEqual(btn.textContent.trim(), 'ヒントを見る');
+  assert(btn.innerHTML.includes('<svg') && btn.innerHTML.includes('data-icon="bulb"'));
 
   // 2問目・3問目のカスタム問題ヒントもリークゼロを確認
   for (let step = 0; step < 2; step++) {

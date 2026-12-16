@@ -203,7 +203,7 @@ function createHarness(options = {}) {
 
   const headerThemeBtn = makeEl('button', 'btn-header-theme', ['theme-toggle-btn']);
   const themeIconEl = makeEl('span', '', ['theme-toggle-icon']);
-  themeIconEl.textContent = '☀️';
+  themeIconEl.innerHTML = '<svg class="ui-icon" data-icon="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>';
   const themeTextEl = makeEl('span', '', ['theme-toggle-text']);
   themeTextEl.textContent = 'Light';
   headerThemeBtn.appendChild(themeIconEl);
@@ -328,7 +328,7 @@ function createHarness(options = {}) {
   sandbox.globalThis = sandbox;
 
   const ctx = vm.createContext(sandbox);
-  for (const rel of ['modules/storage.js', 'modules/ui.js', 'modules/questionGenerator.js', 'modules/reference.js', 'script.js']) {
+  for (const rel of ['modules/storage.js', 'modules/icons.js', 'modules/ui.js', 'modules/questionGenerator.js', 'modules/reference.js', 'script.js']) {
     const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     vm.runInContext(code, ctx, { filename: rel });
   }
@@ -538,7 +538,7 @@ test('Theme: Light / Dark 表示表記と quizApp_settings 後方互換 (light /
   assert.strictEqual(UI.getTheme(), 'light');
   assert.strictEqual(env.docEl.getAttribute('data-theme'), 'light');
   assert.strictEqual(env.themeTextEl.textContent, 'Dark', 'ライトモード時は Dark へ切替ボタン表示');
-  assert.strictEqual(env.themeIconEl.textContent, '🌙');
+  assert(env.themeIconEl.innerHTML.includes('<svg') && env.themeIconEl.innerHTML.includes('data-icon="moon"') && env.themeIconEl.innerHTML.includes('currentColor'));
   assert.strictEqual(env.headerThemeBtn.getAttribute('aria-pressed'), 'false');
   assert(env.headerThemeBtn.getAttribute('aria-label').includes('Dark'), 'aria-label に Dark を含む');
   assert(env.headerThemeBtn.getAttribute('title').includes('Dark'), 'title に Dark を含む');
@@ -549,7 +549,7 @@ test('Theme: Light / Dark 表示表記と quizApp_settings 後方互換 (light /
   App.toggleThemeFromHeader();
   assert.strictEqual(UI.getTheme(), 'dark');
   assert.strictEqual(env.themeTextEl.textContent, 'Light', 'ダークモード時は Light へ切替ボタン表示');
-  assert.strictEqual(env.themeIconEl.textContent, '☀️');
+  assert(env.themeIconEl.innerHTML.includes('<svg') && env.themeIconEl.innerHTML.includes('data-icon="sun"') && env.themeIconEl.innerHTML.includes('currentColor'));
   assert.strictEqual(env.headerThemeBtn.getAttribute('aria-pressed'), 'true');
   assert(env.headerThemeBtn.getAttribute('aria-label').includes('Light'), 'aria-label に Light を含む');
   assert(env.headerThemeBtn.getAttribute('title').includes('Light'), 'title に Light を含む');

@@ -277,7 +277,7 @@ function createHarness(options = {}) {
   sandbox.globalThis = sandbox;
 
   const ctx = vm.createContext(sandbox);
-  for (const rel of ['modules/storage.js', 'modules/ui.js', 'modules/questionGenerator.js', 'script.js']) {
+  for (const rel of ['modules/storage.js', 'modules/icons.js', 'modules/ui.js', 'modules/questionGenerator.js', 'script.js']) {
     const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     vm.runInContext(code, ctx, { filename: rel });
   }
@@ -556,7 +556,7 @@ testAsync('通常クイズ (startQuiz / quickStartMixed / quickStartSubject) へ
       assert(m, `問題${i + 1}の問題文が描画されていること`);
       assert(!seenTexts.has(m[1]), `問題が重複していないこと: ${m[1]}`);
       seenTexts.add(m[1]);
-      if (html.includes('🔁 以前間違えた問題')) {
+      if (html.includes('以前間違えた問題') && html.includes('<svg') && html.includes('data-icon="repeat"')) {
         badgeCount++;
         assert(html.includes('過去1回ミス'), '過去ミス回数が表示されること');
         assert(html.includes('前回ミス:'), '前回ミス日が表示されること');

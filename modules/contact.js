@@ -8,6 +8,20 @@
   const EMAIL_PARTS = ['d2V3ZTM1MTA0', 'Z21haWwu', 'Y29t'];
   const MAIL_SCHEME = ['mail', 'to:'].join('');
 
+  function escapeText(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function iconHtml(name, text) {
+    if (global.Icons && typeof global.Icons.iconText === 'function') {
+      return global.Icons.iconText(name, text);
+    }
+    return escapeText(text);
+  }
+
   function decodeBase64(b64) {
     if (typeof global !== 'undefined' && typeof global.atob === 'function') {
       return global.atob(b64);
@@ -86,7 +100,7 @@
     revealBtn.type = 'button';
     revealBtn.className = 'btn btn-sm btn-secondary contact-reveal-btn';
     revealBtn.setAttribute('aria-expanded', 'false');
-    revealBtn.textContent = '✉️ メールアドレスを表示';
+    revealBtn.innerHTML = iconHtml('mail', 'メールアドレスを表示');
 
     const slot = doc.createElement('span');
     slot.className = 'contact-email-slot';
@@ -107,7 +121,7 @@
       const copyBtn = doc.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'btn btn-sm btn-secondary contact-copy-btn';
-      copyBtn.textContent = '📋 コピー';
+      copyBtn.innerHTML = iconHtml('copy', 'コピー');
       copyBtn.setAttribute('aria-label', 'メールアドレスをコピー');
 
       const feedback = doc.createElement('span');
@@ -119,7 +133,7 @@
         const copied = await copyEmailText(address);
         if (copyTimer) clearTimeout(copyTimer);
         if (copied) {
-          feedback.textContent = '✅ コピーしました';
+          feedback.innerHTML = iconHtml('check', 'コピーしました');
           if (global.UI && typeof global.UI.showToast === 'function') {
             global.UI.showToast('メールアドレスをコピーしました', 'success');
           }
@@ -145,12 +159,12 @@
       if (nextExpanded) {
         renderRevealedContent();
         slot.hidden = false;
-        revealBtn.textContent = '🙈 非表示';
+        revealBtn.innerHTML = iconHtml('eye-off', '非表示');
       } else {
         if (copyTimer) clearTimeout(copyTimer);
         slot.hidden = true;
         slot.textContent = '';
-        revealBtn.textContent = '✉️ メールアドレスを表示';
+        revealBtn.innerHTML = iconHtml('mail', 'メールアドレスを表示');
       }
     });
 

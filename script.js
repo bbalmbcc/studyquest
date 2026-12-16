@@ -27,6 +27,20 @@ window.App = (function () {
   let selectedCountPreset = null;
   let activeWebSearchController = null;
 
+  function iconSvg(name, extraClass) {
+    if (typeof window !== 'undefined' && window.Icons && typeof window.Icons.svg === 'function') {
+      return window.Icons.svg(name, extraClass);
+    }
+    return '';
+  }
+
+  function iconText(name, text, extraClass) {
+    if (typeof window !== 'undefined' && window.Icons && typeof window.Icons.iconText === 'function') {
+      return window.Icons.iconText(name, text, extraClass);
+    }
+    return escapeHtml(text);
+  }
+
   function isQuestionFavorite(questionId) {
     return Boolean(
       questionId &&
@@ -64,7 +78,7 @@ window.App = (function () {
       maxNum: 1900,
       isEnglish: true,
       dirSummary: { ej: '英語→日本語', je: '日本語→英語', random: 'ランダム' },
-      dirButtonLabels: { ej: '🇬🇧→🇯🇵 英語→日本語', je: '🇯🇵→🇬🇧 日本語→英語' },
+      dirButtonLabels: { ej: '英語→日本語', je: '日本語→英語' },
       dirShort: { ej: '英→日', je: '日→英' },
       prompts: createEnglishVocabPrompts()
     },
@@ -73,7 +87,7 @@ window.App = (function () {
       maxNum: 1680,
       isEnglish: true,
       dirSummary: { ej: '英語→日本語', je: '日本語→英語', random: 'ランダム' },
-      dirButtonLabels: { ej: '🇬🇧→🇯🇵 英語→日本語', je: '🇯🇵→🇬🇧 日本語→英語' },
+      dirButtonLabels: { ej: '英語→日本語', je: '日本語→英語' },
       dirShort: { ej: '英→日', je: '日→英' },
       prompts: createEnglishVocabPrompts()
     },
@@ -82,7 +96,7 @@ window.App = (function () {
       maxNum: 330,
       isEnglish: false,
       dirSummary: { ej: '古語→現代語', je: '現代語→古語', random: 'ランダム' },
-      dirButtonLabels: { ej: '📜→🇯🇵 古語→現代語', je: '🇯🇵→📜 現代語→古語' },
+      dirButtonLabels: { ej: '古語→現代語', je: '現代語→古語' },
       dirShort: { ej: '古語→現代語', je: '現代語→古語' },
       prompts: {
         ejChoice: (w) => `No.${w.num} 古語「${w.word}」の意味は？`,
@@ -687,8 +701,16 @@ window.App = (function () {
   }
 
   function getCategoryEmoji(cat) {
-    const emojis = { '数学': '∑', '国語': '文', '理科': '🧪', '英語': 'A', '社会': '🌍', '情報': '💻', '単語帳': '📖' };
-    return emojis[cat] || '📚';
+    const emojis = {
+      '数学': '∑',
+      '国語': '文',
+      '理科': iconSvg('flask'),
+      '英語': 'A',
+      '社会': iconSvg('globe'),
+      '情報': iconSvg('monitor'),
+      '単語帳': iconSvg('book')
+    };
+    return emojis[cat] || iconSvg('book');
   }
 
   function getValidQuestionIdSet() {
@@ -767,7 +789,7 @@ window.App = (function () {
         const isCorrect = group.correct === 1;
         dotColor = isCorrect ? 'var(--correct)' : 'var(--incorrect)';
         dotStatusText = isCorrect ? '正解' : '不正解';
-        summaryText = isCorrect ? '✓ 正解' : '✕ 不正解';
+        summaryText = isCorrect ? iconText('check', '正解') : iconText('x', '不正解');
       } else {
         const rate = Math.round((group.correct / group.total) * 100);
         if (rate >= 80) {
@@ -854,10 +876,10 @@ window.App = (function () {
         '<button type="button" class="subject-card-trigger" onclick="event.stopPropagation();App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
           '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
           '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
-          '<div class="subject-stats"><span>📝 ' + qCount + '問</span><span>✅ ' + safeRate + '%</span><span>📊 完了 ' + subjCompletion + '%</span><span>⭐ ' + favActiveCount + '問</span></div>' +
+          '<div class="subject-stats"><span>' + iconText('file-text', qCount + '問') + '</span><span>' + iconText('check-circle', safeRate + '%') + '</span><span>' + iconText('chart', '完了 ' + subjCompletion + '%') + '</span><span>' + iconText('star', favActiveCount + '問', 'ui-icon--filled') + '</span></div>' +
         '</button>' +
         '<div class="subject-card-actions">' +
-          '<button type="button" class="btn-subject-favorite-quiz' + (favActiveCount === 0 ? ' is-empty' : '') + '" onclick="event.stopPropagation();App.startFavoriteQuiz(\'' + safeIdAttr + '\')">⭐ お気に入り出題 (' + favActiveCount + ')</button>' +
+          '<button type="button" class="btn-subject-favorite-quiz' + (favActiveCount === 0 ? ' is-empty' : '') + '" onclick="event.stopPropagation();App.startFavoriteQuiz(\'' + safeIdAttr + '\')">' + iconText('star', 'お気に入り出題 (' + favActiveCount + ')', 'ui-icon--filled') + '</button>' +
         '</div>' +
         unitDetailsHtml +
       '</div>';
@@ -1445,7 +1467,7 @@ window.App = (function () {
     if (titleEl) titleEl.textContent = (subj ? subj.name : '') + (unit ? ' / ' + unit.name : rangeSuffix) + ' の問題一覧';
     questionEditMode = false;
     const editBtn = document.getElementById('btn-qlist-edit');
-    if (editBtn) { editBtn.textContent = '🗑️ 編集'; editBtn.classList.remove('active'); }
+    if (editBtn) { editBtn.innerHTML = iconText('trash', '編集'); editBtn.classList.remove('active'); }
     qlistFilterMode = getSetupFavoritesOnlyState() ? 'favorites' : 'all';
     qlistUnitFilter = 'all';
     qlistCurrentLimit = 200;
@@ -1778,10 +1800,10 @@ window.App = (function () {
     const isFav = isQuestionFavorite(q.id);
     const isExcl = isQuestionExcluded(q.id);
     const safeQid = escapeAttr(q.id);
-    const favBtn = `<button type="button" class="btn-qlist-action btn-qlist-favorite${isFav ? ' is-active' : ''}" aria-pressed="${isFav ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionFavorite('${safeQid}')" title="${isFav ? 'お気に入り解除' : 'お気に入りに登録'}">${isFav ? '⭐' : '☆'}</button>`;
-    const exclBtn = `<button type="button" class="btn-qlist-action btn-qlist-exclude${isExcl ? ' is-active' : ''}" aria-pressed="${isExcl ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionExclude('${safeQid}')" title="${isExcl ? '出題除外を解除' : '出題から除外'}">${isExcl ? '🚫 除外解除' : '🚫 除外'}</button>`;
-    const deleteBtn = questionEditMode ? `<button class="btn-delete-question" onclick="event.stopPropagation();App.deleteQuestion('${safeQid}')" title="この問題を削除">✕</button>` : '';
-    const editBtn2 = questionEditMode ? `<button class="btn-edit-question" onclick="event.stopPropagation();App.openEditQuestion('${safeQid}')" title="この問題を編集">✏️</button>` : '';
+    const favBtn = `<button type="button" class="btn-qlist-action btn-qlist-favorite${isFav ? ' is-active' : ''}" aria-pressed="${isFav ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionFavorite('${safeQid}')" title="${isFav ? 'お気に入り解除' : 'お気に入りに登録'}">${isFav ? iconSvg('star', 'ui-icon--filled') : iconSvg('star')}</button>`;
+    const exclBtn = `<button type="button" class="btn-qlist-action btn-qlist-exclude${isExcl ? ' is-active' : ''}" aria-pressed="${isExcl ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionExclude('${safeQid}')" title="${isExcl ? '出題除外を解除' : '出題から除外'}">${iconText('ban', isExcl ? '除外解除' : '除外')}</button>`;
+    const deleteBtn = questionEditMode ? `<button class="btn-delete-question" onclick="event.stopPropagation();App.deleteQuestion('${safeQid}')" title="この問題を削除">${iconSvg('x')}</button>` : '';
+    const editBtn2 = questionEditMode ? `<button class="btn-edit-question" onclick="event.stopPropagation();App.openEditQuestion('${safeQid}')" title="この問題を編集">${iconSvg('edit')}</button>` : '';
     const qVocabCfg = getVocabBookConfig(q.subjectId);
     const metaBadge = qVocabCfg
       ? `<span style="font-size:0.8rem;color:var(--text-muted)">No.${q.wordNum} / ${qVocabCfg.dirShort[q.direction] || q.direction}</span>`
@@ -1805,7 +1827,7 @@ window.App = (function () {
         <div class="qlist-question">${escapeHtml(q.question)}</div>
         <div class="qlist-answer" data-revealed="false">
           <button type="button" class="qlist-reveal-trigger" aria-pressed="false" aria-controls="${ansId}">
-            <span class="qlist-reveal-icon" aria-hidden="true">👁</span> <span class="qlist-reveal-text">長押しで正解を表示</span>
+            <span class="qlist-reveal-icon" aria-hidden="true">${iconSvg('eye')}</span> <span class="qlist-reveal-text">長押しで正解を表示</span>
           </button>
           <div class="qlist-answer-body" id="${ansId}" aria-hidden="true">
             <span class="qlist-answer-label">正解:</span> <span class="qlist-answer-value">${ansText}</span>
@@ -1831,8 +1853,8 @@ window.App = (function () {
     if (filterBar && typeof filterBar.querySelectorAll === 'function') {
       const labelMap = {
         all: `すべて (${allCount})`,
-        favorites: `⭐ お気に入り (${favCount})`,
-        excluded: `🚫 除外済み (${exclCount})`
+        favorites: iconText('star', `お気に入り (${favCount})`, 'ui-icon--filled'),
+        excluded: iconText('ban', `除外済み (${exclCount})`)
       };
       filterBar.querySelectorAll('[data-qlist-filter]').forEach(btn => {
         const mode = btn.dataset ? btn.dataset.qlistFilter : (typeof btn.getAttribute === 'function' ? btn.getAttribute('data-qlist-filter') : '');
@@ -1840,7 +1862,7 @@ window.App = (function () {
         btn.classList.toggle('active', active);
         if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         if (Object.prototype.hasOwnProperty.call(labelMap, mode)) {
-          btn.textContent = labelMap[mode];
+          btn.innerHTML = labelMap[mode];
         }
       });
     }
@@ -1912,10 +1934,10 @@ window.App = (function () {
           ? `${vg.items.length}/${vg.totalCount}問`
           : `${vg.totalCount}問`;
         const favUnitBadge = vg.favCount > 0
-          ? `<span class="qlist-unit-fav-badge" title="お気に入り">⭐ ${vg.favCount}</span>`
+          ? `<span class="qlist-unit-fav-badge" title="お気に入り">${iconText('star', String(vg.favCount), 'ui-icon--filled')}</span>`
           : '';
         const exclUnitBadge = vg.exclCount > 0
-          ? `<span class="qlist-unit-excl-badge" title="除外済み">🚫 ${vg.exclCount}</span>`
+          ? `<span class="qlist-unit-excl-badge" title="除外済み">${iconText('ban', String(vg.exclCount))}</span>`
           : '';
         const cardsHtml = vg.items.map((q, localIdx) => renderQuestionCardHtml(q, vg.startIdx + localIdx)).join('');
 
@@ -1953,7 +1975,7 @@ window.App = (function () {
     questionEditMode = !questionEditMode;
     const editBtn = document.getElementById('btn-qlist-edit');
     if (editBtn) {
-      editBtn.textContent = questionEditMode ? '✓ 完了' : '🗑️ 編集';
+      editBtn.innerHTML = questionEditMode ? iconText('check', '完了') : iconText('trash', '編集');
       if (questionEditMode) editBtn.classList.add('active');
       else editBtn.classList.remove('active');
     }
@@ -2085,7 +2107,7 @@ window.App = (function () {
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: subjectId, config: { unitId, typeFilter, diffFilter, extraOpts } };
 
     const subj = subjects.find(s => s.id === subjectId);
-    document.getElementById('quiz-subject-name').textContent = (extraOpts && extraOpts.favoritesOnly ? '⭐ お気に入り: ' : '') + (subj ? subj.name : '');
+    document.getElementById('quiz-subject-name').innerHTML = (extraOpts && extraOpts.favoritesOnly ? iconText('star', 'お気に入り: ' + (subj ? subj.name : ''), 'ui-icon--filled') : escapeHtml(subj ? subj.name : ''));
     const unit = subj ? subj.units.find(u => u.id === unitId) : null;
     let unitLabel = unit ? '/ ' + unit.name : '';
     if (vocabCfg && extraOpts && extraOpts.range) {
@@ -2127,7 +2149,7 @@ window.App = (function () {
     const subj = subjects.find(s => s.id === subjectId);
     const subjEl = document.getElementById('quiz-subject-name');
     const unitEl = document.getElementById('quiz-unit-name');
-    if (subjEl) subjEl.textContent = '⭐ お気に入り: ' + (subj ? subj.name : '');
+    if (subjEl) subjEl.innerHTML = iconText('star', 'お気に入り: ' + (subj ? subj.name : ''), 'ui-icon--filled');
     if (unitEl) unitEl.textContent = shuffled.length + '問';
     UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
@@ -2183,7 +2205,7 @@ window.App = (function () {
 
     const subjEl = document.getElementById('quiz-subject-name');
     const unitEl = document.getElementById('quiz-unit-name');
-    if (subjEl) subjEl.textContent = '📖 ' + (refItem.subjectName ? refItem.subjectName + ' まとめ' : '公式・解法まとめ');
+    if (subjEl) subjEl.innerHTML = iconText('book', refItem.subjectName ? refItem.subjectName + ' まとめ' : '公式・解法まとめ');
     if (unitEl) unitEl.textContent = refItem.title ? '/ ' + refItem.title : '';
     UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
@@ -2314,14 +2336,14 @@ window.App = (function () {
       const isFav = isQuestionFavorite(questionId);
       favBtn.classList.toggle('is-active', isFav);
       if (typeof favBtn.setAttribute === 'function') favBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-      favBtn.textContent = isFav ? '⭐ お気に入り済み' : '☆ お気に入り';
+      favBtn.innerHTML = isFav ? iconText('star', 'お気に入り済み', 'ui-icon--filled') : iconText('star', 'お気に入り');
     }
     const exclBtn = document.getElementById('btn-quiz-exclude');
     if (exclBtn) {
       const isExcl = isQuestionExcluded(questionId);
       exclBtn.classList.toggle('is-active', isExcl);
       if (typeof exclBtn.setAttribute === 'function') exclBtn.setAttribute('aria-pressed', isExcl ? 'true' : 'false');
-      exclBtn.textContent = isExcl ? '🚫 除外中' : '🚫 出題除外';
+      exclBtn.innerHTML = iconText('ban', isExcl ? '除外中' : '出題除外');
     }
   }
 
@@ -2432,7 +2454,7 @@ window.App = (function () {
     }
     btn.setAttribute('aria-expanded', isClosed ? 'true' : 'false');
     btn.classList.toggle('is-open', isClosed);
-    btn.textContent = isClosed ? '💡 ヒントを隠す' : '💡 ヒントを見る';
+    btn.innerHTML = iconText('bulb', isClosed ? 'ヒントを隠す' : 'ヒントを見る');
   }
 
   function renderQuestion() {
@@ -2484,7 +2506,7 @@ window.App = (function () {
       const metaText = metaParts.join(' ・ ');
       srsBadgeHtml =
         '<div class="srs-review-badge" role="status" aria-label="以前間違えた問題 ' + escapeAttr(metaText) + '">' +
-        '<span class="srs-review-badge-title">🔁 以前間違えた問題</span>' +
+        '<span class="srs-review-badge-title">' + iconText('repeat', '以前間違えた問題') + '</span>' +
         (metaText ? '<span class="srs-review-badge-meta">' + escapeHtml(metaText) + '</span>' : '') +
         '</div>';
     }
@@ -2493,8 +2515,8 @@ window.App = (function () {
     const isExcl = isQuestionExcluded(q.id);
     const metaActionsHtml =
       '<div class="question-meta-actions">' +
-        '<button type="button" id="btn-quiz-favorite" class="btn-meta-toggle btn-meta-favorite' + (isFav ? ' is-active' : '') + '" aria-pressed="' + (isFav ? 'true' : 'false') + '" onclick="App.toggleCurrentFavorite()" title="お気に入りに登録 / 解除">' + (isFav ? '⭐ お気に入り済み' : '☆ お気に入り') + '</button>' +
-        '<button type="button" id="btn-quiz-exclude" class="btn-meta-toggle btn-meta-exclude' + (isExcl ? ' is-active' : '') + '" aria-pressed="' + (isExcl ? 'true' : 'false') + '" onclick="App.toggleCurrentExclude()" title="この問題を出題から除外 / 解除">' + (isExcl ? '🚫 除外中' : '🚫 出題除外') + '</button>' +
+        '<button type="button" id="btn-quiz-favorite" class="btn-meta-toggle btn-meta-favorite' + (isFav ? ' is-active' : '') + '" aria-pressed="' + (isFav ? 'true' : 'false') + '" onclick="App.toggleCurrentFavorite()" title="お気に入りに登録 / 解除">' + (isFav ? iconText('star', 'お気に入り済み', 'ui-icon--filled') : iconText('star', 'お気に入り')) + '</button>' +
+        '<button type="button" id="btn-quiz-exclude" class="btn-meta-toggle btn-meta-exclude' + (isExcl ? ' is-active' : '') + '" aria-pressed="' + (isExcl ? 'true' : 'false') + '" onclick="App.toggleCurrentExclude()" title="この問題を出題から除外 / 解除">' + iconText('ban', isExcl ? '除外中' : '出題除外') + '</button>' +
       '</div>';
     const hintText = getQuestionHint(q);
 
@@ -2502,7 +2524,7 @@ window.App = (function () {
       '<div class="question-meta-row"><div class="question-meta-top"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div>' + metaActionsHtml + '</div>' + srsBadgeHtml + '</div>' +
       '<div class="question-text">' + escapeHtml(formatDisplayText(q.question, q.subjectId)) + '</div>' +
       '<div class="quiz-hint-wrap">' +
-      '<button type="button" class="quiz-hint-toggle" id="btn-quiz-hint" aria-expanded="false" aria-controls="quiz-hint-panel" onclick="App.toggleQuizHint()">💡 ヒントを見る</button>' +
+      '<button type="button" class="quiz-hint-toggle" id="btn-quiz-hint" aria-expanded="false" aria-controls="quiz-hint-panel" onclick="App.toggleQuizHint()">' + iconText('bulb', 'ヒントを見る') + '</button>' +
       '<div class="quiz-hint-panel" id="quiz-hint-panel" role="region" aria-label="ヒント" hidden>' +
       '<span class="quiz-hint-label">ヒント</span>' +
       '<span class="quiz-hint-body">' + escapeHtml(formatDisplayText(hintText, q.subjectId)) + '</span>' +
@@ -2531,7 +2553,7 @@ window.App = (function () {
     if (hintBtn) {
       hintBtn.setAttribute('aria-expanded', 'false');
       hintBtn.classList.remove('is-open');
-      hintBtn.textContent = '💡 ヒントを見る';
+      hintBtn.innerHTML = iconText('bulb', 'ヒントを見る');
     }
     if (hintPanel) {
       hintPanel.hidden = true;
@@ -2697,7 +2719,7 @@ window.App = (function () {
     const fb = document.getElementById('quiz-feedback');
     fb.classList.remove('hidden');
     let html = '<div class="quiz-feedback-banner ' + (isCorrect ? 'is-correct' : 'is-incorrect') + '">' +
-      '<span class="quiz-feedback-emoji" aria-hidden="true">' + (isCorrect ? '🎉' : '😢') + '</span>' +
+      '<span class="quiz-feedback-emoji" aria-hidden="true">' + iconSvg(isCorrect ? 'check-circle' : 'x-circle') + '</span>' +
       '<span class="quiz-feedback-title">' + (isCorrect ? '正解！' : '不正解') + '</span>' +
       '</div>';
 
@@ -2760,7 +2782,7 @@ window.App = (function () {
       const userDisplay = formatDisplayText(a.userAnswer, q.subjectId);
       const ansDisplay = formatDisplayText(q.answer, q.subjectId);
       const expDisplay = q.explanation ? formatDisplayText(q.explanation, q.subjectId) : '';
-      return '<div class="result-review-item ' + (a.correct ? 'was-correct' : 'was-incorrect') + '"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:500">Q' + (i + 1) + '. ' + escapeHtml(qDisplay.substring(0, 60)) + (qDisplay.length > 60 ? '...' : '') + '</span><span style="font-size:1.2rem">' + (a.correct ? '✅' : '❌') + '</span></div>' +
+      return '<div class="result-review-item ' + (a.correct ? 'was-correct' : 'was-incorrect') + '"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:500">Q' + (i + 1) + '. ' + escapeHtml(qDisplay.substring(0, 60)) + (qDisplay.length > 60 ? '...' : '') + '</span><span style="display:inline-flex;align-items:center;font-size:1.2rem;color:' + (a.correct ? 'var(--correct)' : 'var(--incorrect)') + '">' + iconSvg(a.correct ? 'check-circle' : 'x-circle') + '</span></div>' +
         (!a.correct ? '<div style="margin-top:6px;font-size:.85rem"><span class="text-muted">あなたの回答:</span> ' + escapeHtml(userDisplay) + ' <span class="text-muted">→ 正解:</span> <strong>' + escapeHtml(ansDisplay) + '</strong></div>' : '') +
         (expDisplay ? '<div style="margin-top:4px;font-size:.8rem;color:var(--text-muted)">' + escapeHtml(expDisplay) + '</div>' : '') + '</div>';
     }).join('');
@@ -2994,24 +3016,24 @@ window.App = (function () {
     const container = document.getElementById('attached-files');
     if (!container) return;
     const fileIcons = {
-      '.txt': '📄', '.csv': '📊', '.md': '📝', '.json': '🔧', '.text': '📄',
-      '.pdf': '📕', '.docx': '📘', '.jpg': '🖼️', '.jpeg': '🖼️', '.png': '🖼️',
-      '.bmp': '🖼️', '.tiff': '🖼️', '.tif': '🖼️'
+      '.txt': iconSvg('file-text'), '.csv': iconSvg('chart'), '.md': iconSvg('file-text'), '.json': iconSvg('sliders'), '.text': iconSvg('file-text'),
+      '.pdf': iconSvg('file'), '.docx': iconSvg('file-text'), '.jpg': iconSvg('image'), '.jpeg': iconSvg('image'), '.png': iconSvg('image'),
+      '.bmp': iconSvg('image'), '.tiff': iconSvg('image'), '.tif': iconSvg('image')
     };
     const statusLabels = {
-      'ready': '<span style="color:var(--correct);font-size:0.75rem">✓ 準備完了</span>',
-      'processing': '<span style="color:var(--warning);font-size:0.75rem">⏳ 処理中...</span>',
-      'error': '<span style="color:var(--incorrect);font-size:0.75rem">✕ エラー</span>'
+      'ready': '<span class="status-badge-inline" style="color:var(--correct);font-size:0.75rem">' + iconText('check', '準備完了') + '</span>',
+      'processing': '<span class="status-badge-inline" style="color:var(--warning);font-size:0.75rem">' + iconText('clock', '処理中...') + '</span>',
+      'error': '<span class="status-badge-inline" style="color:var(--incorrect);font-size:0.75rem">' + iconText('x', 'エラー') + '</span>'
     };
     container.innerHTML = uploadedFiles.map((f, i) => {
-      const icon = fileIcons[f.ext] || '📄';
+      const icon = fileIcons[f.ext] || iconSvg('file');
       const sizeStr = f.size < 1024 ? f.size + ' B' : (f.size / 1024).toFixed(1) + ' KB';
       const status = statusLabels[f.status] || '';
       const errorMsg = f.error ? '<div style="font-size:0.7rem;color:var(--incorrect);margin-top:2px">' + escapeHtml(f.error) + '</div>' : '';
       return '<div class="attached-file' + (f.status === 'processing' ? ' processing' : '') + '">' +
         '<span class="file-icon" aria-hidden="true">' + icon + '</span>' +
         '<div class="file-info"><div class="file-name">' + escapeHtml(f.name) + '</div><div class="file-size">' + sizeStr + ' ' + status + '</div>' + errorMsg + '</div>' +
-        '<button type="button" class="file-remove" onclick="App.removeFile(' + i + ')" title="削除" aria-label="' + escapeAttr(f.name) + ' を削除">✕</button></div>';
+        '<button type="button" class="file-remove" onclick="App.removeFile(' + i + ')" title="削除" aria-label="' + escapeAttr(f.name) + ' を削除">' + iconSvg('x') + '</button></div>';
     }).join('');
   }
 
@@ -3093,7 +3115,7 @@ window.App = (function () {
   }
 
   function showGenReviewModal(generated) {
-    document.getElementById('gen-review-stats').innerHTML = '🎉 <strong>' + generated.length + '問</strong> 生成されました';
+    document.getElementById('gen-review-stats').innerHTML = iconSvg('sparkle') + ' <strong>' + generated.length + '問</strong> 生成されました';
     const list = document.getElementById('gen-review-list');
     list.innerHTML = generated.map((q, i) => {
       const ansText = escapeHtml(q.answer);
@@ -3101,7 +3123,7 @@ window.App = (function () {
         '<div class="qlist-item-header"><div style="display:flex;align-items:center;gap:8px">' +
         '<span class="qlist-type-badge">' + q.type + '</span>' +
         '<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ' + q.difficulty + '</span></div>' +
-        '<button class="btn-delete-question" onclick="App.removeGenQuestion(' + i + ')" title="この問題を除外">✕</button></div>' +
+        '<button class="btn-delete-question" onclick="App.removeGenQuestion(' + i + ')" title="この問題を除外">' + iconSvg('x') + '</button></div>' +
         '<div class="qlist-question">' + escapeHtml(q.question) + '</div>' +
         '<div class="qlist-answer"><span style="font-weight:bold;color:var(--correct)">正解:</span> ' + ansText + '</div>' +
         (q.explanation ? '<div style="font-size:.8rem;color:var(--text-muted);margin-top:4px">' + escapeHtml(q.explanation) + '</div>' : '') +
@@ -3270,13 +3292,13 @@ window.App = (function () {
     const statusEl = document.getElementById('sync-status');
     const syncBtn = document.getElementById('btn-sync');
     if (syncBtn) syncBtn.disabled = true;
-    if (statusEl) statusEl.textContent = '🔄 同期中...';
+    if (statusEl) statusEl.innerHTML = iconText('repeat', '同期中...');
     try {
       const customQs = Storage.getCustomQuestions();
       // Firebase (main.js経由)
       if (window.FirebaseSyncModule) {
         if (customQs.length > 0) await window.FirebaseSyncModule.pushQuestions(customQs);
-        if (statusEl) statusEl.textContent = '✅ Firebase同期完了！ 合計' + allQuestions.length + '問';
+        if (statusEl) statusEl.innerHTML = iconText('check-circle', 'Firebase同期完了！ 合計' + allQuestions.length + '問');
         UI.showToast('Firebase同期完了: ' + allQuestions.length + '問', 'success');
         renderSubjects();
         return;
@@ -3291,12 +3313,12 @@ window.App = (function () {
       allQuestions = (data.questions || []).slice();
       const serverIds = new Set(allQuestions.map(q => q.id));
       for (const cq of customQs) { if (!serverIds.has(cq.id)) allQuestions.push(cq); }
-      if (statusEl) statusEl.textContent = '✅ 同期完了！ 合計' + allQuestions.length + '問';
+      if (statusEl) statusEl.innerHTML = iconText('check-circle', '同期完了！ 合計' + allQuestions.length + '問');
       UI.showToast('同期完了: ' + allQuestions.length + '問', 'success');
       renderSubjects();
     } catch (e) {
       console.error('同期エラー:', e);
-      if (statusEl) statusEl.textContent = '❌ 同期失敗: ' + (e.message || String(e));
+      if (statusEl) statusEl.innerHTML = iconText('x-circle', '同期失敗: ' + (e.message || String(e)));
       UI.showToast('同期に失敗しました', 'error');
     } finally {
       if (syncBtn) syncBtn.disabled = false;
@@ -3441,7 +3463,7 @@ window.App = (function () {
         '<div class="accuracy-detail text-muted">' +
         '<span class="accuracy-counts">' + e.stats.correct + ' / ' + e.stats.total + ' 正解</span>' +
         '<span class="accuracy-streak-wrap">' +
-        '<span class="' + streakClass + '"><span aria-hidden="true">🔥</span> 連続正解: ' + streak + '問</span>' +
+        '<span class="' + streakClass + '">' + iconText('flame', '連続正解: ' + streak + '問') + '</span>' +
         bestHtml +
         '</span>' +
         '</div>' +
@@ -3468,7 +3490,7 @@ window.App = (function () {
     const isVisible = Boolean(visible);
     if (input) input.type = isVisible ? 'text' : 'password';
     if (toggleBtn) {
-      toggleBtn.textContent = isVisible ? '🙈 隠す' : '👁️ 表示';
+      toggleBtn.innerHTML = isVisible ? iconText('eye-off', '隠す') : iconText('eye', '表示');
       if (typeof toggleBtn.setAttribute === 'function') {
         toggleBtn.setAttribute('aria-label', isVisible ? 'APIキーを隠す' : 'APIキーを表示');
         toggleBtn.setAttribute('aria-pressed', String(isVisible));
@@ -3515,11 +3537,11 @@ window.App = (function () {
     if (key) {
       const masked = key.slice(0, 8) + '••••••••' + key.slice(-4);
       container.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-        '<span style="color:var(--correct);font-weight:600">✅ 設定済み</span>' +
+        '<span class="status-badge-inline" style="color:var(--correct);font-weight:600">' + iconText('check-circle', '設定済み') + '</span>' +
         '<code style="font-size:0.8rem;background:var(--bg-subtle);border:1px solid var(--border-color);padding:4px 10px;border-radius:6px;color:var(--text-muted)">' + escapeHtml(masked) + '</code>' +
         '</div>';
     } else {
-      container.innerHTML = '<span style="color:var(--warning);font-weight:600">⚠️ 未設定 — AI検索を使用するにはAPIキーを入力してください</span>';
+      container.innerHTML = '<span class="status-badge-inline" style="color:var(--warning);font-weight:600">' + iconText('alert', '未設定 — AI検索を使用するにはAPIキーを入力してください') + '</span>';
     }
   }
 
@@ -3676,7 +3698,7 @@ window.App = (function () {
     if (!getGeminiApiKey()) {
       if (statusEl) {
         statusEl.classList.remove('hidden');
-        statusEl.innerHTML = '<div class="web-search-error">❌ APIキーが設定されていません。設定画面で Google Gemini APIキーを入力してください。</div>';
+        statusEl.innerHTML = '<div class="web-search-error">' + iconText('x-circle', 'APIキーが設定されていません。設定画面で Google Gemini APIキーを入力してください。') + '</div>';
       }
       UI.showToast('APIキーが設定されていません。設定画面で入力してください', 'error');
       return;
@@ -3685,7 +3707,7 @@ window.App = (function () {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       if (statusEl) {
         statusEl.classList.remove('hidden');
-        statusEl.innerHTML = '<div class="web-search-error">❌ オフラインのためAI検索を実行できません。インターネット接続を確認してください。</div>';
+        statusEl.innerHTML = '<div class="web-search-error">' + iconText('x-circle', 'オフラインのためAI検索を実行できません。インターネット接続を確認してください。') + '</div>';
       }
       UI.showToast('オフラインのためAI検索を実行できません', 'error');
       return;
@@ -3785,7 +3807,7 @@ ${query}
       }
 
       if (!responseText) {
-        if (statusEl) statusEl.innerHTML = '<div class="web-search-empty">⚠️ 検索結果を取得できませんでした。キーワードを変えてお試しください。</div>';
+        if (statusEl) statusEl.innerHTML = '<div class="web-search-empty">' + iconText('alert', '検索結果を取得できませんでした。キーワードを変えてお試しください。') + '</div>';
         return;
       }
 
@@ -3802,13 +3824,13 @@ ${query}
       // 検索クエリ情報を表示
       if (searchQueries.length > 0) {
         resultHtml = '<div style="margin-bottom:12px;padding:10px;background:rgba(108,99,255,0.1);border-radius:8px;font-size:0.8rem">' +
-          '<strong>🔍 実行された検索:</strong> ' + searchQueries.map(q => escapeHtml(q)).join(', ') + '</div>' + resultHtml;
+          '<strong>' + iconText('search', '実行された検索:') + '</strong> ' + searchQueries.map(q => escapeHtml(q)).join(', ') + '</div>' + resultHtml;
       }
 
       // 参照ソース情報を表示
       if (searchResults.length > 0) {
         resultHtml += '<div style="margin-top:12px;padding:10px;background:rgba(0,212,170,0.1);border-radius:8px;font-size:0.75rem">' +
-          '<strong>📚 情報ソース:</strong><br>' +
+          '<strong>' + iconText('book', '情報ソース:') + '</strong><br>' +
           searchResults.slice(0, 5).map(chunk => {
             const web = chunk.web;
             if (web) return '<a href="' + escapeAttr(web.uri || '') + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline">' + escapeHtml(web.title || web.uri || '') + '</a>';
@@ -3818,17 +3840,17 @@ ${query}
       }
 
       const modeLabel = usedGrounding
-        ? `✅ ${GEMINI_AI_CONFIG.displayName} が Search Grounding で情報を取得しました`
-        : `✅ ${GEMINI_AI_CONFIG.displayName} の知識から情報を生成しました（Search Grounding 制限のためフォールバック）`;
-      if (statusEl) statusEl.innerHTML = '<div class="web-search-success">' + escapeHtml(modeLabel) + '</div>';
+        ? `${GEMINI_AI_CONFIG.displayName} が Search Grounding で情報を取得しました`
+        : `${GEMINI_AI_CONFIG.displayName} の知識から情報を生成しました（Search Grounding 制限のためフォールバック）`;
+      if (statusEl) statusEl.innerHTML = '<div class="web-search-success">' + iconText('check-circle', modeLabel) + '</div>';
       if (resultsEl) {
         resultsEl.classList.remove('hidden');
-        resultsEl.innerHTML = '<div class="web-results-header">🤖 AI検索結果プレビュー (' + escapeHtml(GEMINI_AI_CONFIG.displayName) + ')</div>' + resultHtml +
+        resultsEl.innerHTML = '<div class="web-results-header">' + iconText('bot', 'AI検索結果プレビュー (' + GEMINI_AI_CONFIG.displayName + ')') + '</div>' + resultHtml +
           '<div class="text-muted" style="font-size:0.8rem;margin-top:8px;text-align:center">↑ 上記のテキストから問題を生成します。下の「問題を生成」ボタンを押してください。</div>';
       }
     } catch (err) {
       if (err && err.name === 'AbortError') {
-        if (statusEl) statusEl.innerHTML = '<div class="web-search-empty">⏹️ AI検索をキャンセルしました。</div>';
+        if (statusEl) statusEl.innerHTML = '<div class="web-search-empty">' + iconText('stop', 'AI検索をキャンセルしました。') + '</div>';
         return;
       }
       console.error('Gemini API Error:', err);
@@ -3836,11 +3858,11 @@ ${query}
       let filterHint = '';
       if (err?.status === 403 || err?.status === 0 || /failed to fetch|network|block|refused|cors|オフライン/i.test(errMsg)) {
         filterHint = '<div style="margin-top:8px;padding:8px 12px;background:rgba(239,68,68,0.1);border-radius:6px;font-size:0.8rem;color:var(--text-secondary);line-height:1.6">' +
-          '⚠️ <strong>ネットワーク接続・制限の可能性があります：</strong><br>' +
+          iconSvg('alert') + ' <strong>ネットワーク接続・制限の可能性があります：</strong><br>' +
           'オフライン環境や学校等のネットワーク制限（i-FILTER・ファイアウォール等）により、AI検索APIへの通信がブロックされた可能性があります。内蔵の問題セットをご利用いただくか、通信環境をご確認ください。' +
           '</div>';
       }
-      if (statusEl) statusEl.innerHTML = '<div class="web-search-error">❌ AI検索エラー: ' + escapeHtml(errMsg) + '</div>' + filterHint;
+      if (statusEl) statusEl.innerHTML = '<div class="web-search-error">' + iconText('x-circle', 'AI検索エラー: ' + errMsg) + '</div>' + filterHint;
     } finally {
       activeWebSearchController = null;
       if (searchBtn) searchBtn.disabled = false;
@@ -3948,13 +3970,13 @@ ${query}
     if (!el) return;
     const syncBadge = document.getElementById('syncStatus');
     if (syncBadge && syncBadge.textContent && syncBadge.textContent.includes('同期済み')) {
-      el.innerHTML = '<span style="color:var(--correct);font-weight:600">✅ Firebase接続済み</span>';
+      el.innerHTML = '<span class="status-badge-inline" style="color:var(--correct);font-weight:600">' + iconText('check-circle', 'Firebase接続済み') + '</span>';
     } else {
       const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('manabits_firebaseConfig') : null;
       if (saved) {
-        el.innerHTML = '<span style="color:var(--correct);font-weight:600">✅ カスタム設定済み（サイトから入力済）</span>';
+        el.innerHTML = '<span class="status-badge-inline" style="color:var(--correct);font-weight:600">' + iconText('check-circle', 'カスタム設定済み（サイトから入力済）') + '</span>';
       } else {
-        el.innerHTML = '<span style="color:var(--warning);font-weight:600">⚠️ デフォルト設定使用中（独自のFirebaseを使用する場合は「⚙️ Firebase設定」ボタンから入力してください）</span>';
+        el.innerHTML = '<span class="status-badge-inline" style="color:var(--warning);font-weight:600">' + iconText('alert', 'デフォルト設定使用中（独自のFirebaseを使用する場合は「Firebase設定」ボタンから入力してください）') + '</span>';
       }
     }
   }
@@ -4014,13 +4036,13 @@ ${query}
     }
     UI.confirm('現在の全問題(' + allQuestions.length + '問)をFirebaseに同期しますか？', async () => {
       const statusEl = document.getElementById('sync-status');
-      if (statusEl) statusEl.textContent = '📤 同期中...';
+      if (statusEl) statusEl.innerHTML = iconText('upload', '同期中...');
       try {
         await window.FirebaseSyncModule.pushQuestions(allQuestions);
-        if (statusEl) statusEl.textContent = '✅ ' + allQuestions.length + '問をFirebaseに同期しました';
+        if (statusEl) statusEl.innerHTML = iconText('check-circle', allQuestions.length + '問をFirebaseに同期しました');
         UI.showToast('同期完了！', 'success');
       } catch (e) {
-        if (statusEl) statusEl.textContent = '❌ 同期失敗: ' + e.message;
+        if (statusEl) statusEl.innerHTML = iconText('x-circle', '同期失敗: ' + e.message);
         UI.showToast('同期に失敗しました', 'error');
       }
     });
