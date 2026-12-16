@@ -1159,7 +1159,7 @@ def validate_math_expansion() -> tuple[list[str], list[dict[str, Any]], dict[str
     if raw_bytes.startswith(b"\xef\xbb\xbf"):
         errors.append("generators/ref_math_expand.py must not contain UTF-8 BOM")
 
-    base_qs, base_valid_ids = br.load_all_questions()
+    base_qs, base_valid_ids = br.load_all_questions(include_supplemental=False)
     supp_qs, supp_valid_ids = _load_supp_math3_questions()
     all_questions = base_qs + supp_qs
     valid_ids = base_valid_ids | supp_valid_ids

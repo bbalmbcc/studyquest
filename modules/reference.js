@@ -160,6 +160,7 @@ window.Reference = (function () {
       ...(Array.isArray(item.keywords) ? item.keywords : []),
       ...(Array.isArray(item.steps) ? item.steps : []),
       ...(Array.isArray(item.formulas) ? item.formulas.flatMap(f => [f.label, f.expr]) : []),
+      ...(Array.isArray(item.proofs) ? item.proofs.flatMap(p => [p && p.title, p && p.body]) : []),
       item.example ? item.example.problem : '',
       item.example ? item.example.solution : ''
     ];
@@ -260,7 +261,12 @@ window.Reference = (function () {
       const meta = getCategoryMeta(item.category);
       const isSelected = Boolean(activeItem && activeItem.id === item.id);
       const activeCount = getActiveQuestionCount(item);
+      const isEnglish = item.category === 'english';
+      const hasEnglishUI = isEnglish && typeof window !== 'undefined' && window.RefEnglishUI && typeof window.RefEnglishUI.renderPreview === 'function';
       const previewFormula = Array.isArray(item.formulas) && item.formulas[0] ? item.formulas[0].expr : '';
+      const previewHtml = hasEnglishUI
+        ? window.RefEnglishUI.renderPreview(item, renderText)
+        : (previewFormula ? '<div class="ref-item-formula-preview">' + renderText(previewFormula) + '</div>' : '');
 
       return '<article class="card ref-item-card' + (isSelected ? ' is-selected' : '') + '" data-ref-id="' + escapeAttr(item.id) + '">' +
         '<button type="button" class="ref-item-select-btn" aria-pressed="' + (isSelected ? 'true' : 'false') + '" onclick="Reference.selectItem(\'' + escapeAttr(item.id) + '\', { openDetail: true })">' +
@@ -270,7 +276,7 @@ window.Reference = (function () {
           '</div>' +
           '<h3 class="ref-item-title">' + renderText(item.title) + '</h3>' +
           (item.subtitle ? '<p class="ref-item-subtitle">' + renderText(item.subtitle) + '</p>' : '') +
-          (previewFormula ? '<div class="ref-item-formula-preview">' + renderText(previewFormula) + '</div>' : '') +
+          previewHtml +
         '</button>' +
         '<div class="ref-item-footer">' +
           '<span class="ref-item-qcount' + (activeCount === 0 ? ' is-zero' : '') + '">演習可能 ' + activeCount + '問</span>' +
@@ -323,12 +329,19 @@ window.Reference = (function () {
     const activeCount = getActiveQuestionCount(item);
     const totalLinked = Array.isArray(item.questionIds) ? item.questionIds.length : 0;
 
-    const formulasHtml = (Array.isArray(item.formulas) ? item.formulas : []).map(f =>
-      '<li class="ref-formula-row">' +
-        '<div class="ref-formula-label">' + renderText(f.label) + '</div>' +
-        '<div class="ref-formula-expr">' + renderText(f.expr) + '</div>' +
-      '</li>'
-    ).join('');
+    const isEnglishDetail = item.category === 'english';
+    const hasEnglishFormulasUI = isEnglishDetail && typeof window !== 'undefined' && window.RefEnglishUI && typeof window.RefEnglishUI.renderFormulas === 'function';
+    const formulasHtml = hasEnglishFormulasUI
+      ? window.RefEnglishUI.renderFormulas(item, renderText)
+      : (Array.isArray(item.formulas) ? item.formulas : []).map(f =>
+          '<li class="ref-formula-row">' +
+            '<div class="ref-formula-label">' + renderText(f.label) + '</div>' +
+            '<div class="ref-formula-expr">' + renderText(f.expr) + '</div>' +
+          '</li>'
+        ).join('');
+    const proofsHtml = (typeof window !== 'undefined' && window.RefMathProofs && typeof window.RefMathProofs.renderProofs === 'function')
+      ? window.RefMathProofs.renderProofs(item, renderText)
+      : '';
 
     const stepsHtml = (Array.isArray(item.steps) ? item.steps : []).map((st, idx) =>
       '<li class="ref-step-row">' +
@@ -365,6 +378,7 @@ window.Reference = (function () {
         '</div>' +
         renderDiagramHtml(item) +
         (formulasHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">' + refIconText('ruler', '重要公式・ルール') + '</h4><ul class="ref-formula-list">' + formulasHtml + '</ul></div>' : '') +
+        proofsHtml +
         (stepsHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">' + refIconText('compass', '解法・読解手順') + '</h4><ol class="ref-step-list">' + stepsHtml + '</ol></div>' : '') +
         (ex.problem ? '<div class="ref-detail-section ref-example-box"><h4 class="ref-section-heading">' + refIconText('edit', '例題と解法') + '</h4><div class="ref-example-problem"><strong>【例題】</strong>' + renderText(ex.problem) + '</div><div class="ref-example-solution"><strong>【解答】</strong>' + renderText(ex.solution || '') + '</div></div>' : '') +
         (item.tips ? '<div class="ref-tips-box"><strong>' + refIconText('bulb', '減点防止・ひっかけ注意:') + '</strong> ' + renderText(item.tips) + '</div>' : '') +
