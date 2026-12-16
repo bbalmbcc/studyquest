@@ -1,0 +1,994 @@
+{
+  "questions": [
+    {
+      "id": "ref_supp_math3_001",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 1,
+      "question": "【数列の極限】lim(n→∞) (3n² − 2n + 1) / (2n² + 5n − 4) の極限値を求めよ（既約分数）。",
+      "answer": "3/2",
+      "explanation": "数列の極限の不定形 ∞/∞ は分母の最高次 n² で分子・分母を割ると (3 − 2/n + 1/n²) / (2 + 5/n − 4/n²) となり、n→∞ で 3/2 に収束する。",
+      "hint": "【数列の極限】分母の最高次の項で分子と分母を割り、1/n や 1/n² が 0 に近づくことを利用しよう。"
+    },
+    {
+      "id": "ref_supp_math3_002",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【数列の極限】lim(n→∞) {√(n² + 4n) − n} の極限値を求めよ。",
+      "answer": "2",
+      "explanation": "∞ − ∞ の不定形は分子を有理化して √(n² + 4n) + n を分母分子に掛けると 4n / {√(n² + 4n) + n}。n で割ると 4 / {√(1 + 4/n) + 1} → 4/2 = 2。",
+      "hint": "【数列の極限】根号を含む差の不定形では、共役な和を掛けて分子を有理化してから最高次で割ろう。"
+    },
+    {
+      "id": "ref_supp_math3_003",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【数列の極限】無限等比数列 {rⁿ} が収束するための実数 r の必要十分条件はどれか。",
+      "choices": [
+        "−1 < r ≦ 1",
+        "−1 < r < 1",
+        "−1 ≦ r ≦ 1",
+        "0 ≦ r < 1"
+      ],
+      "answer": "−1 < r ≦ 1",
+      "explanation": "r = 1 のとき rⁿ = 1 で 1 に収束し、|r| < 1 のとき 0 に収束する。r ≦ −1 や r > 1 では振動または発散するため −1 < r ≦ 1 が収束条件。",
+      "hint": "【数列の極限】公比が 1 のとき定数列になり、−1 のときは符号が交互に変わる点に注意しよう。"
+    },
+    {
+      "id": "ref_supp_math3_004",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【数列の極限】初項 6、公比 1/3 の無限等比級数 Σ[n=1→∞] 6·(1/3)ⁿ⁻¹ の和を求めよ。",
+      "answer": "9",
+      "explanation": "無限等比級数の収束条件 |r| < 1 を満たすため、和は a / (1 − r) = 6 / (1 − 1/3) = 6 / (2/3) = 9。",
+      "hint": "【数列の極限】公比の絶対値が 1 未満であることを確認し、初項を「1 − 公比」で割る公式に当てはめよう。"
+    },
+    {
+      "id": "ref_supp_math3_005",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "○×",
+      "difficulty": 2,
+      "question": "【数列の極限】無限級数 Σ[n=1→∞] aₙ において lim(n→∞) aₙ = 0 ならば、この無限級数は必ず収束する。",
+      "answer": "×",
+      "explanation": "一般項が 0 に収束することは無限級数が収束するための必要条件にすぎず十分条件ではない。反例として調和級数 Σ(1/n) は 1/n → 0 でも正の無限大に発散する。",
+      "hint": "【数列の極限】調和級数 Σ(1/n) の部分和がどう振る舞うかを思い出し、必要条件と十分条件の向きを確かめよう。"
+    },
+    {
+      "id": "ref_supp_math3_006",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【数列の極限】はさみうちの原理を用いて lim(n→∞) (sin n) / n の極限値を求めよ。",
+      "answer": "0",
+      "explanation": "−1 ≦ sin n ≦ 1 より −1/n ≦ (sin n)/n ≦ 1/n。n→∞ で両端がともに 0 に収束するため、はさみうちの原理より極限値は 0。",
+      "hint": "【数列の極限】三角関数 sin n の値域が −1 以上 1 以下であることを使い、両側から同じ極限値で挟もう。"
+    },
+    {
+      "id": "ref_supp_math3_007",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【数列の極限】無限等比級数 Σ[n=1→∞] x(1 − x)ⁿ⁻¹ が収束する x の範囲として正しいものはどれか（x = 0 も含む）。",
+      "choices": [
+        "x = 0 または 0 < x < 2",
+        "0 < x < 1 のみ",
+        "−1 < x < 1 のみ",
+        "1 < x < 2 のみ"
+      ],
+      "answer": "x = 0 または 0 < x < 2",
+      "explanation": "初項 x = 0 のときは各項が 0 となり和 0 に収束。x ≠ 0 のときは公比 1 − x について |1 − x| < 1 ⇔ −1 < 1 − x < 1 ⇔ 0 < x < 2。",
+      "hint": "【数列の極限】初項が 0 になる特別な場合と、公比の絶対値が 1 未満になる範囲の 2 つを漏れなく確認しよう。"
+    },
+    {
+      "id": "ref_supp_math3_008",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【数列の極限】lim(n→∞) (3ⁿ − 2ⁿ) / (3ⁿ⁺¹ + 2ⁿ⁺¹) の極限値を求めよ（既約分数）。",
+      "answer": "1/3",
+      "explanation": "指数関数の比の不定形では底の絶対値が最大の項 3ⁿ で分母分子を割る。(1 − (2/3)ⁿ) / (3 + 2·(2/3)ⁿ) → 1/3。",
+      "hint": "【数列の極限】底が最も大きい累乗で分子と分母を割り、(2/3)ⁿ が 0 に収束する形を作ろう。"
+    },
+    {
+      "id": "ref_supp_math3_009",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【数列の極限】無限級数 Σ[n=1→∞] 1 / {n(n + 1)} の和を求めよ。",
+      "answer": "1",
+      "explanation": "部分分数分解 1/{n(n+1)} = 1/n − 1/(n+1) より第 n 部分和は Sₙ = 1 − 1/(n+1)。n→∞ とすると 1 に収束する。",
+      "hint": "【数列の極限】分母の積を差の形に分解して第 n 部分和 Sₙ を求め、その極限を計算しよう。"
+    },
+    {
+      "id": "ref_supp_math3_010",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "○×",
+      "difficulty": 1,
+      "question": "【数列の極限】すべての自然数 n について aₙ ≦ bₙ が成り立ち、lim(n→∞) aₙ = ∞ ならば、追い出しの原理により lim(n→∞) bₙ = ∞ である。",
+      "answer": "○",
+      "explanation": "追い出しの原理より、下から押さえている数列 aₙ が正の無限大に発散すれば、それ以上の値をとる bₙ も必ず ∞ に発散する。",
+      "hint": "【数列の極限】大小関係のもとで小さい側が無限大へ発散したとき、大きい側の極限がどう制限されるか考えよう。"
+    },
+    {
+      "id": "ref_supp_math3_011",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【数列の極限】循環小数 0.272727… を既約分数で表せ。",
+      "answer": "3/11",
+      "explanation": "0.27 + 0.0027 + … は初項 27/100、公比 1/100 の無限等比級数。和は (27/100) / (1 − 1/100) = 27/99 = 3/11。",
+      "hint": "【数列の極限】循環する 2 桁のブロックを初項、1/100 を公比とする無限等比級数の和として計算し、約分しよう。"
+    },
+    {
+      "id": "ref_supp_math3_012",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 3,
+      "question": "【数列の極限】lim(n→∞) (1 + 2 + 3 + ⋯ + n) / n² の極限値として正しいものはどれか。",
+      "choices": [
+        "1/2",
+        "0",
+        "1",
+        "∞"
+      ],
+      "answer": "1/2",
+      "explanation": "分子の和は n(n + 1)/2 なので、全体は n(n + 1)/(2n²) = (1 + 1/n)/2 → 1/2。項数も n に依存するため先に和の公式で閉じた式に直すのが鉄則。",
+      "hint": "【数列の極限】個々の項を極限にとばすのではなく、先に分子の等差数列の和を n の式で表そう。"
+    },
+    {
+      "id": "ref_supp_math3_013",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 1,
+      "question": "【関数の極限】lim(x→0) (sin 5x) / x の極限値を求めよ。",
+      "answer": "5",
+      "explanation": "lim(t→0) (sin t)/t = 1 を用いる。(sin 5x)/x = 5 · (sin 5x)/(5x) より x→0 で 5 × 1 = 5。",
+      "hint": "【関数の極限】sin の中の角度と同じ式を分母に作り、基本公式の形に揃えよう。"
+    },
+    {
+      "id": "ref_supp_math3_014",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【関数の極限】lim(x→0) (1 − cos x) / x² の極限値を求めよ（既約分数）。",
+      "answer": "1/2",
+      "explanation": "1 − cos x = 2 sin²(x/2) または分母分子に (1 + cos x) を掛けると sin²x / {x²(1 + cos x)} = {(sin x)/x}² · 1/(1 + cos x) → 1² · 1/2 = 1/2。",
+      "hint": "【関数の極限】半角の公式か (1 + cos x) を掛ける変形で、分子を sin の形に書き換えよう。"
+    },
+    {
+      "id": "ref_supp_math3_015",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【関数の極限】自然対数の底 e の定義式として正しいものはどれか。",
+      "choices": [
+        "lim(x→0) (1 + x)の(1/x)乗",
+        "lim(x→0) (1 − x)の(1/x)乗",
+        "lim(x→∞) (1 + x)の(1/x)乗",
+        "lim(x→0) (sin x) / x"
+      ],
+      "answer": "lim(x→0) (1 + x)の(1/x)乗",
+      "explanation": "自然対数の底 e ≒ 2.71828… は lim(x→0) (1 + x)の(1/x)乗、または lim(n→∞) (1 + 1/n)ⁿ で定義される。",
+      "hint": "【関数の極限】1 に限りなく近づく数を、その逆数の大きさのべきにするときに現れる極限を選ぼう。"
+    },
+    {
+      "id": "ref_supp_math3_016",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【関数の極限】lim(x→0) (e²ˣ − 1) / x の極限値を求めよ。",
+      "answer": "2",
+      "explanation": "lim(t→0) (eᵗ − 1)/t = 1 より、(e²ˣ − 1)/x = 2 · (e²ˣ − 1)/(2x) → 2 × 1 = 2。",
+      "hint": "【関数の極限】指数部分の変数係数が分母と揃うように調整し、自然対数の底 e の公式に帰着させよう。"
+    },
+    {
+      "id": "ref_supp_math3_017",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【関数の極限】lim(x→0) log(1 + 3x) / x の極限値を求めよ（対数は自然対数）。",
+      "answer": "3",
+      "explanation": "lim(t→0) log(1 + t)/t = 1 を用いると、log(1 + 3x)/x = 3 · log(1 + 3x)/(3x) → 3 × 1 = 3。",
+      "hint": "【関数の極限】log(1 + t)/t → 1 の形に合わせるため、分母に 3x を作り出そう。"
+    },
+    {
+      "id": "ref_supp_math3_018",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【関数の極限】x→0 における関数 f(x) = |x| / x の片側極限について正しい記述はどれか。",
+      "choices": [
+        "右側極限は 1、左側極限は −1 なので極限値は存在しない",
+        "右側極限・左側極限ともに 1 なので極限値は 1",
+        "右側極限・左側極限ともに −1 なので極限値は −1",
+        "右側極限は 0、左側極限も 0 なので極限値は 0"
+      ],
+      "answer": "右側極限は 1、左側極限は −1 なので極限値は存在しない",
+      "explanation": "x > 0 では |x|/x = 1、x < 0 では |x|/x = −1。右側極限と左側極限が一致しないため lim(x→0) |x|/x は存在しない。",
+      "hint": "【関数の極限】x が正側から 0 に近づくときと負側から 0 に近づくときで絶対値の外れ方がどうなるか比較しよう。"
+    },
+    {
+      "id": "ref_supp_math3_019",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "○×",
+      "difficulty": 2,
+      "question": "【関数の極限】関数 f(x) が閉区間 [a, b] で連続であり f(a)f(b) < 0 を満たすならば、中間値の定理により f(c) = 0 となる c が開区間 (a, b) 内に少なくとも 1 つ存在する。",
+      "answer": "○",
+      "explanation": "中間値の定理の典型的な系であり、連続関数が区間の両端で異符号をとるならば、その間で必ず x軸と少なくとも 1 回交わる。",
+      "hint": "【関数の極限】途切れのないグラフが x軸の上側と下側の両方に点をもつとき、x軸を横切るかどうか考えよう。"
+    },
+    {
+      "id": "ref_supp_math3_020",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【関数の極限】lim(x→2) (x² − 4) / (x − 2) の極限値を求めよ。",
+      "answer": "4",
+      "explanation": "0/0 の不定形は分子を因数分解して (x − 2)(x + 2)/(x − 2) = x + 2 (x ≠ 2) と約分し、x→2 で 2 + 2 = 4。",
+      "hint": "【関数の極限】x = 2 を代入すると 0/0 になるため、分子を因数分解して 0 になる因数を約分しよう。"
+    },
+    {
+      "id": "ref_supp_math3_021",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【関数の極限】lim(x→∞) (1 + 2/x)ˣ の極限値を自然対数の底 e を用いて表せ。",
+      "answer": "e²",
+      "explanation": "2/x = t とおくと x = 2/t、x→∞ で t→0。よって (1 + t)の(2/t)乗 = {(1 + t)の(1/t)乗}² → e²。",
+      "hint": "【関数の極限】2/x を新しい文字 t に置き換え、e の定義式の 2 乗の形へ変形しよう。"
+    },
+    {
+      "id": "ref_supp_math3_022",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【関数の極限】lim(x→0) (tan 3x) / (sin 2x) の極限値を求めよ（既約分数）。",
+      "answer": "3/2",
+      "explanation": "tan 3x = sin 3x / cos 3x より (sin 3x / sin 2x) · (1 / cos 3x) = (3/2) · {(sin 3x)/(3x)} / {(sin 2x)/(2x)} · (1 / cos 3x) → 3/2。",
+      "hint": "【関数の極限】tan を sin/cos に直し、角度と同じ式を分母・分子に作って基本公式を適用しよう。"
+    },
+    {
+      "id": "ref_supp_math3_023",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【関数の極限】関数 f(x) が x = a で連続であるための必要十分条件（3条件のまとめ）はどれか。",
+      "choices": [
+        "f(a) が定義され、lim(x→a) f(x) が存在し、lim(x→a) f(x) = f(a)",
+        "f(a) が定義されていれば極限値は不要である",
+        "lim(x→a) f(x) が存在すれば f(a) と一致しなくてよい",
+        "x = a で微分可能でなくても連続とは無関係である"
+      ],
+      "answer": "f(a) が定義され、lim(x→a) f(x) が存在し、lim(x→a) f(x) = f(a)",
+      "explanation": "関数の連続性は「極限値の存在」「関数値の存在」「両者の一致」の 3 条件がすべて揃うことで定義される。",
+      "hint": "【関数の極限】グラフに穴や飛びがない状態を表すには、近づいた値とその点自体の値にどんな関係が必要か考えよう。"
+    },
+    {
+      "id": "ref_supp_math3_024",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【関数の極限】lim(x→1) (x² + ax − 4) / (x − 1) = 5 が有限確定するとき、定数 a の値を求めよ。",
+      "answer": "3",
+      "explanation": "分母→0 で有限の極限をもつため分子→0 より 1 + a − 4 = 0 ⇒ a = 3。実際 (x² + 3x − 4)/(x − 1) = x + 4 → 5 で一致する。",
+      "hint": "【関数の極限】分母が 0 に近づく分数式が有限値に収束するための「分子の極限」に関する必要条件を使おう。"
+    },
+    {
+      "id": "ref_supp_math3_025",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【微分公式】商の微分法 {f(x) / g(x)}' の公式として正しいものはどれか（g(x) ≠ 0）。",
+      "choices": [
+        "{f'(x)g(x) − f(x)g'(x)} / {g(x)}²",
+        "{f'(x)g(x) + f(x)g'(x)} / {g(x)}²",
+        "f'(x) / g'(x)",
+        "{f(x)g'(x) − f'(x)g(x)} / {g(x)}²"
+      ],
+      "answer": "{f'(x)g(x) − f(x)g'(x)} / {g(x)}²",
+      "explanation": "商の微分法では分子の符号が「分子微分×分母 − 分子×分母微分」となり、分母は {g(x)}² となる。",
+      "hint": "【微分公式】分子の 2 項の符号が引き算になる点と、先頭に微分が来る側を確認しよう。"
+    },
+    {
+      "id": "ref_supp_math3_026",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【微分公式】tan x を x で微分した導関数 (tan x)' はどれか。",
+      "choices": [
+        "1 / cos²x",
+        "1 / sin²x",
+        "−1 / cos²x",
+        "sin x / cos²x"
+      ],
+      "answer": "1 / cos²x",
+      "explanation": "(sin x / cos x)' = (cos²x + sin²x) / cos²x = 1 / cos²x。",
+      "hint": "【微分公式】tan x = sin x / cos x と表し、商の微分法と sin²x + cos²x = 1 を使って整理しよう。"
+    },
+    {
+      "id": "ref_supp_math3_027",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 1,
+      "question": "【微分公式】y = sin(3x + 1) を x で微分して y' = k cos(3x + 1) と表すときの定数 k を求めよ。",
+      "answer": "3",
+      "explanation": "合成関数の微分法より {sin(3x + 1)}' = cos(3x + 1) · (3x + 1)' = 3 cos(3x + 1)。よって k = 3。",
+      "hint": "【微分公式】外側の三角関数を微分したあとに、中身の 1 次式を微分した値を掛け忘れずに補おう。"
+    },
+    {
+      "id": "ref_supp_math3_028",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 1,
+      "question": "【微分公式】f(x) = e³ˣ を x で微分したとき、f'(0) の値を求めよ。",
+      "answer": "3",
+      "explanation": "合成関数の微分法より f'(x) = 3e³ˣ。x = 0 を代入すると f'(0) = 3e⁰ = 3。",
+      "hint": "【微分公式】(eˣ)' = eˣ と合成関数の微分法を組み合わせ、指数部分の微分を掛けてから x = 0 を代入しよう。"
+    },
+    {
+      "id": "ref_supp_math3_029",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【微分公式】底 a > 0 (a ≠ 1) の指数関数 y = aˣ の導関数 (aˣ)' はどれか。",
+      "choices": [
+        "aˣ log a",
+        "x aˣ⁻¹",
+        "aˣ / log a",
+        "aˣ"
+      ],
+      "answer": "aˣ log a",
+      "explanation": "両辺の自然対数 log y = x log a をとって x で微分すると y'/y = log a より (aˣ)' = aˣ log a（底は自然対数 e）。",
+      "hint": "【微分公式】自然対数 e を底に揃えるか、両辺の自然対数をとって微分する手順を思い出そう。"
+    },
+    {
+      "id": "ref_supp_math3_030",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【微分公式】対数関数 y = log|x| (x ≠ 0) の導関数 (log|x|)' として正しいものはどれか。",
+      "choices": [
+        "1 / x",
+        "1 / |x|",
+        "log x / x",
+        "eˣ"
+      ],
+      "answer": "1 / x",
+      "explanation": "x > 0 では (log x)' = 1/x。x < 0 では {log(−x)}' = (−1)/(−x) = 1/x。よって符号によらず (log|x|)' = 1/x。",
+      "hint": "【微分公式】x が正の場合と負の場合に分けて合成関数の微分法で計算すると、絶対値記号が残るかどうか確認できる。"
+    },
+    {
+      "id": "ref_supp_math3_031",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分公式】f(x) = √(x² + 3) について、f'(1) の値を求めよ（既約分数）。",
+      "answer": "1/2",
+      "explanation": "f(x) = (x² + 3)の(1/2)乗 より f'(x) = ½(x² + 3)の(−1/2)乗 · 2x = x / √(x² + 3)。よって f'(1) = 1 / √4 = 1/2。",
+      "hint": "【微分公式】(√u)' = u' / (2√u) の公式を使うと、平方根の合成微分を素早く計算できる。"
+    },
+    {
+      "id": "ref_supp_math3_032",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分公式】f(x) = x eˣ について、積の微分法を用いて f'(1) を自然対数の底 e で表せ。",
+      "answer": "2e",
+      "explanation": "積の微分法より f'(x) = 1·eˣ + x·eˣ = (x + 1)eˣ。x = 1 を代入すると f'(1) = 2e。",
+      "hint": "【微分公式】(fg)' = f'g + fg' に従って 2 つの項の和を作り、x = 1 を代入しよう。"
+    },
+    {
+      "id": "ref_supp_math3_033",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "○×",
+      "difficulty": 2,
+      "question": "【微分公式】関数 y = xˣ (x > 0) の微分は、対数微分法を用いて両辺の自然対数 log y = x log x をとってから x で微分することで求められる。",
+      "answer": "○",
+      "explanation": "変数 x が底にも指数にも現れる xˣ 型では、べき乗の公式や指数関数の公式がそのまま使えないため、対数微分法が標準解法となる。",
+      "hint": "【微分公式】指数部分に x が含まれる積・商・累乗の形を和・差・積に分解できる計算手法を思い浮かべよう。"
+    },
+    {
+      "id": "ref_supp_math3_034",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分公式】f(x) = 1 / x² を x で微分したときの f'(1) の値を求めよ。",
+      "answer": "-2",
+      "explanation": "f(x) = x⁻² より f'(x) = −2x⁻³ = −2/x³。よって f'(1) = −2。",
+      "hint": "【微分公式】負の指数 x⁻ⁿ の形に書き直すと、(xᵃ)' = axᵃ⁻¹ が負の整数でも同じ形で使える。"
+    },
+    {
+      "id": "ref_supp_math3_035",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【微分公式】逆関数の微分法において dy/dx ≠ 0 のとき、dx/dy を表す式として正しいものはどれか。",
+      "choices": [
+        "1 / (dy/dx)",
+        "−(dy/dx)",
+        "(dy/dx)²",
+        "−1 / (dy/dx)"
+      ],
+      "answer": "1 / (dy/dx)",
+      "explanation": "逆関数が存在し dy/dx ≠ 0 のとき、dx/dy = 1 / (dy/dx) が成り立つ。",
+      "hint": "【微分公式】x と y の増分の比 Δx/Δy と Δy/Δx が逆数の関係にあることから導こう。"
+    },
+    {
+      "id": "ref_supp_math3_036",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分公式】f(x) = log₁₀ x の x = 1 における微分係数を a / log 10 と表すとき、定数 a の値を求めよ。",
+      "answer": "1",
+      "explanation": "底の変換公式より log₁₀ x = log x / log 10。微分すると f'(x) = 1 / (x log 10) なので f'(1) = 1 / log 10。よって a = 1。",
+      "hint": "【微分公式】常用対数を底の変換公式で自然対数に変換してから微分しよう。"
+    },
+    {
+      "id": "ref_supp_math3_037",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【微分法の応用】曲線 y = f(x) の変曲点に関する説明として正しいものはどれか。",
+      "choices": [
+        "第2次導関数 f''(x) の符号が正から負、または負から正へ変化する点",
+        "第1次導関数 f'(x) = 0 となるすべての点",
+        "f''(x) = 0 であれば符号変化がなくても必ず変曲点になる",
+        "x 軸との交点はすべて変曲点になる"
+      ],
+      "answer": "第2次導関数 f''(x) の符号が正から負、または負から正へ変化する点",
+      "explanation": "変曲点はグラフの凹凸（下に凸 f'' > 0 と上に凸 f'' < 0）が切り替わる点であり、f''(a) = 0 でも符号が変わらなければ（例: y = x⁴）変曲点ではない。",
+      "hint": "【微分法の応用】極値の判定で f'(x) の符号変化が必要なのと同じように、凹凸の切り替わりでも符号の変化が必要になる。"
+    },
+    {
+      "id": "ref_supp_math3_038",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分法の応用】関数 f(x) = eˣ − x について、f''(0) の値を求めよ。",
+      "answer": "1",
+      "explanation": "f'(x) = eˣ − 1、f''(x) = eˣ。よって f''(0) = e⁰ = 1（常に f''(x) > 0 なので下に凸）。",
+      "hint": "【微分法の応用】一度微分して導関数を求め、さらにもう一度微分してから x = 0 を代入しよう。"
+    },
+    {
+      "id": "ref_supp_math3_039",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分法の応用】媒介変数表示 x = t², y = t³ (t ≠ 0) において、t = 2 のときの dy/dx の値を求めよ。",
+      "answer": "3",
+      "explanation": "媒介変数表示の微分より dy/dx = (dy/dt) / (dx/dt) = 3t² / (2t) = (3/2)t。t = 2 を代入すると 3。",
+      "hint": "【微分法の応用】dy/dt を dx/dt で割ることで媒介変数のまま傾き dy/dx を表せる。"
+    },
+    {
+      "id": "ref_supp_math3_040",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【微分法の応用】平均値の定理の主張（f(x) が [a, b] で連続、(a, b) で微分可能）として正しい式はどれか。",
+      "choices": [
+        "{f(b) − f(a)} / (b − a) = f'(c) を満たす c が (a, b) に少なくとも1つ存在する",
+        "f(c) = 0 を満たす c が (a, b) に少なくとも1つ存在する",
+        "f''(c) = 0 を満たす c が (a, b) に少なくとも1つ存在する",
+        "f'(a) = f'(b) が必ず成り立つ"
+      ],
+      "answer": "{f(b) − f(a)} / (b − a) = f'(c) を満たす c が (a, b) に少なくとも1つ存在する",
+      "explanation": "平均値の定理は「2点 (a, f(a)), (b, f(b)) を結ぶ割線の傾きと等しい接線の傾きをもつ点 c が開区間 (a, b) 内に少なくとも 1 つ存在する」という定理。",
+      "hint": "【微分法の応用】区間の両端を結ぶ直線の平均変化率と、区間内のどこかの点の瞬間変化率が一致するイメージで考えよう。"
+    },
+    {
+      "id": "ref_supp_math3_041",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分法の応用】曲線 y = (x² + 3) / (x − 1) (x ≠ 1) の斜めの漸近線を y = ax + b とするとき、a + b の値を求めよ。",
+      "answer": "2",
+      "explanation": "(x² + 3)/(x − 1) = x + 1 + 4/(x − 1)。x→±∞ で 4/(x − 1) → 0 なので斜めの漸近線は y = x + 1。よって a = 1, b = 1 より a + b = 2。",
+      "hint": "【微分法の応用】分子を分母で割り算して「1 次式 ＋ 分数式」の形に帯分数化すると、漸近線がすぐに見える。"
+    },
+    {
+      "id": "ref_supp_math3_042",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分法の応用】関数 f(x) = x e⁻ˣ (x は全実数) が極大値をとるときの x の値を求めよ。",
+      "answer": "1",
+      "explanation": "f'(x) = (1 − x)e⁻ˣ。e⁻ˣ > 0 より x < 1 で f'(x) > 0、x > 1 で f'(x) < 0 となるため x = 1 で極大値をとる。",
+      "hint": "【微分法の応用】積の微分法で導関数を作り、指数関数が常に正であることから一次式の符号変化を調べよう。"
+    },
+    {
+      "id": "ref_supp_math3_043",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "○×",
+      "difficulty": 2,
+      "question": "【微分法の応用】第2次導関数が存在する関数 f(x) について、f'(a) = 0 かつ f''(a) < 0 ならば、f(x) は x = a で極大値をとる。",
+      "answer": "○",
+      "explanation": "f'(a) = 0 かつ f''(a) < 0 は、x = a の近くで接線の傾きが正から負へ単調減少すること（上に凸の頂上）を意味するため極大の十分条件である。",
+      "hint": "【微分法の応用】2階微分が負のとき曲線は上に凸か下に凸かを考え、その上で接線の傾きが 0 になる点の位置をイメージしよう。"
+    },
+    {
+      "id": "ref_supp_math3_044",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分法の応用】円の方程式 x² + y² = 25 の点 (3, 4) における接線の傾き dy/dx を陰関数の微分法で求めよ（既約分数）。",
+      "answer": "-3/4",
+      "explanation": "両辺を x で微分すると 2x + 2y(dy/dx) = 0 ⇒ dy/dx = −x/y。(3, 4) を代入して −3/4。",
+      "hint": "【微分法の応用】y を x の関数とみて合成関数の微分法を使い、両辺をそのまま x で微分してから座標を代入しよう。"
+    },
+    {
+      "id": "ref_supp_math3_045",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分法の応用】曲線 y = log x 上の点 (1, 0) における法線の傾きを求めよ。",
+      "answer": "-1",
+      "explanation": "y' = 1/x より点 (1, 0) での接線の傾きは 1。法線は接線に垂直なので傾きの積が −1、よって法線の傾きは −1。",
+      "hint": "【微分法の応用】接線の傾きを導関数で求めたあと、法線の傾きは接線の傾きの負の逆数になることを使おう。"
+    },
+    {
+      "id": "ref_supp_math3_046",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【微分法の応用】関数 f(x) = (log x) / x (x > 0) の変曲点の x 座標を eの(k/2)乗 と表すとき、整数 k の値を求めよ。",
+      "answer": "3",
+      "explanation": "f'(x) = (1 − log x)/x²、f''(x) = (−3 + 2 log x)/x³。f''(x) = 0 ⇔ log x = 3/2 ⇔ x = eの(3/2)乗。よって k = 3。",
+      "hint": "【微分法の応用】商の微分法を 2 回適用して 2 階導関数 f''(x) = 0 を解き、指数に現れる分子の数を読み取ろう。"
+    },
+    {
+      "id": "ref_supp_math3_047",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【微分法の応用】微分可能と連続の関係について、一般に正しい命題はどれか。",
+      "choices": [
+        "x = a で微分可能ならば、x = a で連続である（逆は一般に偽）",
+        "x = a で連続ならば、必ず x = a で微分可能である",
+        "連続と微分可能には包含関係がない",
+        "x = a で微分不可能ならば、必ず x = a で不連続である"
+      ],
+      "answer": "x = a で微分可能ならば、x = a で連続である（逆は一般に偽）",
+      "explanation": "微分可能なら必ず連続だが、y = |x| の x = 0 のように連続でも尖っていて微分不可能な点があるため逆は偽。",
+      "hint": "【微分法の応用】y = |x| の原点でのグラフのつながり方と、左右からの接線の傾きの違いを思い出そう。"
+    },
+    {
+      "id": "ref_supp_math3_048",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 3,
+      "question": "【微分法の応用】曲線 y = sin x (0 ≦ x ≦ π) 上の点 (π/3, √3/2) における接線の傾きを求めよ（既約分数）。",
+      "answer": "1/2",
+      "explanation": "y' = cos x に x = π/3 を代入すると、接線の傾きは cos(π/3) = 1/2。",
+      "hint": "【微分法の応用】sin x の導関数を計算し、接点の x 座標を代入しよう。"
+    },
+    {
+      "id": "ref_supp_math3_049",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【積分公式】不定積分 ∫ (1/x) dx (x ≠ 0) の結果として正しいものはどれか（C は積分定数）。",
+      "choices": [
+        "log|x| + C",
+        "log x + C",
+        "−1/x² + C",
+        "x⁰ + C"
+      ],
+      "answer": "log|x| + C",
+      "explanation": "x > 0 でも x < 0 でも (log|x|)' = 1/x が成り立つため、不定積分は絶対値をつけて log|x| + C となる。",
+      "hint": "【積分公式】x が負の領域でも微分して 1/x になるように、対数の真数にどんな記号を付けるべきか確認しよう。"
+    },
+    {
+      "id": "ref_supp_math3_050",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 1,
+      "question": "【積分公式】定積分 ∫[0→π/2] sin x dx の値を求めよ。",
+      "answer": "1",
+      "explanation": "∫ sin x dx = −cos x + C より、[−cos x]_[0→π/2] = −cos(π/2) − (−cos 0) = 0 + 1 = 1。",
+      "hint": "【積分公式】微分すると sin x になる三角関数（符号に注意）を使って上端と下端の差を求めよう。"
+    },
+    {
+      "id": "ref_supp_math3_051",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分公式】置換積分法により ∫[0→1] 2x eの(x²)乗 dx の値を「e − k」の形で表すとき、定数 k の値を求めよ。",
+      "answer": "1",
+      "explanation": "x² = t とおくと 2x dx = dt、区間は 0→1。∫[0→1] eᵗ dt = [eᵗ]_[0→1] = e − 1 より k = 1。",
+      "hint": "【積分公式】指数部分の x² を t とおくと、前に掛かっている 2x dx がそのまま dt に置き換わる。"
+    },
+    {
+      "id": "ref_supp_math3_052",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分公式】部分積分法を用いて定積分 ∫[1→e] log x dx の値を求めよ。",
+      "answer": "1",
+      "explanation": "log x = 1·log x とみて部分積分すると [x log x]_[1→e] − ∫[1→e] x·(1/x) dx = (e·1 − 0) − (e − 1) = 1。",
+      "hint": "【積分公式】定数関数と log x の積とみなし、定数側を積分・対数側を微分にして部分積分を実行しよう。"
+    },
+    {
+      "id": "ref_supp_math3_053",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【積分公式】定積分 ∫[0→a] √(a² − x²) dx (a > 0) を置換積分法で計算するときに使う標準的な置換はどれか。",
+      "choices": [
+        "x = a sin θ",
+        "x = a tan θ",
+        "x = a / cos θ",
+        "x = eᵗ"
+      ],
+      "answer": "x = a sin θ",
+      "explanation": "√(a² − x²) 型は x = a sin θ (−π/2 ≦ θ ≦ π/2) と置換すると √(a² cos²θ) = a cos θ と根号が外れる。面積が半径 a の四分円 πa²/4 になることからも確認できる。",
+      "hint": "【積分公式】1 − sin²θ = cos²θ を使って根号の中を 2 乗の形にできる三角関数の置換を選ぼう。"
+    },
+    {
+      "id": "ref_supp_math3_054",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【積分公式】定積分 ∫[0→a] 1 / (x² + a²) dx (a > 0) を計算するときの標準的な置換はどれか。",
+      "choices": [
+        "x = a tan θ",
+        "x = a sin θ",
+        "x = a cos θ",
+        "x = log t"
+      ],
+      "answer": "x = a tan θ",
+      "explanation": "1/(x² + a²) 型は x = a tan θ とおくと dx = (a / cos²θ) dθ かつ x² + a² = a²(1 + tan²θ) = a²/cos²θ となり綺麗に約分される。",
+      "hint": "【積分公式】1 + tan²θ = 1/cos²θ が dx に現れる 1/cos²θ と約分される置換を選ぼう。"
+    },
+    {
+      "id": "ref_supp_math3_055",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分公式】特殊な置換や幾何的意味を用いて、定積分 ∫[0→2] √(4 − x²) dx の値を「kπ」と表すとき、定数 k の値を求めよ。",
+      "answer": "1",
+      "explanation": "y = √(4 − x²) (0 ≦ x ≦ 2) は半径 2 の円の第一象限の四分円なので、面積は π·2² / 4 = π。よって k = 1。",
+      "hint": "【積分公式】y = √(4 − x²) の両辺を 2 乗すると原点中心・半径 2 の円の方程式になることに着目しよう。"
+    },
+    {
+      "id": "ref_supp_math3_056",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "○×",
+      "difficulty": 1,
+      "question": "【積分公式】奇関数 f(x)（f(−x) = −f(x)）に対して、対称区間 [−a, a] での定積分 ∫[−a→a] f(x) dx の値は常に 0 である。",
+      "answer": "○",
+      "explanation": "原点対称なグラフでは [−a, 0] と [0, a] の定積分の符号が反転して打ち消し合うため ∫[−a→a] f(x) dx = 0 となる。",
+      "hint": "【積分公式】偶関数と奇関数で、原点について対称な区間の定積分が 2 倍になる側と打ち消し合う側のどちらかを整理しよう。"
+    },
+    {
+      "id": "ref_supp_math3_057",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分公式】定積分 ∫[0→π] sin²x dx の値を「π / k」と表すとき、定数 k の値を求めよ。",
+      "answer": "2",
+      "explanation": "半角の公式 sin²x = (1 − cos 2x)/2 を用いて次数下げすると [x/2 − (sin 2x)/4]_[0→π] = π/2。よって k = 2。",
+      "hint": "【積分公式】三角関数の平方はそのまま積分せず、半角の公式で倍角の cos の一次式に次数を下げてから積分しよう。"
+    },
+    {
+      "id": "ref_supp_math3_058",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分公式】部分積分法を用いて ∫[0→1] x eˣ dx の値を求めよ。",
+      "answer": "1",
+      "explanation": "∫[0→1] x(eˣ)' dx = [x eˣ]_[0→1] − ∫[0→1] eˣ dx = e − (e − 1) = 1。",
+      "hint": "【積分公式】x を微分して次数を下げ、eˣ を積分側に回して部分積分を行おう。"
+    },
+    {
+      "id": "ref_supp_math3_059",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分公式】∫[1→2] (2x + 1) / (x² + x) dx の値を log k と表すとき、整数 k の値を求めよ。",
+      "answer": "3",
+      "explanation": "分子 2x + 1 は分母 x² + x の導関数 f'(x) に一致するため ∫ f'(x)/f(x) dx = log|f(x)|。[log(x² + x)]_[1→2] = log 6 − log 2 = log 3。",
+      "hint": "【積分公式】分母を微分すると分子になる形 f'(x)/f(x) に気づけば、対数の公式で直ちに積分できる。"
+    },
+    {
+      "id": "ref_supp_math3_060",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 3,
+      "question": "【積分公式】King Property ∫[a→b] f(x) dx = ∫[a→b] f(a + b − x) dx を利用して、∫[0→π/2] sin²x / (sin²x + cos²x) dx を計算すると π / k となる。k を求めよ。",
+      "answer": "4",
+      "explanation": "I = ∫[0→π/2] cos²x dx との和 2I = ∫[0→π/2] 1 dx = π/2 から I = π/4 が直ちに得られる。よって k = 4。",
+      "hint": "【積分公式】x を π/2 − x に置き換えた積分と元の積分を足し合わせると、被積分関数が定数になる。"
+    },
+    {
+      "id": "ref_supp_math3_061",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【積分法の応用】区分求積法の公式 lim(n→∞) (1/n) Σ[k=1→n] f(k/n) に等しい定積分はどれか。",
+      "choices": [
+        "∫[0→1] f(x) dx",
+        "∫[0→n] f(x) dx",
+        "∫[1→n] f(x) dx",
+        "∫[0→1] x f(x) dx"
+      ],
+      "answer": "∫[0→1] f(x) dx",
+      "explanation": "区間 [0, 1] を n 等分し幅 1/n、代表点 k/n の長方形の和の極限が定積分 ∫[0→1] f(x) dx となる。",
+      "hint": "【積分法の応用】k/n を x、1/n を dx、積分区間を k/n の最小値から最大値の極限に対応させて読み替えよう。"
+    },
+    {
+      "id": "ref_supp_math3_062",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分法の応用】区分求積法を用いて lim(n→∞) (1/n) Σ[k=1→n] (k/n)² の値を求めよ（既約分数）。",
+      "answer": "1/3",
+      "explanation": "区分求積法より ∫[0→1] x² dx = [x³/3]_[0→1] = 1/3。",
+      "hint": "【積分法の応用】k/n を変数 x に置き換えて、0 から 1 までの定積分に直して計算しよう。"
+    },
+    {
+      "id": "ref_supp_math3_063",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分法の応用】曲線 y = eˣ、x 軸、y 軸、および直線 x = 1 で囲まれた図形の面積 S を「e − k」と表すとき、定数 k を求めよ。",
+      "answer": "1",
+      "explanation": "0 ≦ x ≦ 1 で eˣ > 0 なので S = ∫[0→1] eˣ dx = [eˣ]_[0→1] = e − 1。よって k = 1。",
+      "hint": "【積分法の応用】曲線が x 軸の上側にあるため、そのまま積分区間の下端から上端まで定積分を計算しよう。"
+    },
+    {
+      "id": "ref_supp_math3_064",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分法の応用】曲線 y = √x (0 ≦ x ≦ 2) と x 軸、直線 x = 2 で囲まれた図形を x 軸のまわりに 1 回転してできる回転体の体積 V を「kπ」と表すとき、k を求めよ。",
+      "answer": "2",
+      "explanation": "x 軸まわりの回転体の体積公式 V = π ∫[a→b] y² dx より、V = π ∫[0→2] x dx = π [x²/2]_[0→2] = 2π。よって k = 2。",
+      "hint": "【積分法の応用】回転軸に垂直な断面積 πy² を積分区間の下端から上端まで積分しよう。"
+    },
+    {
+      "id": "ref_supp_math3_065",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分法の応用】曲線 y = x² (0 ≦ x ≦ 1) と y 軸、直線 y = 1 で囲まれた図形を y 軸のまわりに 1 回転してできる回転体の体積 V を「π / k」と表すとき、k を求めよ。",
+      "answer": "2",
+      "explanation": "y 軸まわりの回転体の体積 V = π ∫[0→1] x² dy = π ∫[0→1] y dy = π [y²/2]_[0→1] = π/2。よって k = 2。",
+      "hint": "【積分法の応用】回転軸が y 軸なので、断面積 πx² を y で積分する式を立てよう。"
+    },
+    {
+      "id": "ref_supp_math3_066",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【積分法の応用】関数 g(x) = ∫[a→x²] f(t) dt を x で微分した g'(x) として正しいものはどれか（f は連続）。",
+      "choices": [
+        "2x f(x²)",
+        "f(x²)",
+        "f(x) − f(a)",
+        "x² f(x)"
+      ],
+      "answer": "2x f(x²)",
+      "explanation": "f の原始関数を F とすると g(x) = F(x²) − F(a)。合成関数の微分法より g'(x) = F'(x²)·(x²)' = 2x f(x²)。",
+      "hint": "【積分法の応用】積分区間の上端が x の式になっている場合は、原始関数 F(g(x)) の合成微分として上端の微分も掛けよう。"
+    },
+    {
+      "id": "ref_supp_math3_067",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【積分法の応用】曲線 y = f(x) (a ≦ x ≦ b) の曲線の長さ L を表す定積分の公式はどれか。",
+      "choices": [
+        "∫[a→b] √(1 + {f'(x)}²) dx",
+        "∫[a→b] √(1 + {f(x)}²) dx",
+        "∫[a→b] (1 + {f'(x)}²) dx",
+        "π ∫[a→b] {f'(x)}² dx"
+      ],
+      "answer": "∫[a→b] √(1 + {f'(x)}²) dx",
+      "explanation": "微小長さ ds = √((dx)² + (dy)²) = √(1 + (dy/dx)²) dx を積分することで曲線の長さ L が得られる。",
+      "hint": "【積分法の応用】微小な直角三角形の斜辺の長さを dx と dy の三平方の定理で表した式を思い出そう。"
+    },
+    {
+      "id": "ref_supp_math3_068",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分法の応用】数直線上を動く点の時刻 t における速度が v(t) = 3t² − 6t のとき、時刻 t = 0 から t = 3 までに点が動く道のりを求めよ。",
+      "answer": "10",
+      "explanation": "道のりは ∫[0→3] |v(t)| dt。0 ≦ t ≦ 2 で v(t) ≦ 0、2 ≦ t ≦ 3 で v(t) ≧ 0 より ∫[0→2] (6t − 3t²) dt + ∫[2→3] (3t² − 6t) dt = 4 + 6 = 10。",
+      "hint": "【積分法の応用】変位ではなく「道のり」なので、速度 v(t) の符号が切り替わる t = 2 で区間を分けて絶対値を積分しよう。"
+    },
+    {
+      "id": "ref_supp_math3_069",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分法の応用】底面の半径 1、高さ 3 の円錐の体積を、x 軸上の断面 S(x) = π(x/3)² (0 ≦ x ≦ 3) の定積分で求め、「kπ」と表したときの k の値を求めよ。",
+      "answer": "1",
+      "explanation": "V = ∫[0→3] S(x) dx = (π/9) [x³/3]_[0→3] = (π/9)·9 = π（公式 (1/3)πr²h = π と一致）。よって k = 1。",
+      "hint": "【積分法の応用】与えられた断面積 S(x) を 0 から 3 までそのまま定積分して円錐の体積公式と比較しよう。"
+    },
+    {
+      "id": "ref_supp_math3_070",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "○×",
+      "difficulty": 1,
+      "question": "【積分法の応用】媒介変数表示 (x(t), y(t)) で表された曲線の長さ（α ≦ t ≦ β）は、∫[α→β] √((dx/dt)² + (dy/dt)²) dt で計算できる。",
+      "answer": "○",
+      "explanation": "媒介変数表示 (x(t), y(t)) の微小弧長は √((dx/dt)² + (dy/dt)²) dt であり、これを区間 [α, β] で積分すると曲線の長さになる。",
+      "hint": "【積分法の応用】時刻 t における速さ √((dx/dt)² + (dy/dt)²) を時間積分すると移動距離（曲線の長さ）になることを考えよう。"
+    },
+    {
+      "id": "ref_supp_math3_071",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【積分法の応用】半径 2 の半球（x² + y² ≦ 4, x ≧ 0 を x 軸まわりに回転）の体積を「(k/3)π」と表すとき、整数 k を求めよ。",
+      "answer": "16",
+      "explanation": "V = π ∫[0→2] (4 − x²) dx = π [4x − x³/3]_[0→2] = π (8 − 8/3) = (16/3)π。よって k = 16。",
+      "hint": "【積分法の応用】回転体の体積公式 π ∫ y² dx に y² = 4 − x² を代入して区間 [0, 2] で積分しよう。"
+    },
+    {
+      "id": "ref_supp_math3_072",
+      "subjectId": "math2",
+      "unitId": "math2-u6",
+      "type": "記述",
+      "difficulty": 3,
+      "question": "【積分法の応用】lim(n→∞) (1/n) Σ[k=1→n] 1 / (1 + k/n) の極限値を log m と表すとき、整数 m を求めよ。",
+      "answer": "2",
+      "explanation": "区分求積法より ∫[0→1] 1/(1 + x) dx = [log(1 + x)]_[0→1] = log 2 − log 1 = log 2。よって m = 2。",
+      "hint": "【積分法の応用】k/n を x、1/n を dx に対応させて 0 から 1 までの定積分に直すと、対数型の基本積分に帰着する。"
+    },
+    {
+      "id": "ref_supp_math3_073",
+      "subjectId": "mathB",
+      "unitId": "mathB-u2",
+      "type": "選択",
+      "difficulty": 2,
+      "question": "【回帰直線】2変量データ (xᵢ, yᵢ) に対する最小二乗法による回帰直線 y = ax + b の傾き a と切片 b として正しいものはどれか。",
+      "choices": [
+        "a = sₓᵧ / sₓ²、b = ȳ − a x̄",
+        "a = sₓᵧ / sᵧ²、b = ȳ − a x̄",
+        "a = sₓ² / sₓᵧ、b = x̄ − a ȳ",
+        "a = sₓᵧ / (sₓ sᵧ)、b = 0"
+      ],
+      "answer": "a = sₓᵧ / sₓ²、b = ȳ − a x̄",
+      "explanation": "残差平方和 Σ(yᵢ − axᵢ − b)² を最小にする解として、回帰直線は必ず重心 (x̄, ȳ) を通り、傾きは共分散を x の分散で割った a = sₓᵧ / sₓ² になる。",
+      "hint": "【回帰直線】傾きは共分散を説明変数 x の散らばり（分散）で割った形になり、直線は平均値の組を通ることを思い出そう。"
+    },
+    {
+      "id": "ref_supp_math3_074",
+      "subjectId": "mathB",
+      "unitId": "mathB-u2",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【回帰直線】x の平均 x̄ = 10、分散 sₓ² = 4、y の平均 ȳ = 25、共分散 sₓᵧ = 12 のとき、最小二乗法による回帰直線 y = ax + b に x = 12 を代入した予測値 y を求めよ。",
+      "answer": "31",
+      "explanation": "傾き a = sₓᵧ / sₓ² = 12 / 4 = 3。切片 b = ȳ − a x̄ = 25 − 3×10 = −5。よって回帰直線 y = 3x − 5 に x = 12 を代入すると y = 31。",
+      "hint": "【回帰直線】まず共分散を x の分散で割って傾きを求め、重心 (x̄, ȳ) を通ることから切片を確定させて x = 12 を代入しよう。"
+    },
+    {
+      "id": "ref_supp_math3_075",
+      "subjectId": "mathB",
+      "unitId": "mathB-u2",
+      "type": "○×",
+      "difficulty": 2,
+      "question": "【回帰直線】最小二乗法で求めた回帰直線 y = ax + b の傾き a と、相関係数 r の符号は常に一致する（sₓ > 0, sᵧ > 0 とする）。",
+      "answer": "○",
+      "explanation": "a = sₓᵧ / sₓ²、r = sₓᵧ / (sₓ sᵧ) であり、分母の sₓ² と sₓ sᵧ はともに正なので、a と r の符号は分子の共分散 sₓᵧ の符号と一致する。",
+      "hint": "【回帰直線】傾き a と相関係数 r の公式の分子・分母を比べ、それぞれの分母の符号がどうなっているか確認しよう。"
+    },
+    {
+      "id": "ref_supp_math3_076",
+      "subjectId": "mathC",
+      "unitId": "mathC-u2",
+      "type": "選択",
+      "difficulty": 1,
+      "question": "【2×2行列】2×2行列 A = ((a, b), (c, d)) が逆行列 A⁻¹ をもつための必要十分条件はどれか。",
+      "choices": [
+        "ad − bc ≠ 0",
+        "ad − bc = 0",
+        "a + d ≠ 0",
+        "ab − cd ≠ 0"
+      ],
+      "answer": "ad − bc ≠ 0",
+      "explanation": "行列式 Δ = ad − bc が 0 でないときに限り、A⁻¹ = {1 / (ad − bc)} ((d, −b), (−c, a)) が存在する。",
+      "hint": "【2×2行列】逆行列の公式の分母に現れる「主対角の積 − 反対角の積」が 0 にならない条件を選ぼう。"
+    },
+    {
+      "id": "ref_supp_math3_077",
+      "subjectId": "mathC",
+      "unitId": "mathC-u2",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【2×2行列】行列 A = ((4, 3), (2, 2)) の逆行列 A⁻¹ の (1, 1) 成分を求めよ。",
+      "answer": "1",
+      "explanation": "Δ = 4×2 − 3×2 = 2。A⁻¹ = (1/2) ((2, −3), (−2, 4)) = ((1, −3/2), (−1, 2)) なので (1, 1) 成分は 1。",
+      "hint": "【2×2行列】Δ = ad − bc を求め、対角成分 (a, d) を入れ替えて Δ で割った結果の左上を読み取ろう。"
+    },
+    {
+      "id": "ref_supp_math3_078",
+      "subjectId": "mathC",
+      "unitId": "mathC-u2",
+      "type": "記述",
+      "difficulty": 2,
+      "question": "【2×2行列】行列 A = ((3, 5), (1, 2)) の逆行列 A⁻¹ の (1, 2) 成分を求めよ。",
+      "answer": "-5",
+      "explanation": "Δ = 3×2 − 5×1 = 1。A⁻¹ = ((2, −5), (−1, 3)) なので (1, 2) 成分（1行2列成分）は −5。",
+      "hint": "【2×2行列】Δ = ad − bc を計算したあと、非対角成分 (b, c) の符号を反転させて Δ で割ろう。"
+    }
+  ]
+}
