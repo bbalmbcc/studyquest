@@ -2,7 +2,7 @@
 /**
  * Math Summary Expansion & Proofs Verification Test
  * - generators/ref_math_expand.py (enrichments + math-exp-* specs + --check)
- * - data/ref_supp_math3.json (schema, non-leaking hints, 0 raw notation/tofu/emojis/BOM)
+ * - No Math III items or data/ref_supp_math3.json (explicitly excluded)
  * - modules/ref_math_proofs.js (collapsible <details>, closed by default, [[vec:...]], XSS safety, 0 emojis)
  * - styles/ref_proofs.css (Light/Dark/responsive/reduced-motion tokens, 0 BOM)
  */
@@ -146,26 +146,24 @@ test('get_math_proof_enrichments() が既存24件の数学項目を非重複で�
 });
 
 // ---------------------------------------------------------------------------
-// 3. get_math_expansion_specs() の非重複・数学Ⅲ網羅・問題リンク検証
+// 3. get_math_expansion_specs() の非重複・非数Ⅲ・問題リンク検証
 // ---------------------------------------------------------------------------
-test('get_math_expansion_specs() が既存24件と非重複で数学Ⅲ全単元を含み各5問以上の有効リンクをもつこと', () => {
+test('get_math_expansion_specs() が既存24件と非重複・数Ⅲ除外・各5問以上の有効リンクをもつこと', () => {
   const data = loadPythonExpansionDump();
   const existingIds = new Set(data.existing_math.map(it => it.id));
   const existingTitles = new Set(data.existing_math.map(it => it.title));
 
-  assert(data.exp_items.length >= 8, `math-exp-* 項目が8件以上あること（実際: ${data.exp_items.length}）`);
+  assert.strictEqual(data.exp_items.length, 2, `math-exp-* 項目は2件であること（実際: ${data.exp_items.length}）`);
   const itemIds = new Set(data.exp_items.map(it => it.id));
   for (const reqId of [
     'math-exp-a-number-euclid-mod',
-    'math-exp-bc-regression-matrix',
-    'math-exp-iii-seq-limit',
-    'math-exp-iii-func-limit',
-    'math-exp-iii-diff-formulas',
-    'math-exp-iii-diff-apps',
-    'math-exp-iii-int-formulas',
-    'math-exp-iii-int-apps'
+    'math-exp-bc-regression-matrix'
   ]) {
     assert(itemIds.has(reqId), `必須項目 ${reqId} が存在すること`);
+  }
+  for (const item of data.exp_items) {
+    assert(!item.id.startsWith('math-exp-iii-'), `${item.id}: 数学Ⅲ項目が含まれないこと`);
+    assert.notStrictEqual(item.subjectName, '数学Ⅲ', `${item.id}: subjectName に数学Ⅲを含まないこと`);
   }
 
   for (const item of data.exp_items) {
@@ -196,47 +194,29 @@ test('get_math_expansion_specs() が既存24件と非重複で数学Ⅲ全単元
 });
 
 // ---------------------------------------------------------------------------
-// 4. data/ref_supp_math3.json のスキーマ・ヒントリーク・リンク先実在検証
+// 4. 数学Ⅲ除外 & 既存24問データファイルとのリンク先実在検証
 // ---------------------------------------------------------------------------
-test('data/ref_supp_math3.json が全問有効スキーマ・非リークヒント・禁止文字ゼロであること', () => {
-  const raw = assertNoBom('data/ref_supp_math3.json');
-  const parsed = JSON.parse(raw);
-  assert(Array.isArray(parsed.questions) && parsed.questions.length >= 72, '72問以上の補助問題があること');
+test('data/ref_supp_math3.json と数学Ⅲ項目が存在せず、math-exp-* のリンク先が実在問題に存在すること', () => {
+  assert.strictEqual(
+    fs.existsSync(path.join(REPO_ROOT, 'data/ref_supp_math3.json')),
+    false,
+    'data/ref_supp_math3.json は削除済みであること'
+  );
 
-  const subjects = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/subjects.json'), 'utf8')).subjects;
-  const validSubjectIds = new Set(subjects.map(s => s.id));
-
-  // tests/hint.test.js の findAnswerLeak を再利用して全問チェック
-  const hintSrc = fs.readFileSync(path.join(REPO_ROOT, 'tests/hint.test.js'), 'utf8');
-  const m = hintSrc.match(/const TF_FORBIDDEN_EXACT[\s\S]*?return null;\r?\n\}/);
-  assert(m, 'findAnswerLeak 関数が抽出できること');
-  const findAnswerLeak = new Function(`${m[0]}; return findAnswerLeak;`)();
-
-  const seenIds = new Set();
-  for (const q of parsed.questions) {
-    assert(typeof q.id === 'string' && q.id.startsWith('ref_supp_math3_'), `invalid id: ${q.id}`);
-    assert(!seenIds.has(q.id), `duplicate id: ${q.id}`);
-    seenIds.add(q.id);
-    assert(validSubjectIds.has(q.subjectId), `${q.id}: invalid subjectId ${q.subjectId}`);
-    assert(['選択', '記述', '○×'].includes(q.type), `${q.id}: invalid type ${q.type}`);
-    assert([1, 2, 3].includes(q.difficulty), `${q.id}: invalid difficulty ${q.difficulty}`);
-    if (q.type === '選択') {
-      assert(Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.includes(q.answer), `${q.id}: invalid choices`);
-      q.choices.forEach((c, idx) => assertCleanText(`${q.id}.choices[${idx}]`, c));
+  const refs = JSON.parse(assertNoBom('data/references.json'));
+  const refItems = Array.isArray(refs.items) ? refs.items : [];
+  assert.strictEqual(refItems.length, 85, `references.json は85件であること（実際: ${refItems.length}）`);
+  for (const it of refItems) {
+    assert(!String(it.id || '').startsWith('math-exp-iii-'), `references.json に数Ⅲ項目 ${it.id} が残らないこと`);
+    assert.notStrictEqual(it.subjectName, '数学Ⅲ', `references.json に subjectName=数学Ⅲ が残らないこと`);
+    for (const qid of it.questionIds || []) {
+      assert(!String(qid).startsWith('ref_supp_math3_'), `${it.id}: ref_supp_math3_ ID が残らないこと`);
     }
-    if (q.type === '○×') {
-      assert(['○', '×'].includes(q.answer), `${q.id}: invalid ○× answer`);
-    }
-    assertCleanText(`${q.id}.question`, q.question);
-    assertCleanText(`${q.id}.answer`, q.answer);
-    assertCleanText(`${q.id}.explanation`, q.explanation);
-    assertCleanText(`${q.id}.hint`, q.hint);
-    assert.strictEqual(findAnswerLeak(q, q.hint), null, `${q.id}: hint leaked answer`);
   }
 
-  // 全 math-exp-* の questionIds が実在問題（24ファイル + ref_supp_math3.json）に存在すること
+  // 全 math-exp-* の questionIds が既存問題ファイルに実在すること
   const dataDir = path.join(REPO_ROOT, 'data');
-  const allValidIds = new Set(seenIds);
+  const allValidIds = new Set();
   for (const fname of fs.readdirSync(dataDir)) {
     if (fname.startsWith('questions') && fname.endsWith('.json')) {
       const qdata = JSON.parse(fs.readFileSync(path.join(dataDir, fname), 'utf8'));

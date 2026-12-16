@@ -3,7 +3,7 @@
 Manabits Reference Tab Math Expansion (`math-exp-*` & proof enrichments)
 
 数学Ⅰ・A・Ⅱ・B・C の既存24項目に対する未収録公式・証明/導出の拡充データと、
-未収録単元（数学A補完・数学B/C補完・数学Ⅲ全単元）の拡張カード仕様を定義し、
+未収録単元（数学A補完・数学B/C補完）の拡張カード仕様を定義し,
 表記安全性・非重複・問題リンク整合性をインメモリで検証する。
 
 Usage:
@@ -27,7 +27,6 @@ from generators import ref_math_ext as rme  # noqa: E402
 
 DATA_DIR = REPO_ROOT / "data"
 REFERENCES_PATH = DATA_DIR / "references.json"
-SUPP_MATH3_PATH = DATA_DIR / "ref_supp_math3.json"
 SUBJECTS_PATH = DATA_DIR / "subjects.json"
 
 FORBIDDEN_UNICODE_CHARS: tuple[tuple[str, str], ...] = (
@@ -621,7 +620,7 @@ def get_math_proof_enrichments() -> dict[str, dict[str, Any]]:
 
 
 def get_math_expansion_specs() -> list[dict[str, Any]]:
-    """未収録単元（数学A補完・数学B/C補完・数学Ⅲ全6単元）の拡張まとめ項目仕様を返す。"""
+    """未収録単元（数学A補完・数学B/C補完）の拡張まとめ項目仕様を返す。"""
     return [
         # ===== 数学A 補完 =====
         {
@@ -730,338 +729,7 @@ def get_math_expansion_specs() -> list[dict[str, Any]]:
             "query": {
                 "subject_ids": ["mathB", "mathC"],
                 "unit_ids": ["mathB-u2", "mathC-u2"],
-                "include_regex": r"【回帰直線】|【2×2行列】|母平均 60、母標準偏差 12 の母集団から大きさ 16|母分散 100 の母集団から大きさ 25|標本平均の標準偏差を元の半分 \(1/2倍\)|母標準偏差 σ = 10 の母集団から大きさ n = 25|母標準偏差 σ = 5 のとき、母平均の 95% 信頼区間の幅を 1\.96",
-                "exclude_regex": None,
-                "limit": 12,
-            },
-        },
-        # ===== 数学Ⅲ 全単元（新規追加 6項目） =====
-        {
-            "id": "math-exp-iii-seq-limit",
-            "category": "math",
-            "subjectName": "数学Ⅲ",
-            "unitName": "数列の極限",
-            "title": "数列の極限・不定形の解消・はさみうちと無限等比級数",
-            "subtitle": "∞/∞・∞−∞ の処理、収束条件 −1 < r ≦ 1 と部分和 Sₙ の極限",
-            "summary": "数学Ⅲの出発点である数列の極限は、不定形（∞/∞, ∞−∞）を「最高次で割る・分子の有理化」で解消し、三角関数や符号が振動する数列は「はさみうちの原理」「追い出しの原理」で評価する。無限級数 Σaₙ の和は第 n 部分和 Sₙ の極限で定義され、特に無限等比級数は公比 |r| < 1 のとき a/(1 − r) に収束する。",
-            "formulas": [
-                {
-                    "label": "無限等比数列 {rⁿ} の極限",
-                    "expr": "r > 1: ∞ ／ r = 1: 1 ／ |r| < 1: 0 ／ r ≦ −1: 振動（収束条件は −1 < r ≦ 1）",
-                },
-                {
-                    "label": "無限級数と収束の必要条件",
-                    "expr": "Σ[n=1→∞] aₙ = lim(n→∞) Sₙ ／ 級数 Σaₙ が収束 ⇒ lim(n→∞) aₙ = 0（逆は不成立：調和級数 Σ(1/n) は発散）",
-                },
-                {
-                    "label": "無限等比級数 Σ[n=1→∞] a rⁿ⁻¹",
-                    "expr": "a = 0 なら和 0 ／ a ≠ 0 のとき |r| < 1 で収束し 和 S = a / (1 − r)、|r| ≧ 1 で発散",
-                },
-                {
-                    "label": "はさみうち・追い出しの原理",
-                    "expr": "はさみうち: aₙ ≦ bₙ ≦ cₙ かつ lim aₙ = lim cₙ = α ⇒ lim bₙ = α ／ 追い出し: aₙ ≦ bₙ かつ lim aₙ = ∞ ⇒ lim bₙ = ∞",
-                },
-            ],
-            "steps": [
-                "分数式の ∞/∞ 型は分母の最高次の項（指数関数を含むときは底の絶対値が最大の項）で分子・分母を割り、1/n → 0 や rⁿ → 0 に持ち込む。",
-                "根号を含む ∞ − ∞ 型は共役な和 √A + √B を分母・分子に掛けて分子を有理化し、∞/∞ 型へ変形する。",
-                "無限等比級数が文字 x を含むときは「初項 a(x) = 0」の特別な収束条件を見落とさず、a(x) ≠ 0 かつ |r(x)| < 1 と合わせて答える。",
-            ],
-            "example": {
-                "problem": "lim(n→∞) {√(n² + 4n) − n} と、無限等比級数 Σ[n=1→∞] 6·(1/3)ⁿ⁻¹ の和を求めよ。",
-                "solution": "第1式は分子を有理化すると 4n/{√(n² + 4n) + n}。n で割ると 4/{√(1 + 4/n) + 1} → 4/2 = 2。第2式は初項 6、公比 1/3 (|1/3| < 1) より和は 6/(1 − 1/3) = 9。",
-            },
-            "tips": "極限の基本性質 lim(aₙ ± bₙ) = lim aₙ ± lim bₙ や商の極限は「aₙ, bₙ がそれぞれ有限値に収束するとき」のみ成り立つ。さらに項数が n 個ある和 (1 + 2 + ⋯ + n)/n² を1項ずつ極限にとばす誤りに注意（必ず先に閉じた式に直す）。",
-            "keywords": ["数列の極限", "不定形", "はさみうちの原理", "追い出しの原理", "無限等比数列", "無限級数", "無限等比級数", "調和級数"],
-            "proofs": [
-                {
-                    "title": "無限等比級数の和 S = a/(1 − r) と収束必要条件の証明",
-                    "body": "a ≠ 0 のとき第 n 部分和は r ≠ 1 なら Sₙ = a(1 − rⁿ)/(1 − r)。|r| < 1 のとき lim(n→∞) rⁿ = 0 より Sₙ → a/(1 − r) に収束する。r = 1 では Sₙ = na が発散し、|r| ≧ 1, r ≠ 1 では rⁿ が発散・振動するため Sₙ も収束しない。また Σaₙ が S に収束するとき aₙ = Sₙ − Sₙ₋₁ → S − S = 0 となるため lim aₙ = 0 が必要条件となる。",
-                },
-                {
-                    "title": "調和級数 Σ(1/n) が発散する理由",
-                    "body": "1/3 + 1/4 > 1/4 + 1/4 = 1/2、1/5 + 1/6 + 1/7 + 1/8 > 4 × (1/8) = 1/2 のように 2ᵏ⁻¹ 個の組ごとに和が 1/2 より大きいため、部分和 S_{2ᵐ} > 1 + m/2 → ∞ となり正の無限大に発散する。",
-                },
-            ],
-            "query": {
-                "subject_ids": ["math2"],
-                "unit_ids": ["math2-u6"],
-                "include_regex": r"【数列の極限】",
-                "exclude_regex": None,
-                "limit": 12,
-            },
-        },
-        {
-            "id": "math-exp-iii-func-limit",
-            "category": "math",
-            "subjectName": "数学Ⅲ",
-            "unitName": "関数の極限",
-            "title": "関数の極限・(sin x)/x = 1・自然対数の底 e と中間値の定理",
-            "subtitle": "片側極限、三角・指数・対数の重要極限と連続性の3条件",
-            "summary": "関数の極限では x → a⁺（右側極限）と x → a⁻（左側極限）の一致を常に意識する。微積分全体の土台となる重要極限 lim(x→0) (sin x)/x = 1 と自然対数の底 e の定義および派生公式、さらに連続性と中間値の定理を身につける。",
-            "formulas": [
-                {
-                    "label": "三角関数の重要極限 (x は弧度法)",
-                    "expr": "lim(x→0) (sin x)/x = 1 ／ lim(x→0) (tan x)/x = 1 ／ lim(x→0) (1 − cos x)/x² = ½",
-                },
-                {
-                    "label": "自然対数の底 e の定義と派生極限",
-                    "expr": "e = lim(x→0) (1 + x)の(1/x)乗 = lim(n→∞) (1 + 1/n)ⁿ ≒ 2.71828… ／ lim(x→0) (eˣ − 1)/x = 1 ／ lim(x→0) log(1 + x)/x = 1",
-                },
-                {
-                    "label": "関数の連続性 (x = a で連続)",
-                    "expr": "① f(a) が定義されている ／ ② lim(x→a⁺) f(x) = lim(x→a⁻) f(x) が存在 ／ ③ lim(x→a) f(x) = f(a)",
-                },
-                {
-                    "label": "中間値の定理",
-                    "expr": "f(x) が [a, b] で連続かつ f(a) ≠ f(b) のとき、f(a) と f(b) の間の任意の値 k に対し f(c) = k となる c ∈ (a, b) が存在（特に f(a)f(b) < 0 ⇒ f(c) = 0 に解あり）",
-                },
-            ],
-            "steps": [
-                "0/0 の不定形は「約分できる因数 (x − a) を括り出す」「分子・分母を有理化する」「x − a = t と置換して t → 0 の基本公式に帰着させる」のいずれかで処理する。",
-                "絶対値 |x − a| やガウス記号 [x] を含む極限は、x → a⁺ と x → a⁻ の片側極限を別々に計算して一致するか確認する。",
-                "三角・指数・対数の極限では (sin kx)/(kx) → 1、(eᵏˣ − 1)/(kx) → 1、log(1 + kx)/(kx) → 1 のように括弧内や指数の式と分母を一致させる。",
-            ],
-            "example": {
-                "problem": "lim(x→0) (1 − cos x)/x² と lim(x→∞) (1 + 2/x)ˣ を求めよ。",
-                "solution": "第1式は分母・分子に 1 + cos x を掛けると sin²x / {x²(1 + cos x)} = {(sin x)/x}² · 1/(1 + cos x) → 1² · ½ = ½。第2式は 2/x = t とおくと x = 2/t (t → 0) より {(1 + t)の(1/t)乗}² → e²。",
-            },
-            "tips": "lim(x→0) (sin x)/x = 1 は x がラジアン（弧度法）のときのみ成立する（度数法 x° では π/180 になる）。また極限値が存在することから係数を決める問題では「分母→0 かつ有限収束 ⇒ 分子→0」を必要条件として使い、必ず代入して十分性を確かめる。",
-            "keywords": ["関数の極限", "片側極限", "sin x / x", "自然対数の底", "連続性", "中間値の定理", "不定形"],
-            "proofs": [
-                {
-                    "title": "lim(x→0) (sin x)/x = 1 の証明（面積比較とはさみうち）",
-                    "body": "0 < x < π/2 のとき半径 1・中心角 x の扇形 OAB と点 A での接線と OB 延長の交点 T を考えると、△OAB < 扇形 OAB < △OAT が成り立つ。面積を比較すると ½ sin x < ½ x < ½ tan x。½ sin x > 0 で割ると 1 < x/sin x < 1/cos x、逆数をとって cos x < (sin x)/x < 1。x → +0 で cos x → 1 なので右側極限は 1。偶関数より x → −0 でも 1 に収束する。",
-                },
-                {
-                    "title": "e の派生極限 lim(x→0) log(1+x)/x = 1 と (eˣ−1)/x = 1 の導出",
-                    "body": "log(1 + x)/x = log{(1 + x)の(1/x)乗}。対数関数の連続性と e の定義より x → 0 で log e = 1。次に eˣ − 1 = t とおくと x = log(1 + t) かつ x → 0 で t → 0。よって (eˣ − 1)/x = t / log(1 + t) = 1 / {log(1 + t)/t} → 1/1 = 1。",
-                },
-            ],
-            "query": {
-                "subject_ids": ["math2"],
-                "unit_ids": ["math2-u6"],
-                "include_regex": r"【関数の極限】",
-                "exclude_regex": None,
-                "limit": 12,
-            },
-        },
-        {
-            "id": "math-exp-iii-diff-formulas",
-            "category": "math",
-            "subjectName": "数学Ⅲ",
-            "unitName": "微分法",
-            "title": "数学Ⅲの微分公式（積・商・合成・逆関数・対数微分法）",
-            "subtitle": "三角・指数・対数・実数乗の導関数と対数微分法4ステップ",
-            "summary": "数学Ⅲでは整式だけでなく三角・指数・対数・無理関数・分数関数をすべて微分する。基本演算の「積・商・合成・逆関数」の微分法則と、変数 x が底と指数の両方に現れるときなどに威力を発揮する「対数微分法」をマスターする。",
-            "formulas": [
-                {
-                    "label": "積・商・合成・逆関数の微分",
-                    "expr": "(fg)' = f'g + fg' ／ (f/g)' = (f'g − fg')/g² ／ dy/dx = (dy/du)(du/dx) ／ dx/dy = 1 / (dy/dx)",
-                },
-                {
-                    "label": "三角・実数乗・無理関数の微分",
-                    "expr": "(xᵃ)' = a xᵃ⁻¹（a は実数）、(√x)' = 1/(2√x) ／ (sin x)' = cos x、(cos x)' = −sin x、(tan x)' = 1/cos²x",
-                },
-                {
-                    "label": "指数・対数関数の微分",
-                    "expr": "(eˣ)' = eˣ、(aˣ)' = aˣ log a ／ (log|x|)' = 1/x、(logₐ|x|)' = 1/(x log a)",
-                },
-                {
-                    "label": "対数微分法の手順",
-                    "expr": "①正または絶対値を確認 → ②両辺の自然対数 log|y| をとる → ③x で微分 y'/y = (右辺)' → ④y を掛けて戻す",
-                },
-            ],
-            "steps": [
-                "合成関数の微分では「外側の関数を微分したもの」に必ず「内側の関数 g(x) の微分 g'(x)」を掛け合わせる（√(u) なら u'/(2√u)、eᵘ なら u'eᵘ）。",
-                "複雑な積・商・累乗の関数や xˣ 型（変数乗）を微分するときは、いきなり商の微分をせず対数微分法で和・差・積に分解する。",
-                "常用対数や一般の底 a の対数・指数を微分するときは、底の変換公式で自然対数 e へ直して log a を忘れずに付ける。",
-            ],
-            "example": {
-                "problem": "f(x) = x eˣ と y = xˣ (x > 0) の導関数を求めよ。",
-                "solution": "積の微分法より f'(x) = 1·eˣ + x·eˣ = (x + 1)eˣ。y = xˣ は両辺の自然対数をとると log y = x log x。x で微分すると y'/y = 1·log x + x·(1/x) = log x + 1 なので y' = xˣ(log x + 1)。",
-            },
-            "tips": "商の微分 (f/g)' の分子は「f'g − fg'」であり、積の微分と違って符号がマイナスになる点に注意。また逆関数の微分 dy/dx = 1/(dx/dy) を使うときは、右辺が y の式か x の式か変数対応を揃える。",
-            "keywords": ["微分公式", "積の微分", "商の微分", "合成関数の微分", "逆関数の微分", "対数微分法", "三角関数の微分", "指数対数の微分"],
-            "proofs": [
-                {
-                    "title": "積の微分・商の微分・三角関数の微分の証明",
-                    "body": "積の微分：{f(x+h)g(x+h) − f(x)g(x)}/h = [{f(x+h)−f(x)}/h]g(x+h) + f(x)[{g(x+h)−g(x)}/h] → f'(x)g(x) + f(x)g'(x)。商の微分も {1/g(x)}' = −g'(x)/{g(x)}² と積の微分を組み合わせて得る。また (sin x)' = lim(h→0) {sin(x+h)−sin x}/h = lim(h→0) {2 cos(x+h/2) sin(h/2)}/h = cos x·1 = cos x、(tan x)' = (sin x/cos x)' = (cos²x + sin²x)/cos²x = 1/cos²x。",
-                },
-                {
-                    "title": "指数・対数関数の微分の証明",
-                    "body": "(log|x|)'：x > 0 で {log(x+h)−log x}/h = (1/x)·{log(1 + h/x)/(h/x)} → 1/x；x < 0 でも log(−x) の合成微分より (−1)/(−x) = 1/x。(eˣ)' = lim(h→0) eˣ(eʰ − 1)/h = eˣ·1 = eˣ。さらに aˣ = eの(x log a)乗 なので合成微分より (aˣ)' = aˣ log a を得る。",
-                },
-            ],
-            "query": {
-                "subject_ids": ["math2"],
-                "unit_ids": ["math2-u6"],
-                "include_regex": r"【微分公式】",
-                "exclude_regex": None,
-                "limit": 12,
-            },
-        },
-        {
-            "id": "math-exp-iii-diff-apps",
-            "category": "math",
-            "subjectName": "数学Ⅲ",
-            "unitName": "微分法の応用",
-            "title": "数学Ⅲの微分応用（平均値の定理・凹凸と変曲点・漸近線・媒介変数）",
-            "subtitle": "f''(x) によるグラフ概形・斜めの漸近線・陰関数と媒介変数表示",
-            "summary": "数学Ⅲの微分応用では接線・法線・増減表に加え、平均値の定理による存在証明と不等式・極限評価、第2次導関数 f''(x) による凹凸と変曲点の判定、媒介変数・陰関数の微分、さらに極限を用いた漸近線（垂直・水平・斜め）を総合して正確なグラフを描く。",
-            "formulas": [
-                {
-                    "label": "平均値の定理",
-                    "expr": "[a, b] で連続、(a, b) で微分可能 ⇒ {f(b) − f(a)}/(b − a) = f'(c) となる c ∈ (a, b) が存在",
-                },
-                {
-                    "label": "凹凸・変曲点・極値の第2次導関数判定",
-                    "expr": "f''(x) > 0: 下に凸 ／ f''(x) < 0: 上に凸 ／ 変曲点: f''(x) の符号変化点 ／ f'(a) = 0 かつ f''(a) < 0 ⇒ 極大（> 0 ⇒ 極小）",
-                },
-                {
-                    "label": "媒介変数表示と陰関数の微分",
-                    "expr": "媒介変数: dy/dx = (dy/dt) / (dx/dt) (dx/dt ≠ 0) ／ 陰関数 F(x, y) = 0: y を x の関数とみて両辺を x で微分",
-                },
-                {
-                    "label": "漸近線の求め方",
-                    "expr": "垂直: 分母→0 で y→±∞ となる x = a ／ 水平: lim(x→±∞) f(x) = k ／ 斜め: a = lim(x→±∞) f(x)/x, b = lim(x→±∞){f(x) − ax}",
-                },
-            ],
-            "steps": [
-                "関数のグラフを描くときは「定義域・対称性 → f'(x) で増減と極値 → f''(x) で凹凸と変曲点 → 定義域の端・±∞ の極限と漸近線」の順で増減凹凸表を完成させる。",
-                "分数関数の斜めの漸近線は、分子を分母で割って「1次式 ax + b ＋ (余り)/分母」の形に帯分数化すると一目で求まる。",
-                "y = |x| の x = 0 のように「連続だが尖っていて微分不可能（左側微分係数 ≠ 右側微分係数）」な点に注意する（微分可能 ⇒ 連続、逆は偽）。",
-            ],
-            "example": {
-                "problem": "曲線 y = (x² + 3)/(x − 1) の斜めの漸近線と、媒介変数 x = t², y = t³ の t = 2 における接線の傾きを求めよ。",
-                "solution": "(x² + 3)/(x − 1) = x + 1 + 4/(x − 1) であり x → ±∞ で 4/(x − 1) → 0 なので斜めの漸近線は y = x + 1（垂直漸近線は x = 1）。また dy/dx = (3t²)/(2t) = (3/2)t より t = 2 で傾き 3。",
-            },
-            "tips": "変曲点は「f''(a) = 0」だけでは確定しない（例: y = x⁴ の x = 0 は f''(0) = 0 だが符号が変わらないため変曲点ではない）。必ず f''(x) の前後の符号変化を確認する。",
-            "keywords": ["平均値の定理", "凹凸", "変曲点", "漸近線", "媒介変数表示", "陰関数の微分", "法線", "微分可能性"],
-            "proofs": [
-                {
-                    "title": "平均値の定理の証明（ロルの定理からの導出）",
-                    "body": "2点 (a, f(a)), (b, f(b)) を結ぶ直線の傾き m = {f(b) − f(a)}/(b − a) を用い、g(x) = f(x) − f(a) − m(x − a) とおくと g(a) = g(b) = 0。閉区間 [a, b] で連続な g(x) は最大値・最小値をもち、端以外で極値をとる点 c ∈ (a, b) が存在するためロルの定理より g'(c) = 0 すなわち f'(c) = m となる。",
-                },
-                {
-                    "title": "f''(x) とグラフの凹凸・媒介変数微分の根拠",
-                    "body": "f''(x) > 0 とは導関数 f'(x)（接線の傾き）が単調増加することであり、x が増えるほど傾きが急になるためグラフは下に凸になる。また媒介変数表示 x = x(t), y = y(t) は x'(t) ≠ 0 の区間で逆関数 t(x) をもつため合成関数の微分より dy/dx = (dy/dt)(dt/dx) = (dy/dt)/(dx/dt) を得る。",
-                },
-            ],
-            "query": {
-                "subject_ids": ["math2"],
-                "unit_ids": ["math2-u6"],
-                "include_regex": r"【微分法の応用】",
-                "exclude_regex": None,
-                "limit": 12,
-            },
-        },
-        {
-            "id": "math-exp-iii-int-formulas",
-            "category": "math",
-            "subjectName": "数学Ⅲ",
-            "unitName": "積分法",
-            "title": "数学Ⅲの積分公式（置換積分・部分積分・偶奇関数の定積分）",
-            "subtitle": "基本関数・√(a²−x²) と 1/(x²+a²) の特殊置換、偶奇性・King Property",
-            "summary": "数学Ⅲの積分計算は、基本関数の不定積分に加え、合成構造を見抜く「置換積分」、異なる種類の関数の積を処理する「部分積分」、そして特殊な置換や対称性を利用する定積分の工夫（√(a² − x²)・1/(x² + a²)・偶奇関数・King Property）の4本柱で構成される。",
-            "formulas": [
-                {
-                    "label": "基本関数の不定積分 (C は積分定数)",
-                    "expr": "∫(1/x)dx = log|x| + C ／ ∫eˣ dx = eˣ + C、∫aˣ dx = aˣ/log a + C ／ ∫sin x dx = −cos x + C、∫cos x dx = sin x + C、∫(1/cos²x)dx = tan x + C",
-                },
-                {
-                    "label": "置換積分と特殊置換",
-                    "expr": "∫f(g(x))g'(x)dx = ∫f(u)du ／ ∫{f'(x)/f(x)}dx = log|f(x)| + C ／ √(a²−x²) 型 ⇒ x = a sin θ ／ 1/(x²+a²) 型 ⇒ x = a tan θ",
-                },
-                {
-                    "label": "部分積分法",
-                    "expr": "∫f(x)g'(x)dx = f(x)g(x) − ∫f'(x)g(x)dx（log x は 1 · log x とみて計算、eᵃˣ sin bx 型は2回適用して元の積分 I を移項）",
-                },
-                {
-                    "label": "偶奇関数の定積分と King Property",
-                    "expr": "偶関数 (f(−x)=f(x)): ∫[−a→a] f(x)dx = 2∫[0→a] f(x)dx ／ 奇関数 (f(−x)=−f(x)): ∫[−a→a] f(x)dx = 0 ／ King: ∫[a→b] f(x)dx = ∫[a→b] f(a+b−x)dx",
-                },
-            ],
-            "steps": [
-                "まず「分母の微分が分子 f'(x)/f(x) か」「合成の微分 g'(x) が掛かっているか」を確認し、瞬間置換で解けないか探る。",
-                "異なる種類の積（多項式×指数/三角、多項式×対数）は部分積分を使う。「多項式×三角/指数」は多項式を微分側、「多項式×対数」は対数を微分側に回す（log x 単独は 1·log x）。",
-                "定積分で √(a² − x²) が現れたら x = a sin θ（または円の四分円の面積）、1/(x² + a²) が現れたら x = a tan θ と置換し、積分区間の変更を忘れない。",
-            ],
-            "example": {
-                "problem": "∫[1→e] log x dx と ∫[0→π] sin²x dx を求めよ。",
-                "solution": "第1式は 1·log x として部分積分すると [x log x]_[1→e] − ∫[1→e] x·(1/x) dx = e − (e − 1) = 1。第2式は半角の公式 sin²x = (1 − cos 2x)/2 より [x/2 − (sin 2x)/4]_[0→π] = π/2。",
-            },
-            "tips": "∫(1/x) dx で絶対値記号を忘れて log x + C と書くと x < 0 で誤りになる（log|x| + C が必須）。また三角関数の積 sin mx cos nx などは積和の公式で和に直してから積分する。",
-            "keywords": ["不定積分", "置換積分法", "部分積分法", "特殊置換", "偶関数", "奇関数", "King Property", "log|x|"],
-            "proofs": [
-                {
-                    "title": "置換積分法と部分積分法の導出",
-                    "body": "F'(u) = f(u) かつ u = g(x) とすると合成関数の微分より {F(g(x))}' = F'(g(x))g'(x) = f(g(x))g'(x)。よって ∫f(g(x))g'(x)dx = F(g(x)) + C = ∫f(u)du。部分積分は積の微分 {f(x)g(x)}' = f'(x)g(x) + f(x)g'(x) の両辺を積分し移項して ∫f(x)g'(x)dx = f(x)g(x) − ∫f'(x)g(x)dx を得る。",
-                },
-                {
-                    "title": "偶奇関数の定積分と King Property の証明",
-                    "body": "∫[−a→0] f(x)dx で x = −t と置換すると dx = −dt より ∫[0→a] f(−t)dt。偶関数なら f(−t) = f(t) で2倍、奇関数なら f(−t) = −f(t) で打消し合い 0 となる。King Property は x = a + b − t の置換で区間が反転し dx = −dt と相殺して ∫[a→b] f(a + b − t)dt となる。",
-                },
-            ],
-            "query": {
-                "subject_ids": ["math2"],
-                "unit_ids": ["math2-u6"],
-                "include_regex": r"【積分公式】",
-                "exclude_regex": None,
-                "limit": 12,
-            },
-        },
-        {
-            "id": "math-exp-iii-int-apps",
-            "category": "math",
-            "subjectName": "数学Ⅲ",
-            "unitName": "積分法の応用",
-            "title": "数学Ⅲの積分応用（区分求積法・定積分微分・面積・回転体・曲線長）",
-            "subtitle": "極限と定積分の架け橋、断面 S(x)、x軸・y軸回転体と道のり",
-            "summary": "積分法の応用では、数列の和の極限を定積分に直す区分求積法、積分区間に変数を含む関数の微分、上下・左右を正確に切る面積、断面積 S(x) や πy² の積分で求める体積・回転体の体積、さらに曲線の長さ・道のりまでを扱う。",
-            "formulas": [
-                {
-                    "label": "区分求積法",
-                    "expr": "lim(n→∞) (1/n) Σ[k=1→n] f(k/n) = ∫[0→1] f(x) dx（a から b のときは (b − a)/n · Σf(a + k(b−a)/n) = ∫[a→b] f(x)dx）",
-                },
-                {
-                    "label": "定積分で表された関数の微分",
-                    "expr": "a が定数なら (d/dx) ∫[a→g(x)] f(t) dt = f(g(x)) g'(x) ／ ∫[h(x)→g(x)] f(t)dt の微分 = f(g(x))g'(x) − f(h(x))h'(x)",
-                },
-                {
-                    "label": "面積・立体の体積・回転体の体積",
-                    "expr": "体積: V = ∫[a→b] S(x) dx ／ x軸回転体: V = π ∫[a→b] y² dx ／ y軸回転体: V = π ∫[c→d] x² dy",
-                },
-                {
-                    "label": "曲線の長さ L と道のり",
-                    "expr": "y = f(x): L = ∫[a→b] √(1 + {f'(x)}²) dx ／ 媒介変数: L = ∫[α→β] √((dx/dt)² + (dy/dt)²) dt ／ 道のり: ∫[a→b] |v(t)| dt",
-                },
-            ],
-            "steps": [
-                "和の極限問題で Σ の項数が n に比例し 1/n を括り出せる形なら、区分求積法を疑って k/n を x に揃える（log や積の形は対数をとって和に直す）。",
-                "回転体の体積では「どの軸のまわりに回すか」を確認し、x軸なら π∫y² dx、y軸なら π∫x² dy、斜め軸や2曲線間なら断面円環 π(R² − r²) を立てる。",
-                "道のりや面積の計算では絶対値の中身の符号が入れ替わる点（v(t) = 0 や曲線の交点）で必ず積分区間を分割する。",
-            ],
-            "example": {
-                "problem": "lim(n→∞) (1/n) Σ[k=1→n] 1/(1 + k/n) の極限値と、曲線 y = √x (0 ≦ x ≦ 2) の x軸まわりの回転体の体積を求めよ。",
-                "solution": "第1式は区分求積法より ∫[0→1] 1/(1 + x) dx = [log(1 + x)]_[0→1] = log 2。第2式は V = π ∫[0→2] (√x)² dx = π [x²/2]_[0→2] = 2π。",
-            },
-            "tips": "「変位 ∫[a→b] v(t) dt」と「道のり ∫[a→b] |v(t)| dt」を混同しないこと！また区分求積法で Σ[k=0→n−1] と Σ[k=1→n] の端点の1項差は 1/n·f(0) → 0 より同じ定積分に一致する。",
-            "keywords": ["区分求積法", "定積分の微分", "回転体の体積", "断面積", "曲線の長さ", "道のり", "バームクーヘン"],
-            "proofs": [
-                {
-                    "title": "区分求積法と定積分で表された関数の微分の証明",
-                    "body": "区間 [0, 1] を n 等分すると各小長方形の幅は 1/n、右端での高さは f(k/n) なので長方形の面積和は (1/n)Σ[k=1→n] f(k/n)。n → ∞ でこの和が曲線下の面積 ∫[0→1] f(x) dx に収束する。また f の原始関数を F とすると ∫[a→g(x)] f(t)dt = F(g(x)) − F(a)。これを x で微分すると合成関数の微分法より F'(g(x))g'(x) = f(g(x))g'(x) を得る。",
-                },
-                {
-                    "title": "回転体の体積・曲線の長さの導出",
-                    "body": "x軸まわりの回転体を x 軸に垂直な平面で切ると半径 |y| の円になるため断面積 S(x) = πy²、これを区間 [a, b] で積分して V = π∫[a→b] y² dx。曲線の長さは微小増分 Δx, Δy に対する弦長 √((Δx)² + (Δy)²) = √(1 + (Δy/Δx)²) Δx を足し合わせて極限をとることで ∫[a→b] √(1 + {f'(x)}²) dx が導かれる。",
-                },
-            ],
-            "query": {
-                "subject_ids": ["math2"],
-                "unit_ids": ["math2-u6"],
-                "include_regex": r"【積分法の応用】",
+                "include_regex": r"母平均|母標準偏差|母分散|標本平均|信頼区間|回帰|共分散|相関係数|仮説検定|行列",
                 "exclude_regex": None,
                 "limit": 12,
             },
@@ -1069,23 +737,12 @@ def get_math_expansion_specs() -> list[dict[str, Any]]:
     ]
 
 
-def _load_supp_math3_questions() -> tuple[list[dict[str, Any]], set[str]]:
-    """補助問題ファイル `data/ref_supp_math3.json` を読み込む。"""
-    if not SUPP_MATH3_PATH.exists():
-        return [], set()
-    data = json.loads(SUPP_MATH3_PATH.read_text(encoding="utf-8"))
-    qs = [q for q in data.get("questions", []) if isinstance(q, dict) and q.get("id")]
-    return qs, {q["id"] for q in qs}
-
-
 def build_math_expansion_items(
     all_questions: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """`math-exp-*` 拡張仕様リストから questionIds を解決済みの項目リストを構築する。"""
     if all_questions is None:
-        base_qs, _ = br.load_all_questions()
-        supp_qs, _ = _load_supp_math3_questions()
-        all_questions = base_qs + supp_qs
+        all_questions, _ = br.load_all_questions()
 
     items: list[dict[str, Any]] = []
     for spec in get_math_expansion_specs():
@@ -1151,57 +808,18 @@ def _validate_proofs_list(owner: str, proofs: Any, errors: list[str]) -> None:
             _check_text_safety(f"{owner}.proofs[{idx}].body", body, errors)
 
 
-def validate_math_expansion() -> tuple[list[str], list[dict[str, Any]], dict[str, dict[str, Any]], int]:
-    """証明拡充データ・新規 math-exp-* 項目・補助問題ファイルの全検証を実行する。"""
+def validate_math_expansion() -> tuple[list[str], list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """証明拡充データ・新規 math-exp-* 項目の全検証を実行する。"""
     errors: list[str] = []
 
     raw_bytes = Path(__file__).read_bytes()
     if raw_bytes.startswith(b"\xef\xbb\xbf"):
         errors.append("generators/ref_math_expand.py must not contain UTF-8 BOM")
 
-    base_qs, base_valid_ids = br.load_all_questions(include_supplemental=False)
-    supp_qs, supp_valid_ids = _load_supp_math3_questions()
-    all_questions = base_qs + supp_qs
-    valid_ids = base_valid_ids | supp_valid_ids
+    if (DATA_DIR / "ref_supp_math3.json").exists():
+        errors.append("data/ref_supp_math3.json must not exist (Math III is disabled)")
 
-    # 補助問題ファイルの検証
-    if SUPP_MATH3_PATH.exists():
-        supp_bytes = SUPP_MATH3_PATH.read_bytes()
-        if supp_bytes.startswith(b"\xef\xbb\xbf"):
-            errors.append("data/ref_supp_math3.json must not contain UTF-8 BOM")
-        valid_subjects: set[str] = set()
-        if SUBJECTS_PATH.exists():
-            sdata = json.loads(SUBJECTS_PATH.read_text(encoding="utf-8"))
-            valid_subjects = {s["id"] for s in sdata.get("subjects", []) if isinstance(s, dict) and s.get("id")}
-        seen_supp_ids: set[str] = set()
-        for idx, q in enumerate(supp_qs):
-            qid = q.get("id", f"<idx:{idx}>")
-            if not isinstance(qid, str) or not qid.startswith("ref_supp_math3_"):
-                errors.append(f"supp[{idx}]: id must start with 'ref_supp_math3_' (got {qid!r})")
-            if qid in seen_supp_ids or qid in base_valid_ids:
-                errors.append(f"{qid}: duplicate supplemental question id")
-            seen_supp_ids.add(qid)
-            if valid_subjects and q.get("subjectId") not in valid_subjects:
-                errors.append(f"{qid}: invalid subjectId {q.get('subjectId')!r}")
-            if q.get("type") not in ("選択", "記述", "○×"):
-                errors.append(f"{qid}: invalid type {q.get('type')!r}")
-            if q.get("difficulty") not in (1, 2, 3):
-                errors.append(f"{qid}: invalid difficulty {q.get('difficulty')!r}")
-            if q.get("type") == "選択":
-                choices = q.get("choices")
-                if not isinstance(choices, list) or len(choices) < 2 or q.get("answer") not in choices:
-                    errors.append(f"{qid}: 選択 question must include answer in choices")
-            elif q.get("type") == "○×" and q.get("answer") not in ("○", "×"):
-                errors.append(f"{qid}: ○× question answer must be ○ or ×")
-            for fkey in ("question", "answer", "explanation", "hint"):
-                val = q.get(fkey)
-                if not isinstance(val, str) or not val.strip():
-                    errors.append(f"{qid}: missing non-empty {fkey}")
-                else:
-                    _check_text_safety(f"{qid}.{fkey}", val, errors)
-            for cidx, choice in enumerate(q.get("choices") or []):
-                if isinstance(choice, str):
-                    _check_text_safety(f"{qid}.choices[{cidx}]", choice, errors)
+    all_questions, valid_ids = br.load_all_questions()
 
     # 既存24件の数学まとめ項目との照合
     base_math_specs = [s for s in br.build_reference_specs() if s.get("category") == "math"]
@@ -1273,6 +891,8 @@ def validate_math_expansion() -> tuple[list[str], list[dict[str, Any]], dict[str
             errors.append(f"spec[{idx}]: id must start with 'math-exp-' (got {iid!r})")
         if item.get("category") != "math":
             errors.append(f"{iid}: category must be 'math'")
+        if str(iid).startswith("math-exp-iii-") or item.get("subjectName") == "数学Ⅲ":
+            errors.append(f"{iid}: Math III items are not allowed")
         if iid in existing_ids or iid in seen_exp_ids:
             errors.append(f"{iid}: duplicate or colliding item id")
         seen_exp_ids.add(iid)
@@ -1315,26 +935,23 @@ def validate_math_expansion() -> tuple[list[str], list[dict[str, Any]], dict[str
             if dead:
                 errors.append(f"{iid}: dead questionIds {dead}")
 
-    # build_references.validate_references 相当の構造チェック（既存 + 拡張）
-    # ただし ref_supp_math3.json を含む新規アイテムの questionIds は valid_ids で検証済み
-    # base_items のみに対して validate_references を確認する
     if REFERENCES_PATH.exists():
         ref_data = json.loads(REFERENCES_PATH.read_text(encoding="utf-8"))
         errors.extend(br.validate_references(ref_data))
 
-    return errors, items, enrichments, len(supp_qs)
+    return errors, items, enrichments
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate Math Reference Expansion specs and proofs")
-    parser.add_argument("--check", action="store_true", help="Validate enrichments, new specs, and supplemental questions")
+    parser.add_argument("--check", action="store_true", help="Validate enrichments and new math-exp specs")
     args = parser.parse_args(argv)
 
     if not args.check:
         parser.print_help()
         return 0
 
-    errors, items, enrichments, supp_count = validate_math_expansion()
+    errors, items, enrichments = validate_math_expansion()
     if errors:
         print(f"[FAIL] math expansion validation failed with {len(errors)} error(s):", file=sys.stderr)
         for err in errors:
@@ -1348,8 +965,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"[PASS] [CHECK] generators/ref_math_expand.py valid: "
         f"enriched={len(enrichments)} items (+{total_extra_formulas} extraFormulas, +{total_enr_proofs} proofs), "
-        f"new={len(items)} items (+{total_exp_proofs} proofs, {total_links} verified links), "
-        f"supplemental={supp_count} questions"
+        f"new={len(items)} items (+{total_exp_proofs} proofs, {total_links} verified links)"
     )
     for it in items:
         print(f"  - {it['id']}: {len(it['questionIds'])} links ({it['subjectName']} / {it['unitName']})")

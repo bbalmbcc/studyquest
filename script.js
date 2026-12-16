@@ -592,8 +592,7 @@ window.App = (function () {
     'data/questions_bank_ronri_e2.json',
     'data/questions_bank_rekishi.json',
     'data/questions_bank_sekaishi.json',
-    'data/questions_bank_koukyou.json',
-    'data/ref_supp_math3.json'
+    'data/questions_bank_koukyou.json'
   ];
 
   async function loadData() {

@@ -70,16 +70,12 @@ CATEGORIES = [
 ]
 
 
-def load_all_questions(include_supplemental: bool = True) -> tuple[list[dict[str, Any]], set[str]]:
-    """data/questions*.json, (任意で data/ref_supp_math3.json), data/vocab_*.json から全問題および有効ID集合を読み込む。"""
+def load_all_questions() -> tuple[list[dict[str, Any]], set[str]]:
+    """data/questions*.json および data/vocab_*.json から全問題および有効ID集合を読み込む。"""
     questions: list[dict[str, Any]] = []
     valid_ids: set[str] = set()
 
     q_files = [Path(p) for p in sorted(glob.glob(str(DATA_DIR / "questions*.json")))]
-    if include_supplemental:
-        supp_math3 = DATA_DIR / "ref_supp_math3.json"
-        if supp_math3.exists():
-            q_files.append(supp_math3)
 
     for p in q_files:
         data = json.loads(p.read_text(encoding="utf-8"))
