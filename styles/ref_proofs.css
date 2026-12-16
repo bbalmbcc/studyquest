@@ -1,0 +1,118 @@
+/* === Reference Math Proofs Accordion (Light / Dark Responsive) === */
+.ref-proofs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ref-proof-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ref-proof-item {
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ref-proof-item[open] {
+  border-color: var(--accent-border);
+  background: var(--bg-surface);
+}
+
+.ref-proof-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.ref-proof-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ref-proof-summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--text-sub);
+  border-bottom: 2px solid var(--text-sub);
+  transform: rotate(45deg);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+  margin-top: -2px;
+}
+
+.ref-proof-item[open] .ref-proof-summary::after {
+  transform: rotate(-135deg);
+  border-color: var(--accent-text);
+  margin-top: 3px;
+}
+
+.ref-proof-summary:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+
+.ref-proof-title {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ref-proof-body {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.88rem;
+  line-height: 1.72;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+[data-theme="dark"] .ref-proof-item {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .ref-proof-item[open] {
+  background: var(--bg-elevated);
+  border-color: var(--accent-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ref-proof-item:not([open]):hover {
+    border-color: var(--border-hover);
+  }
+  .ref-proof-summary:hover .ref-proof-title {
+    color: var(--accent-text);
+  }
+}
+
+@media (max-width: 640px) {
+  .ref-proof-summary {
+    padding: 10px 12px;
+    font-size: 0.86rem;
+  }
+  .ref-proof-body {
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ref-proof-item,
+  .ref-proof-summary::after {
+    transition: none;
+  }
+}

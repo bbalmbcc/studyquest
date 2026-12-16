@@ -46,7 +46,7 @@ function syncStaticThemeBtn(theme) {
   if (!btn) return;
   var icon = btn.querySelector('.theme-toggle-icon');
   var txt = btn.querySelector('.theme-toggle-text');
-  if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+  if (icon) icon.innerHTML = theme === 'dark' ? '<svg class="ui-icon" data-icon="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>' : '<svg class="ui-icon" data-icon="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
   if (txt) txt.textContent = theme === 'dark' ? 'Light' : 'Dark';
   btn.setAttribute('aria-pressed', String(theme === 'dark'));
 }
@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function(){ syncStaticThemeBtn(doc
       </a>
       <div class="app-header-actions">
         <button type="button" class="theme-toggle-btn" id="btn-header-theme" onclick="toggleStaticTheme()" aria-label="テーマ切り替え" aria-pressed="true">
-          <span class="theme-toggle-icon" aria-hidden="true">☀️</span>
+          <span class="theme-toggle-icon" aria-hidden="true"><svg class="ui-icon" data-icon="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>
           <span class="theme-toggle-text">Light</span>
         </button>
       </div>
@@ -98,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function(){ syncStaticThemeBtn(doc
       </ol>
     </nav>
 
-    <div style="font-size: 3.5rem; margin: 24px 0 12px;">🔍 404</div>
+    <div class="static-404-hero"><svg class="ui-icon" data-icon="search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>404</span></div>
     <h1 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 14px;">お探しのページが見つかりません</h1>
     <p style="color: var(--text-sub); max-width: 560px; margin: 0 auto 28px; line-height: 1.7;">
       アクセスしようとしたページは削除されたか、URLが変更された可能性があります。<br>
@@ -106,8 +106,8 @@ document.addEventListener('DOMContentLoaded', function(){ syncStaticThemeBtn(doc
     </p>
 
     <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
-      <a href="./" class="btn btn-primary" style="text-decoration: none;">🏠 トップページへ戻る</a>
-      <a href="sitemap/" class="btn btn-secondary" style="text-decoration: none;">🗺️ サイトマップを見る</a>
+      <a href="./" class="btn btn-primary" style="text-decoration: none;"><svg class="ui-icon" data-icon="home" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg> トップページへ戻る</a>
+      <a href="sitemap/" class="btn btn-secondary" style="text-decoration: none;"><svg class="ui-icon" data-icon="map" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg> サイトマップを見る</a>
     </div>
   </main>
 

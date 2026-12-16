@@ -31,7 +31,9 @@
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="styles/ref_english.css?v=1">
+<link rel="stylesheet" href="styles/ref_proofs.css?v=1">
 
 <script>
 (function(){
@@ -125,7 +127,7 @@
     <div class="app-header-actions">
       <div id="syncStatus" class="sync-pill"></div>
       <button type="button" class="theme-toggle-btn" id="btn-header-theme" onclick="App.toggleThemeFromHeader()" aria-label="ライトモード（Light）へ切り替え" title="ライトモード（Light）へ切り替え" aria-pressed="true">
-        <span class="theme-toggle-icon" aria-hidden="true">☀️</span>
+        <span class="theme-toggle-icon" aria-hidden="true"><svg class="ui-icon" data-icon="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>
         <span class="theme-toggle-text">Light</span>
       </button>
     </div>
@@ -136,34 +138,34 @@
 <!-- ===== HOME ===== -->
 <section id="screen-home" class="screen active">
 <section class="hero-banner" aria-label="概要と学習開始">
-  <span class="hero-badge">🌊 高校生向け学習支援・オフライン対応</span>
+  <span class="hero-badge">高校生向け学習支援・オフライン対応</span>
   <h1 class="hero-title">毎日の学びを、もっと軽やかに。<br><span class="hero-title-accent">Manabits（マナビッツ）</span></h1>
   <p class="hero-subtitle">定期試験対策から大学受験対策（共通テスト・二次試験など）まで、主要 20 教科と古文単語 330・ターゲット 1900・英検準1級 単熟語EXをブラウザ単体ですぐに演習・誤答復習できる無料の学習プラットフォームです。</p>
   <div class="hero-cta-row">
-    <button type="button" class="btn btn-primary" onclick="App.openQuickStartModal()">🚀 すぐに演習を始める</button>
-    <button type="button" class="btn btn-secondary" onclick="UI.navigateTo('subjects'); App.onNavigate && App.onNavigate('subjects');">📚 教科一覧を選ぶ</button>
+    <button type="button" class="btn btn-primary" onclick="App.openQuickStartModal()"><svg class="ui-icon" data-icon="play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg> すぐに演習を始める</button>
+    <button type="button" class="btn btn-secondary" onclick="UI.navigateTo('subjects'); App.onNavigate && App.onNavigate('subjects');"><svg class="ui-icon" data-icon="book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg> 教科一覧を選ぶ</button>
   </div>
 </section>
 
 <div class="quick-actions stagger">
   <button type="button" class="card btn-block" onclick="App.openQuickStartModal()" id="btn-quick-start" style="text-align:center">
-    <div style="font-size:1.5rem;margin-bottom:6px" aria-hidden="true">🚀</div><div style="font-weight:700">クイックスタート</div><div style="font-size:.82rem;color:var(--text-muted);margin-top:4px">モード・教科を選んで演習</div>
+    <div class="quick-action-icon" aria-hidden="true"><svg class="ui-icon" data-icon="play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg></div><div style="font-weight:700">クイックスタート</div><div style="font-size:.82rem;color:var(--text-muted);margin-top:4px">モード・教科を選んで演習</div>
   </button>
   <button type="button" class="card btn-block" onclick="App.openWrongReviewModal()" id="btn-wrong-review" style="text-align:center">
-    <div style="font-size:1.5rem;margin-bottom:6px" aria-hidden="true">🔄</div><div style="font-weight:700">間違い復習</div><div style="font-size:.82rem;color:var(--text-muted);margin-top:4px" id="wrong-count-label">0問</div>
+    <div class="quick-action-icon" aria-hidden="true"><svg class="ui-icon" data-icon="repeat" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div><div style="font-weight:700">間違い復習</div><div style="font-size:.82rem;color:var(--text-muted);margin-top:4px" id="wrong-count-label">0問</div>
   </button>
   <button type="button" class="card btn-block" onclick="UI.openModal('modal-generate')" id="btn-generate" style="text-align:center">
-    <div style="font-size:1.5rem;margin-bottom:6px" aria-hidden="true">✨</div><div style="font-weight:700">問題生成</div><div style="font-size:.82rem;color:var(--text-muted);margin-top:4px">テキスト・資料から自作</div>
+    <div class="quick-action-icon" aria-hidden="true"><svg class="ui-icon" data-icon="sparkle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg></div><div style="font-weight:700">問題生成</div><div style="font-size:.82rem;color:var(--text-muted);margin-top:4px">テキスト・資料から自作</div>
   </button>
 </div>
 
 <div class="home-insights-grid">
   <div class="subject-accuracy">
-    <h2>📊 教科別正答率</h2>
+    <h2><svg class="ui-icon" data-icon="chart" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> 教科別正答率</h2>
     <div id="subject-accuracy-list" class="mt-8"><p class="text-muted" style="padding:20px;text-align:center">まだ学習記録がありません。「教科」または「クイックスタート」から演習を始めましょう。</p></div>
   </div>
   <div class="recent-activity">
-    <h2>🕒 最近の学習</h2>
+    <h2><svg class="ui-icon" data-icon="clock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 最近の学習</h2>
     <ul class="recent-legend" aria-label="最近の学習ドットの凡例">
       <li class="recent-legend-item">
         <span class="recent-legend-dot recent-legend-dot--correct" aria-hidden="true"></span>
@@ -186,7 +188,7 @@
 <section class="card mt-24" style="padding: 20px; border-left: 4px solid var(--brand-primary);" aria-label="管理者からのメッセージ">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
     <h2 style="font-size: 1.08rem; font-weight: 700; color: var(--accent-text); display: flex; align-items: center; gap: 8px; margin: 0;">
-      📢 管理者からのメッセージ
+      <svg class="ui-icon" data-icon="megaphone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> 管理者からのメッセージ
     </h2>
   </div>
   <p id="admin-message-display-text" style="font-size: 0.95rem; line-height: 1.65; color: var(--text-main);">
@@ -203,7 +205,7 @@
 <!-- 簡潔なサービス概要（折りたたみ） -->
 <details class="card mt-16 home-about-details" aria-label="Manabitsについて">
   <summary class="home-about-summary">
-    <span>ℹ️ Manabits（マナビッツ）について・対応教科一覧</span>
+    <span><svg class="ui-icon" data-icon="info" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> Manabits（マナビッツ）について・対応教科一覧</span>
     <span class="home-about-hint" aria-hidden="true"></span>
   </summary>
   <div class="home-about-body">
@@ -234,17 +236,17 @@
 <div class="card-grid stagger" id="subjects-grid">
   <!-- クローラー向け初期静的コンテンツ (JSロード時に実データで上書き) -->
   <div class="card subject-card" style="padding:16px;">
-    <div style="font-size:1.8rem;margin-bottom:8px">📖</div>
+    <div class="subject-icon" aria-hidden="true">文</div>
     <div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">国語・古典</div>
     <p style="font-size:0.85rem;color:var(--text-secondary);margin:0">古文単語330、現代文重要語句、漢文句形演習</p>
   </div>
   <div class="card subject-card" style="padding:16px;">
-    <div style="font-size:1.8rem;margin-bottom:8px">🇬🇧</div>
+    <div class="subject-icon" aria-hidden="true">A</div>
     <div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">英語</div>
     <p style="font-size:0.85rem;color:var(--text-secondary);margin:0">ターゲット1900 6訂版・英検準1級 単熟語EX、英文法演習</p>
   </div>
   <div class="card subject-card" style="padding:16px;">
-    <div style="font-size:1.8rem;margin-bottom:8px">📐</div>
+    <div class="subject-icon" aria-hidden="true">∑</div>
     <div style="font-weight:700;font-size:1.1rem;margin-bottom:4px">数学・理科・社会</div>
     <p style="font-size:0.85rem;color:var(--text-secondary);margin:0">高校定期試験に向けた選択式・記述式・一問一答問題</p>
   </div>
@@ -254,16 +256,16 @@
 <!-- ===== REFERENCE ===== -->
 <section id="screen-reference" class="screen" hidden aria-hidden="true">
 <div class="ref-header">
-  <h2 class="ref-screen-title">📖 公式・解法・暗記まとめ</h2>
+  <h2 class="ref-screen-title"><svg class="ui-icon" data-icon="book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg> 公式・解法・暗記まとめ</h2>
   <p class="ref-screen-subtitle">数学・英語・現代文/古典・化学の重要ポイントを確認して、そのまま関連問題に挑戦できます。</p>
 </div>
 <div class="ref-toolbar">
   <div class="ref-category-tabs" id="ref-category-tabs" role="tablist" aria-label="まとめカテゴリ"></div>
   <div class="ref-search-row">
     <div class="ref-search-box">
-      <span class="ref-search-icon" aria-hidden="true">🔍</span>
+      <span class="ref-search-icon" aria-hidden="true"><svg class="ui-icon" data-icon="search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
       <input type="search" class="input ref-search-input" id="ref-search-input" placeholder="公式名・文法・キーワードで検索（例: 平方完成, 仮定法, 敬語, mol）" aria-label="公式・解法を検索">
-      <button type="button" class="ref-search-clear" id="ref-search-clear" aria-label="検索をクリア" hidden>✕</button>
+      <button type="button" class="ref-search-clear" id="ref-search-clear" aria-label="検索をクリア" hidden><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <span class="ref-result-count" id="ref-result-count" aria-live="polite">0件のまとめを表示中</span>
   </div>
@@ -325,30 +327,30 @@
   </div>
 </div>
 <div class="settings-section card">
-  <h2>🔑 Gemini API キー</h2>
+  <h2><svg class="ui-icon" data-icon="key" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg> Gemini API キー</h2>
   <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
     <div class="setting-info"><label for="api-key-input" class="setting-name" style="display:block">APIキー設定</label><div class="setting-desc">AI検索機能（Gemini 4 Hydrogen）を使用するためのGoogle Gemini APIキーを管理します</div></div>
     <div id="api-key-status" style="margin:4px 0"></div>
     <div class="api-key-input-row">
       <input type="password" class="input" id="api-key-input" placeholder="AIza... で始まるAPIキーを入力" style="flex:1;min-width:0" autocomplete="off">
-      <button type="button" class="btn btn-sm btn-secondary" id="btn-toggle-api-key-visibility" aria-label="APIキーを表示" aria-pressed="false" onclick="App.toggleApiKeyVisibility()" style="white-space:nowrap">👁️ 表示</button>
-      <button type="button" class="btn btn-sm btn-primary" onclick="App.saveApiKeyFromInput()" style="white-space:nowrap">💾 保存</button>
-      <button type="button" class="btn btn-sm btn-danger" id="btn-delete-api-key" onclick="App.deleteApiKey()" style="white-space:nowrap">🗑️ キーを削除</button>
+      <button type="button" class="btn btn-sm btn-secondary" id="btn-toggle-api-key-visibility" aria-label="APIキーを表示" aria-pressed="false" onclick="App.toggleApiKeyVisibility()" style="white-space:nowrap"><svg class="ui-icon" data-icon="eye" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> 表示</button>
+      <button type="button" class="btn btn-sm btn-primary" onclick="App.saveApiKeyFromInput()" style="white-space:nowrap"><svg class="ui-icon" data-icon="save" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 保存</button>
+      <button type="button" class="btn btn-sm btn-danger" id="btn-delete-api-key" onclick="App.deleteApiKey()" style="white-space:nowrap"><svg class="ui-icon" data-icon="trash" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> キーを削除</button>
     </div>
     <div class="text-muted" id="api-key-security-note" style="font-size:0.78rem;line-height:1.6">※ APIキーはこのブラウザのローカルストレージ（LocalStorage）にのみ保存され、AI検索の実行時以外に外部へ送信されることはありません。学校・塾・家族と共有している端末で利用した場合は、使用後に必ずAPIキーを削除してください。</div>
   </div>
 </div>
 <div class="settings-section card" id="section-firebase-sync" data-feature-flag="enableFirebaseSync" hidden aria-hidden="true" style="opacity: 0.82;">
-  <h2>🔄 クラウド同期 (Firebase) <span style="font-size: 0.78rem; color: var(--incorrect); background: rgba(220,38,38,0.12); padding: 2px 8px; border-radius: 8px; font-weight: 600; border: 1px solid rgba(220,38,38,0.28);">🚫 一時使用禁止中</span></h2>
+  <h2><svg class="ui-icon" data-icon="repeat" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg> クラウド同期 (Firebase) <span class="status-badge-inline" style="font-size: 0.78rem; color: var(--incorrect); background: rgba(220,38,38,0.12); padding: 2px 8px; border-radius: 8px; font-weight: 600; border: 1px solid rgba(220,38,38,0.28);"><svg class="ui-icon" data-icon="ban" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg> 一時使用禁止中</span></h2>
   <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:12px">
     <div class="setting-info">
       <div class="setting-name">Firebase機能停止</div>
       <div class="setting-desc" style="color: var(--warning);">※ 現在管理者の方針により、Firebaseによるクラウド同期機能は一時的に禁止・停止されています。アプリはローカル環境およびLocalStorageにて正常に動作いたします。</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="btn btn-sm btn-secondary" disabled id="btn-firebase-config">⚙️ Firebase設定 (停止中)</button>
-      <button type="button" class="btn btn-sm btn-secondary" disabled id="btn-sync">🔄 同期 (停止中)</button>
-      <button type="button" class="btn btn-sm btn-secondary" disabled id="btn-firebase-upload">📤 初期データ同期 (停止中)</button>
+      <button type="button" class="btn btn-sm btn-secondary" disabled id="btn-firebase-config"><svg class="ui-icon" data-icon="sliders" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> Firebase設定 (停止中)</button>
+      <button type="button" class="btn btn-sm btn-secondary" disabled id="btn-sync"><svg class="ui-icon" data-icon="repeat" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg> 同期 (停止中)</button>
+      <button type="button" class="btn btn-sm btn-secondary" disabled id="btn-firebase-upload"><svg class="ui-icon" data-icon="upload" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> 初期データ同期 (停止中)</button>
     </div>
   </div>
   <div id="sync-status" class="text-muted" style="font-size:.82rem;margin-top:8px">※ Firebase同期は現在一時的に完全にオフとなっています</div>
@@ -356,10 +358,10 @@
 <div class="settings-section card">
   <h2>データ管理</h2>
   <div style="display:flex;flex-direction:column;gap:10px;padding-top:8px">
-    <button type="button" class="btn btn-secondary btn-block" onclick="App.exportData()">📤 データをエクスポート</button>
-    <button type="button" class="btn btn-secondary btn-block" onclick="document.getElementById('import-file').click()">📥 データをインポート</button>
+    <button type="button" class="btn btn-secondary btn-block" onclick="App.exportData()"><svg class="ui-icon" data-icon="upload" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> データをエクスポート</button>
+    <button type="button" class="btn btn-secondary btn-block" onclick="document.getElementById('import-file').click()"><svg class="ui-icon" data-icon="download" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> データをインポート</button>
     <input type="file" id="import-file" accept=".json" class="hidden" onchange="App.importData(this)">
-    <button type="button" class="btn btn-danger btn-block" onclick="App.clearAllData()">🗑️ すべてのデータを削除</button>
+    <button type="button" class="btn btn-danger btn-block" onclick="App.clearAllData()"><svg class="ui-icon" data-icon="trash" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> すべてのデータを削除</button>
   </div>
   <div class="mt-16 text-muted" style="font-size:.82rem">使用容量: <span id="storage-usage">0 KB</span></div>
 </div>
@@ -395,7 +397,7 @@
 <!-- MODALS -->
 <div class="modal" id="modal-subject-setup" role="dialog" aria-modal="true" aria-labelledby="setup-subject-title">
 <div class="modal-content" tabindex="-1">
-  <div class="modal-header"><h2 id="setup-subject-title">出題設定</h2><button type="button" class="modal-close" aria-label="出題設定モーダルを閉じる" onclick="UI.closeModal('modal-subject-setup')">✕</button></div>
+  <div class="modal-header"><h2 id="setup-subject-title">出題設定</h2><button type="button" class="modal-close" aria-label="出題設定モーダルを閉じる" onclick="UI.closeModal('modal-subject-setup')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div class="form-group">
     <label class="form-label" for="setup-unit">単元を選択</label>
     <select class="select" id="setup-unit"><option value="all">すべて</option></select>
@@ -416,16 +418,16 @@
   <div class="form-group" id="setup-direction-group-container" style="display:none">
     <span class="form-label" id="label-setup-direction">出題方式</span>
     <div class="filter-btn-group" id="filter-direction-group" role="group" aria-labelledby="label-setup-direction">
-      <button type="button" class="btn btn-sm" data-dir="ej" onclick="App.setQuizDirection(this)">🇬🇧→🇯🇵 英語→日本語</button>
-      <button type="button" class="btn btn-sm" data-dir="je" onclick="App.setQuizDirection(this)">🇯🇵→🇬🇧 日本語→英語</button>
-      <button type="button" class="btn btn-sm active" data-dir="random" onclick="App.setQuizDirection(this)">🔀 ランダム</button>
+      <button type="button" class="btn btn-sm" data-dir="ej" onclick="App.setQuizDirection(this)">英語→日本語</button>
+      <button type="button" class="btn btn-sm" data-dir="je" onclick="App.setQuizDirection(this)">日本語→英語</button>
+      <button type="button" class="btn btn-sm active" data-dir="random" onclick="App.setQuizDirection(this)"><svg class="ui-icon" data-icon="shuffle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg> ランダム</button>
     </div>
   </div>
   <div class="form-group"><span class="form-label" id="label-setup-type">問題タイプ</span>
-    <div class="filter-btn-group filter-multi-group" id="filter-type-group" role="group" aria-labelledby="label-setup-type"><button type="button" class="btn btn-sm active" data-type="all" aria-pressed="true" onclick="App.setQuizType(this)">すべて</button><button type="button" class="btn btn-sm" data-type="選択" aria-pressed="false" onclick="App.setQuizType(this)">📋 選択式</button><button type="button" class="btn btn-sm" data-type="記述" aria-pressed="false" onclick="App.setQuizType(this)">✏️ 記述式</button><button type="button" class="btn btn-sm" data-type="○×" aria-pressed="false" onclick="App.setQuizType(this)">⭕ ○×</button></div>
+    <div class="filter-btn-group filter-multi-group" id="filter-type-group" role="group" aria-labelledby="label-setup-type"><button type="button" class="btn btn-sm active" data-type="all" aria-pressed="true" onclick="App.setQuizType(this)">すべて</button><button type="button" class="btn btn-sm" data-type="選択" aria-pressed="false" onclick="App.setQuizType(this)"><svg class="ui-icon" data-icon="list" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> 選択式</button><button type="button" class="btn btn-sm" data-type="記述" aria-pressed="false" onclick="App.setQuizType(this)"><svg class="ui-icon" data-icon="edit" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> 記述式</button><button type="button" class="btn btn-sm" data-type="○×" aria-pressed="false" onclick="App.setQuizType(this)"><svg class="ui-icon" data-icon="circle-dot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg> ○×</button></div>
   </div>
   <div class="form-group" id="setup-diff-group-container"><span class="form-label" id="label-setup-diff">難易度</span>
-    <div class="filter-btn-group" id="filter-diff-group" role="group" aria-labelledby="label-setup-diff"><button type="button" class="btn btn-sm active" data-diff="all" onclick="App.setDifficulty(this)">すべて</button><button type="button" class="btn btn-sm" data-diff="1" onclick="App.setDifficulty(this)">🟢 基礎</button><button type="button" class="btn btn-sm" data-diff="2" onclick="App.setDifficulty(this)">🟡 標準</button><button type="button" class="btn btn-sm" data-diff="3" onclick="App.setDifficulty(this)">🔴 応用</button></div>
+    <div class="filter-btn-group" id="filter-diff-group" role="group" aria-labelledby="label-setup-diff"><button type="button" class="btn btn-sm active" data-diff="all" onclick="App.setDifficulty(this)">すべて</button><button type="button" class="btn btn-sm" data-diff="1" onclick="App.setDifficulty(this)"><span class="diff-dot diff-dot--basic" aria-hidden="true"></span> 基礎</button><button type="button" class="btn btn-sm" data-diff="2" onclick="App.setDifficulty(this)"><span class="diff-dot diff-dot--standard" aria-hidden="true"></span> 標準</button><button type="button" class="btn btn-sm" data-diff="3" onclick="App.setDifficulty(this)"><span class="diff-dot diff-dot--advanced" aria-hidden="true"></span> 応用</button></div>
   </div>
   <div class="form-group setup-count-group" id="setup-count-group-container">
     <div class="setup-count-header">
@@ -447,7 +449,7 @@
   <div class="form-group setup-favorites-group" id="setup-favorites-group-container">
     <label class="setup-favorites-toggle" for="setup-favorites-only">
       <span class="setup-favorites-toggle-info">
-        <span class="setup-favorites-toggle-title">⭐ お気に入りのみ出題</span>
+        <span class="setup-favorites-toggle-title"><svg class="ui-icon ui-icon--filled" data-icon="star" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> お気に入りのみ出題</span>
         <span class="setup-favorites-toggle-desc" id="setup-favorites-desc">お気に入り登録した問題から出題します</span>
       </span>
       <span class="setup-favorites-switch">
@@ -457,17 +459,17 @@
     </label>
   </div>
   <div class="filter-summary" id="filter-summary">
-    <div class="filter-summary-item">📋 タイプ: <span class="filter-summary-value" id="summary-type">すべて</span></div>
-    <div class="filter-summary-item" id="summary-diff-item">📊 難易度: <span class="filter-summary-value" id="summary-diff">すべて</span></div>
-    <div class="filter-summary-item" id="summary-dir-item" style="display:none">🔄 方式: <span class="filter-summary-value" id="summary-dir">ランダム</span></div>
-    <div class="filter-summary-item" id="summary-range-item" style="display:none">🔢 範囲: <span class="filter-summary-value" id="summary-range">No.1〜1900</span></div>
-    <div class="filter-summary-item">📝 対象: <span class="filter-summary-value" id="summary-count">0問</span></div>
-    <div class="filter-summary-item">🎯 出題数: <span class="filter-summary-value" id="summary-quiz-count">10問</span></div>
+    <div class="filter-summary-item">タイプ: <span class="filter-summary-value" id="summary-type">すべて</span></div>
+    <div class="filter-summary-item" id="summary-diff-item">難易度: <span class="filter-summary-value" id="summary-diff">すべて</span></div>
+    <div class="filter-summary-item" id="summary-dir-item" style="display:none">方式: <span class="filter-summary-value" id="summary-dir">ランダム</span></div>
+    <div class="filter-summary-item" id="summary-range-item" style="display:none">範囲: <span class="filter-summary-value" id="summary-range">No.1〜1900</span></div>
+    <div class="filter-summary-item">対象: <span class="filter-summary-value" id="summary-count">0問</span></div>
+    <div class="filter-summary-item">出題数: <span class="filter-summary-value" id="summary-quiz-count">10問</span></div>
   </div>
   <div id="setup-empty-warning" class="setup-empty-warning" role="alert" hidden>条件に一致する問題がありません。単元・難易度・お気に入り等の条件を変更してください。</div>
-  <button type="button" class="btn btn-primary btn-block mt-16" id="btn-start-quiz-setup" onclick="App.startQuizFromSetup()">🚀 スタート</button>
+  <button type="button" class="btn btn-primary btn-block mt-16" id="btn-start-quiz-setup" onclick="App.startQuizFromSetup()"><svg class="ui-icon" data-icon="play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg> スタート</button>
   <button type="button" class="btn btn-secondary btn-block mt-8" onclick="App.openQuestionList()">問題一覧を見る</button>
-  <button type="button" class="btn btn-secondary btn-block mt-8" id="btn-vocab-list" onclick="App.openVocabList()" style="display:none">📖 単語一覧を見る</button>
+  <button type="button" class="btn btn-secondary btn-block mt-8" id="btn-vocab-list" onclick="App.openVocabList()" style="display:none"><svg class="ui-icon" data-icon="book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg> 単語一覧を見る</button>
 </div>
 </div>
 
@@ -476,14 +478,14 @@
   <div class="modal-header">
     <h2 id="qlist-title">問題一覧</h2>
     <div style="display:flex;align-items:center;gap:8px">
-      <button type="button" class="btn btn-sm btn-secondary" id="btn-qlist-edit" onclick="App.toggleQuestionEditMode()" title="編集モード">🗑️ 編集</button>
-      <button type="button" class="modal-close" aria-label="問題一覧モーダルを閉じる" onclick="UI.closeModal('modal-question-list')">✕</button>
+      <button type="button" class="btn btn-sm btn-secondary" id="btn-qlist-edit" onclick="App.toggleQuestionEditMode()" title="編集モード"><svg class="ui-icon" data-icon="trash" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 編集</button>
+      <button type="button" class="modal-close" aria-label="問題一覧モーダルを閉じる" onclick="UI.closeModal('modal-question-list')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
   </div>
   <div class="qlist-filter-bar" id="qlist-filter-bar" role="group" aria-label="問題一覧フィルタ">
     <button type="button" class="btn btn-sm qlist-filter-btn active" data-qlist-filter="all" aria-pressed="true" onclick="App.setQlistFilter('all')">すべて (0)</button>
-    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="favorites" aria-pressed="false" onclick="App.setQlistFilter('favorites')">⭐ お気に入り (0)</button>
-    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="excluded" aria-pressed="false" onclick="App.setQlistFilter('excluded')">🚫 除外済み (0)</button>
+    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="favorites" aria-pressed="false" onclick="App.setQlistFilter('favorites')"><svg class="ui-icon ui-icon--filled" data-icon="star" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> お気に入り (0)</button>
+    <button type="button" class="btn btn-sm qlist-filter-btn" data-qlist-filter="excluded" aria-pressed="false" onclick="App.setQlistFilter('excluded')"><svg class="ui-icon" data-icon="ban" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg> 除外済み (0)</button>
   </div>
   <div class="qlist-unit-toolbar" id="qlist-unit-toolbar">
     <div class="qlist-unit-filter-wrap">
@@ -504,7 +506,7 @@
 
 <div class="modal" id="modal-vocab-list" role="dialog" aria-modal="true" aria-labelledby="vocab-title">
 <div class="modal-content" style="max-width:900px" tabindex="-1">
-  <div class="modal-header"><h2 id="vocab-title">単語一覧</h2><button type="button" class="modal-close" aria-label="単語一覧モーダルを閉じる" onclick="UI.closeModal('modal-vocab-list')">✕</button></div>
+  <div class="modal-header"><h2 id="vocab-title">単語一覧</h2><button type="button" class="modal-close" aria-label="単語一覧モーダルを閉じる" onclick="UI.closeModal('modal-vocab-list')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div class="form-group"><label class="form-label" for="vocab-unit-select">単元を選択</label><select class="select" id="vocab-unit-select" onchange="App.renderVocabUnit()"><option value="all">すべて</option></select></div>
   <div class="vocab-stats text-muted mb-16" id="vocab-stats"></div>
   <div id="vocab-container" style="max-height:55vh;overflow-y:auto;padding-right:8px"></div>
@@ -513,11 +515,11 @@
 
 <div class="modal" id="modal-generate" role="dialog" aria-modal="true" aria-labelledby="modal-generate-title">
 <div class="modal-content" style="max-width:700px" tabindex="-1">
-  <div class="modal-header"><h2 id="modal-generate-title">✨ 問題を自動生成</h2><button type="button" class="modal-close" aria-label="問題自動生成モーダルを閉じる" onclick="UI.closeModal('modal-generate')">✕</button></div>
+  <div class="modal-header"><h2 id="modal-generate-title"><svg class="ui-icon" data-icon="sparkle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg> 問題を自動生成</h2><button type="button" class="modal-close" aria-label="問題自動生成モーダルを閉じる" onclick="UI.closeModal('modal-generate')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div class="gen-mode-tabs" role="tablist" aria-label="問題生成モード">
-    <button type="button" class="gen-mode-tab active" role="tab" aria-selected="true" onclick="App.switchGenMode('text')">📝 テキスト入力</button>
-    <button type="button" class="gen-mode-tab" role="tab" aria-selected="false" onclick="App.switchGenMode('file')">📎 ファイルから生成</button>
-    <button type="button" class="gen-mode-tab" role="tab" aria-selected="false" onclick="App.switchGenMode('web')">🤖 AI検索</button>
+    <button type="button" class="gen-mode-tab active" role="tab" aria-selected="true" onclick="App.switchGenMode('text')"><svg class="ui-icon" data-icon="file-text" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> テキスト入力</button>
+    <button type="button" class="gen-mode-tab" role="tab" aria-selected="false" onclick="App.switchGenMode('file')"><svg class="ui-icon" data-icon="paperclip" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> ファイルから生成</button>
+    <button type="button" class="gen-mode-tab" role="tab" aria-selected="false" onclick="App.switchGenMode('web')"><svg class="ui-icon" data-icon="bot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="8" rx="2"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><line x1="9" y1="13" x2="9" y2="15"/><line x1="15" y1="13" x2="15" y2="15"/></svg> AI検索</button>
   </div>
   <div class="form-group"><label class="form-label" for="gen-subject">教科</label><select class="select" id="gen-subject"></select></div>
   <div class="form-group"><label class="form-label" for="gen-unit">単元</label><select class="select" id="gen-unit"><option value="">指定なし</option></select></div>
@@ -532,7 +534,7 @@
     <div class="form-group">
       <label class="form-label" for="gen-file-input">資料を読み込む（端末内処理・外部送信なし）</label>
       <div class="file-drop-zone" id="file-drop-zone" role="button" tabindex="0" aria-label="資料ファイルを選択またはドラッグ＆ドロップ" onclick="document.getElementById('gen-file-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('gen-file-input').click();}">
-        <span class="drop-icon" aria-hidden="true">📄</span>
+        <span class="drop-icon" aria-hidden="true"><svg class="ui-icon" data-icon="file" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></span>
         <div class="drop-text">ファイルをドラッグ＆ドロップ</div>
         <div class="drop-hint">または<strong>クリックして選択</strong></div>
         <div class="drop-formats" style="font-size:0.78rem;color:var(--text-secondary);margin-top:8px;position:relative">
@@ -554,7 +556,7 @@
   <div id="gen-mode-web" class="gen-mode-content">
     <div class="form-group">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px">
-        <label class="form-label" style="margin:0" for="web-search-query">🤖 AI検索 (Gemini + Search Grounding)</label>
+        <label class="form-label" style="margin:0" for="web-search-query"><svg class="ui-icon" data-icon="bot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="8" rx="2"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><line x1="9" y1="13" x2="9" y2="15"/><line x1="15" y1="13" x2="15" y2="15"/></svg> AI検索 (Gemini + Search Grounding)</label>
         <span class="ai-model-badge" id="ai-model-badge">使用モデル: Gemini 4 Hydrogen (Google検索連携)</span>
       </div>
       <div class="web-search-notice" style="font-size:0.82rem; line-height:1.5; color:var(--text-primary); background:var(--accent-subtle); border:1px solid var(--accent-border); border-left:3px solid var(--accent-solid); padding:10px 12px; border-radius:8px; margin-bottom:10px;">
@@ -562,20 +564,20 @@
       </div>
       <div class="web-search-input-row">
         <input type="text" class="input" id="web-search-query" placeholder="例: 光合成 仕組み, 関ヶ原の戦い, 二次方程式" onkeydown="if(event.key==='Enter')App.searchWeb()">
-        <button type="button" class="btn btn-primary" onclick="App.searchWeb()" id="btn-web-search">🔍 AI検索</button>
+        <button type="button" class="btn btn-primary" onclick="App.searchWeb()" id="btn-web-search"><svg class="ui-icon" data-icon="search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> AI検索</button>
       </div>
       <div class="web-search-hint text-muted" style="font-size:0.78rem;margin-top:6px">
-        💡 Gemini 4 Hydrogen が Google 検索を自動実行し、最新情報から学習資料を生成します<br>
-        ℹ️ 無料枠・利用上限はご利用の Google AI Studio のプランに準じます
+        <svg class="ui-icon" data-icon="bulb" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg> Gemini 4 Hydrogen が Google 検索を自動実行し、最新情報から学習資料を生成します<br>
+        <svg class="ui-icon" data-icon="info" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> 無料枠・利用上限はご利用の Google AI Studio のプランに準じます
       </div>
     </div>
     <div id="web-search-status" class="hidden" role="status" aria-live="polite"></div>
     <div id="web-search-results" class="hidden"></div>
   </div>
   <div class="form-group"><span class="form-label" id="label-gen-types">生成する問題タイプ</span>
-    <div class="btn-group gen-type-group" role="group" aria-labelledby="label-gen-types"><button type="button" class="btn btn-sm btn-secondary gen-type-all-btn active" id="btn-gen-types-all" aria-pressed="true" onclick="App.selectAllGenTypes()">すべて選択</button><label class="gen-type-chip active"><input type="checkbox" checked value="選択" onchange="App.onGenTypeChange(this)">📋 選択式</label><label class="gen-type-chip active"><input type="checkbox" checked value="記述" onchange="App.onGenTypeChange(this)">✏️ 記述式</label><label class="gen-type-chip active"><input type="checkbox" checked value="○×" onchange="App.onGenTypeChange(this)">⭕ ○×</label></div>
+    <div class="btn-group gen-type-group" role="group" aria-labelledby="label-gen-types"><button type="button" class="btn btn-sm btn-secondary gen-type-all-btn active" id="btn-gen-types-all" aria-pressed="true" onclick="App.selectAllGenTypes()">すべて選択</button><label class="gen-type-chip active"><input type="checkbox" checked value="選択" onchange="App.onGenTypeChange(this)"><svg class="ui-icon" data-icon="list" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> 選択式</label><label class="gen-type-chip active"><input type="checkbox" checked value="記述" onchange="App.onGenTypeChange(this)"><svg class="ui-icon" data-icon="edit" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> 記述式</label><label class="gen-type-chip active"><input type="checkbox" checked value="○×" onchange="App.onGenTypeChange(this)"><svg class="ui-icon" data-icon="circle-dot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg> ○×</label></div>
   </div>
-  <button type="button" class="btn btn-primary btn-block" onclick="App.generateQuestions()">✨ 問題を生成</button>
+  <button type="button" class="btn btn-primary btn-block" onclick="App.generateQuestions()"><svg class="ui-icon" data-icon="sparkle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg> 問題を生成</button>
   <div id="gen-preview" class="mt-16 hidden"></div>
 </div>
 </div>
@@ -589,14 +591,14 @@
 
 <div class="modal" id="modal-wrong-review" role="dialog" aria-modal="true" aria-labelledby="modal-wrong-review-title">
 <div class="modal-content" style="max-width:500px" tabindex="-1">
-  <div class="modal-header"><h2 id="modal-wrong-review-title">🔄 間違い復習 - 教科を選択</h2><button type="button" class="modal-close" aria-label="間違い復習モーダルを閉じる" onclick="UI.closeModal('modal-wrong-review')">✕</button></div>
+  <div class="modal-header"><h2 id="modal-wrong-review-title"><svg class="ui-icon" data-icon="repeat" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg> 間違い復習 - 教科を選択</h2><button type="button" class="modal-close" aria-label="間違い復習モーダルを閉じる" onclick="UI.closeModal('modal-wrong-review')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div id="wrong-review-list" style="max-height:60vh;overflow-y:auto;padding-right:8px"></div>
 </div>
 </div>
 
 <div class="modal" id="modal-edit-question" role="dialog" aria-modal="true" aria-labelledby="modal-edit-question-title">
 <div class="modal-content" style="max-width:600px" tabindex="-1">
-  <div class="modal-header"><h2 id="modal-edit-question-title">✏️ 問題を編集</h2><button type="button" class="modal-close" aria-label="問題編集モーダルを閉じる" onclick="UI.closeModal('modal-edit-question')">✕</button></div>
+  <div class="modal-header"><h2 id="modal-edit-question-title"><svg class="ui-icon" data-icon="edit" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> 問題を編集</h2><button type="button" class="modal-close" aria-label="問題編集モーダルを閉じる" onclick="UI.closeModal('modal-edit-question')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div class="form-group"><label class="form-label" for="edit-q-text">問題文</label><textarea class="textarea" id="edit-q-text" rows="3"></textarea></div>
   <div class="form-group"><label class="form-label" for="edit-q-answer">正解</label><input type="text" class="input" id="edit-q-answer"></div>
   <div class="form-group" id="edit-q-choices-group" style="display:none"><label class="form-label" for="edit-q-choices">選択肢（カンマ区切り）</label><input type="text" class="input" id="edit-q-choices" placeholder="選択肢A, 選択肢B, 選択肢C, 選択肢D"></div>
@@ -605,25 +607,25 @@
     <div class="form-group" style="flex:1;min-width:0"><label class="form-label" for="edit-q-type">タイプ</label><select class="select" id="edit-q-type" onchange="document.getElementById('edit-q-choices-group').style.display=this.value==='選択'?'block':'none'"><option value="選択">選択</option><option value="記述">記述</option><option value="○×">○×</option></select></div>
     <div class="form-group" style="flex:1;min-width:0"><label class="form-label" for="edit-q-diff">難易度</label><select class="select" id="edit-q-diff"><option value="1">1 基礎</option><option value="2">2 標準</option><option value="3">3 応用</option></select></div>
   </div>
-  <button type="button" class="btn btn-primary btn-block mt-8" onclick="App.saveEditedQuestion()">💾 保存</button>
+  <button type="button" class="btn btn-primary btn-block mt-8" onclick="App.saveEditedQuestion()"><svg class="ui-icon" data-icon="save" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 保存</button>
 </div>
 </div>
 
 <div class="modal" id="modal-answer-breakdown" role="dialog" aria-modal="true" aria-labelledby="modal-answer-breakdown-title">
 <div class="modal-content" style="max-width:550px" tabindex="-1">
-  <div class="modal-header"><h2 id="modal-answer-breakdown-title">📝 教科別回答数</h2><button type="button" class="modal-close" aria-label="教科別回答数モーダルを閉じる" onclick="UI.closeModal('modal-answer-breakdown')">✕</button></div>
+  <div class="modal-header"><h2 id="modal-answer-breakdown-title"><svg class="ui-icon" data-icon="file-text" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> 教科別回答数</h2><button type="button" class="modal-close" aria-label="教科別回答数モーダルを閉じる" onclick="UI.closeModal('modal-answer-breakdown')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div id="answer-breakdown-list" style="max-height:60vh;overflow-y:auto"></div>
 </div>
 </div>
 
 <div class="modal" id="modal-quick-start" role="dialog" aria-modal="true" aria-labelledby="modal-quick-start-title">
 <div class="modal-content" style="max-width:500px" tabindex="-1">
-  <div class="modal-header"><h2 id="modal-quick-start-title">🚀 クイックスタート</h2><button type="button" class="modal-close" aria-label="クイックスタートモーダルを閉じる" onclick="UI.closeModal('modal-quick-start')">✕</button></div>
+  <div class="modal-header"><h2 id="modal-quick-start-title"><svg class="ui-icon" data-icon="play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg> クイックスタート</h2><button type="button" class="modal-close" aria-label="クイックスタートモーダルを閉じる" onclick="UI.closeModal('modal-quick-start')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div style="display:flex;flex-direction:column;gap:12px;padding:8px 0">
     <button type="button" class="card quick-start-mode" onclick="App.quickStartMixed()" style="padding:20px;text-align:left;cursor:pointer;width:100%">
-      <div style="display:flex;align-items:center;gap:12px"><span style="font-size:1.5rem" aria-hidden="true">🎲</span><div><div style="font-weight:700;font-size:1.05rem">教科混合モード</div><div class="text-muted" style="font-size:.85rem;margin-top:2px">全教科からランダムに出題</div></div></div>
+      <div style="display:flex;align-items:center;gap:12px"><span style="font-size:1.5rem;display:inline-flex;align-items:center;color:var(--accent-text)" aria-hidden="true"><svg class="ui-icon" data-icon="shuffle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></span><div><div style="font-weight:700;font-size:1.05rem">教科混合モード</div><div class="text-muted" style="font-size:.85rem;margin-top:2px">全教科からランダムに出題</div></div></div>
     </button>
-    <div style="font-weight:600;font-size:.9rem;color:var(--text-secondary);padding:4px 0">📚 教科統一モード — 教科を選択:</div>
+    <div style="font-weight:600;font-size:.9rem;color:var(--text-secondary);padding:4px 0"><svg class="ui-icon" data-icon="book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg> 教科統一モード — 教科を選択:</div>
     <div id="quick-start-subjects" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:8px"></div>
   </div>
 </div>
@@ -631,7 +633,7 @@
 
 <div class="modal" id="modal-firebase-config" data-feature-flag="enableFirebaseSync" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-firebase-config-title">
 <div class="modal-content" style="max-width:550px" tabindex="-1">
-  <div class="modal-header"><h2 id="modal-firebase-config-title">⚙️ Firebase設定</h2><button type="button" class="modal-close" aria-label="Firebase設定モーダルを閉じる" onclick="UI.closeModal('modal-firebase-config')">✕</button></div>
+  <div class="modal-header"><h2 id="modal-firebase-config-title"><svg class="ui-icon" data-icon="sliders" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> Firebase設定</h2><button type="button" class="modal-close" aria-label="Firebase設定モーダルを閉じる" onclick="UI.closeModal('modal-firebase-config')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div class="form-group"><label class="form-label" for="firebase-config-input">Firebase設定JSON</label>
     <textarea class="textarea" id="firebase-config-input" rows="8" placeholder='{
   "apiKey": "AIza...",
@@ -645,19 +647,19 @@
     <div class="text-muted" style="font-size:0.78rem;margin-top:6px">※ Firebaseコンソール → プロジェクト設定 → ウェブアプリ追加 からコピーしたfirebaseConfigオブジェクトを貼り付けてください</div>
   </div>
   <div style="display:flex;gap:8px">
-    <button type="button" class="btn btn-primary" onclick="App.saveFirebaseConfig()" style="flex:1">💾 保存して接続</button>
-    <button type="button" class="btn btn-danger" onclick="App.deleteFirebaseConfig()">🗑️ 削除</button>
+    <button type="button" class="btn btn-primary" onclick="App.saveFirebaseConfig()" style="flex:1"><svg class="ui-icon" data-icon="save" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 保存して接続</button>
+    <button type="button" class="btn btn-danger" onclick="App.deleteFirebaseConfig()"><svg class="ui-icon" data-icon="trash" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 削除</button>
   </div>
 </div>
 </div>
 
 <div class="modal" id="modal-gen-review" role="dialog" aria-modal="true" aria-labelledby="modal-gen-review-title">
 <div class="modal-content" style="max-width:800px" tabindex="-1">
-  <div class="modal-header"><h2 id="modal-gen-review-title">✨ 生成された問題を確認</h2><button type="button" class="modal-close" aria-label="生成問題確認モーダルを閉じる" onclick="UI.closeModal('modal-gen-review')">✕</button></div>
+  <div class="modal-header"><h2 id="modal-gen-review-title"><svg class="ui-icon" data-icon="sparkle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg> 生成された問題を確認</h2><button type="button" class="modal-close" aria-label="生成問題確認モーダルを閉じる" onclick="UI.closeModal('modal-gen-review')"><svg class="ui-icon" data-icon="x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
   <div class="gen-review-stats" id="gen-review-stats" style="margin-bottom:12px"></div>
   <div id="gen-review-list" style="max-height:55vh;overflow-y:auto;padding-right:8px"></div>
   <div style="display:flex;gap:8px;margin-top:16px">
-    <button type="button" class="btn btn-primary" onclick="App.saveGeneratedQuestions()" style="flex:1">💾 すべて保存</button>
+    <button type="button" class="btn btn-primary" onclick="App.saveGeneratedQuestions()" style="flex:1"><svg class="ui-icon" data-icon="save" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> すべて保存</button>
     <button type="button" class="btn btn-secondary" onclick="UI.closeModal('modal-gen-review')">キャンセル</button>
   </div>
 </div>
@@ -666,14 +668,17 @@
 <div id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="modules/storage.js?v=6"></script>
+<script src="modules/icons.js?v=1"></script>
 <script src="modules/ui.js?v=10"></script>
 <script src="modules/questionGenerator.js?v=3"></script>
 <script src="modules/symbols.js?v=1"></script>
 <script src="modules/handwriting.js?v=2"></script>
 <script src="modules/ref_diagrams.js?v=1"></script>
+<script src="modules/ref_english_ui.js?v=1"></script>
+<script src="modules/ref_math_proofs.js?v=1"></script>
 <script src="modules/reference.js?v=1"></script>
 <script src="modules/contact.js?v=1"></script>
-<script src="script.js?v=24"></script>
+<script src="script.js?v=25"></script>
 <!-- <script type="module" src="main.js"></script> Firebase機能一時使用禁止中 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>

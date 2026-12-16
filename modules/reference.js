@@ -15,8 +15,22 @@ window.Reference = (function () {
     { id: 'math', label: '数学', icon: '∑', color: 'var(--math)' },
     { id: 'english', label: '英語', icon: 'A', color: 'var(--eigo)' },
     { id: 'japanese', label: '現代文・古典', icon: '文', color: 'var(--kokugo)' },
-    { id: 'chemistry', label: '化学', icon: '🧪', color: 'var(--rika)' }
+    { id: 'chemistry', label: '化学', icon: '化', color: 'var(--rika)' }
   ];
+
+  function refIconSvg(name, extraClass) {
+    if (typeof window !== 'undefined' && window.Icons && typeof window.Icons.svg === 'function') {
+      return window.Icons.svg(name, extraClass);
+    }
+    return '';
+  }
+
+  function refIconText(name, text, extraClass) {
+    if (typeof window !== 'undefined' && window.Icons && typeof window.Icons.iconText === 'function') {
+      return window.Icons.iconText(name, text, extraClass);
+    }
+    return escapeHtml(text);
+  }
 
   function escapeHtml(str) {
     if (typeof window !== 'undefined' && window.UI && typeof window.UI.escapeHtml === 'function') {
@@ -91,7 +105,7 @@ window.Reference = (function () {
   }
 
   function getCategoryMeta(catId) {
-    return getCategories().find(c => c.id === catId) || { id: catId, label: catId, icon: '📖', color: 'var(--accent)' };
+    return getCategories().find(c => c.id === catId) || { id: catId, label: catId, icon: '総', color: 'var(--accent)' };
   }
 
   function getAllItems() {
@@ -146,6 +160,7 @@ window.Reference = (function () {
       ...(Array.isArray(item.keywords) ? item.keywords : []),
       ...(Array.isArray(item.steps) ? item.steps : []),
       ...(Array.isArray(item.formulas) ? item.formulas.flatMap(f => [f.label, f.expr]) : []),
+      ...(Array.isArray(item.proofs) ? item.proofs.flatMap(p => [p && p.title, p && p.body]) : []),
       item.example ? item.example.problem : '',
       item.example ? item.example.solution : ''
     ];
@@ -197,7 +212,7 @@ window.Reference = (function () {
     const normQuery = normalizeForSearch(searchQuery);
     const matchesSearch = allItems.filter(it => itemMatchesQuery(it, normQuery));
     const tabs = [
-      { id: 'all', label: 'すべて', icon: '📚', count: matchesSearch.length },
+      { id: 'all', label: 'すべて', icon: 'all', count: matchesSearch.length },
       ...getCategories().map(cat => ({
         id: cat.id,
         label: cat.label,
@@ -208,11 +223,19 @@ window.Reference = (function () {
 
     container.innerHTML = tabs.map(tab => {
       const isActive = activeCategory === tab.id;
+      let tabIconHtml = '';
+      if (tab.id === 'all') {
+        tabIconHtml = refIconSvg('book') || '全';
+      } else if (tab.id === 'chemistry' || tab.icon === String.fromCodePoint(0x1F9EA)) {
+        tabIconHtml = refIconSvg('flask') || '化';
+      } else {
+        tabIconHtml = escapeHtml(tab.icon);
+      }
       return '<button type="button" class="ref-cat-tab' + (isActive ? ' active' : '') + '" role="tab"' +
         ' data-ref-cat="' + escapeAttr(tab.id) + '"' +
         ' aria-selected="' + (isActive ? 'true' : 'false') + '"' +
         ' onclick="Reference.selectCategory(\'' + escapeAttr(tab.id) + '\')">' +
-        '<span class="ref-cat-icon" aria-hidden="true">' + escapeHtml(tab.icon) + '</span>' +
+        '<span class="ref-cat-icon" aria-hidden="true">' + tabIconHtml + '</span>' +
         '<span class="ref-cat-label">' + escapeHtml(tab.label) + '</span>' +
         '<span class="ref-cat-count">' + tab.count + '</span>' +
         '</button>';
@@ -226,7 +249,7 @@ window.Reference = (function () {
     if (filtered.length === 0) {
       listEl.innerHTML =
         '<div class="card ref-empty-state">' +
-          '<div class="ref-empty-icon" aria-hidden="true">🔍</div>' +
+          '<div class="ref-empty-icon" aria-hidden="true">' + refIconSvg('search') + '</div>' +
           '<div class="ref-empty-title">該当するまとめが見つかりません</div>' +
           '<p class="ref-empty-desc">検索キーワードを変えるか、カテゴリを「すべて」に戻してください。</p>' +
           '<button type="button" class="btn btn-sm btn-secondary" onclick="Reference.resetFilters()">条件をリセット</button>' +
@@ -238,7 +261,12 @@ window.Reference = (function () {
       const meta = getCategoryMeta(item.category);
       const isSelected = Boolean(activeItem && activeItem.id === item.id);
       const activeCount = getActiveQuestionCount(item);
+      const isEnglish = item.category === 'english';
+      const hasEnglishUI = isEnglish && typeof window !== 'undefined' && window.RefEnglishUI && typeof window.RefEnglishUI.renderPreview === 'function';
       const previewFormula = Array.isArray(item.formulas) && item.formulas[0] ? item.formulas[0].expr : '';
+      const previewHtml = hasEnglishUI
+        ? window.RefEnglishUI.renderPreview(item, renderText)
+        : (previewFormula ? '<div class="ref-item-formula-preview">' + renderText(previewFormula) + '</div>' : '');
 
       return '<article class="card ref-item-card' + (isSelected ? ' is-selected' : '') + '" data-ref-id="' + escapeAttr(item.id) + '">' +
         '<button type="button" class="ref-item-select-btn" aria-pressed="' + (isSelected ? 'true' : 'false') + '" onclick="Reference.selectItem(\'' + escapeAttr(item.id) + '\', { openDetail: true })">' +
@@ -248,13 +276,13 @@ window.Reference = (function () {
           '</div>' +
           '<h3 class="ref-item-title">' + renderText(item.title) + '</h3>' +
           (item.subtitle ? '<p class="ref-item-subtitle">' + renderText(item.subtitle) + '</p>' : '') +
-          (previewFormula ? '<div class="ref-item-formula-preview">' + renderText(previewFormula) + '</div>' : '') +
+          previewHtml +
         '</button>' +
         '<div class="ref-item-footer">' +
           '<span class="ref-item-qcount' + (activeCount === 0 ? ' is-zero' : '') + '">演習可能 ' + activeCount + '問</span>' +
           '<div class="ref-item-actions">' +
             '<button type="button" class="btn btn-sm btn-secondary ref-btn-detail" onclick="Reference.selectItem(\'' + escapeAttr(item.id) + '\', { openDetail: true })">解説を見る</button>' +
-            '<button type="button" class="btn btn-sm btn-primary ref-btn-quick-quiz" onclick="Reference.launchQuiz(\'' + escapeAttr(item.id) + '\')">🎯 解く</button>' +
+            '<button type="button" class="btn btn-sm btn-primary ref-btn-quick-quiz" onclick="Reference.launchQuiz(\'' + escapeAttr(item.id) + '\')">' + refIconText('target', '解く') + '</button>' +
           '</div>' +
         '</div>' +
       '</article>';
@@ -301,12 +329,19 @@ window.Reference = (function () {
     const activeCount = getActiveQuestionCount(item);
     const totalLinked = Array.isArray(item.questionIds) ? item.questionIds.length : 0;
 
-    const formulasHtml = (Array.isArray(item.formulas) ? item.formulas : []).map(f =>
-      '<li class="ref-formula-row">' +
-        '<div class="ref-formula-label">' + renderText(f.label) + '</div>' +
-        '<div class="ref-formula-expr">' + renderText(f.expr) + '</div>' +
-      '</li>'
-    ).join('');
+    const isEnglishDetail = item.category === 'english';
+    const hasEnglishFormulasUI = isEnglishDetail && typeof window !== 'undefined' && window.RefEnglishUI && typeof window.RefEnglishUI.renderFormulas === 'function';
+    const formulasHtml = hasEnglishFormulasUI
+      ? window.RefEnglishUI.renderFormulas(item, renderText)
+      : (Array.isArray(item.formulas) ? item.formulas : []).map(f =>
+          '<li class="ref-formula-row">' +
+            '<div class="ref-formula-label">' + renderText(f.label) + '</div>' +
+            '<div class="ref-formula-expr">' + renderText(f.expr) + '</div>' +
+          '</li>'
+        ).join('');
+    const proofsHtml = (typeof window !== 'undefined' && window.RefMathProofs && typeof window.RefMathProofs.renderProofs === 'function')
+      ? window.RefMathProofs.renderProofs(item, renderText)
+      : '';
 
     const stepsHtml = (Array.isArray(item.steps) ? item.steps : []).map((st, idx) =>
       '<li class="ref-step-row">' +
@@ -335,17 +370,18 @@ window.Reference = (function () {
         '</div>' +
         '<div class="ref-detail-cta-bar">' +
           '<span class="ref-detail-qcount' + (activeCount === 0 ? ' is-zero' : '') + '">' + escapeHtml(countLabel) + '</span>' +
-          '<button type="button" class="btn btn-primary ref-launch-btn" id="btn-ref-start-quiz" onclick="Reference.launchQuiz(\'' + escapeAttr(item.id) + '\')">🎯 この内容の問題を解く</button>' +
+          '<button type="button" class="btn btn-primary ref-launch-btn" id="btn-ref-start-quiz" onclick="Reference.launchQuiz(\'' + escapeAttr(item.id) + '\')">' + refIconText('target', 'この内容の問題を解く') + '</button>' +
         '</div>' +
         '<div class="ref-detail-section">' +
-          '<h4 class="ref-section-heading">📌 要点・考え方</h4>' +
+          '<h4 class="ref-section-heading">' + refIconText('pin', '要点・考え方') + '</h4>' +
           '<p class="ref-summary-text">' + renderText(item.summary) + '</p>' +
         '</div>' +
         renderDiagramHtml(item) +
-        (formulasHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">📐 重要公式・ルール</h4><ul class="ref-formula-list">' + formulasHtml + '</ul></div>' : '') +
-        (stepsHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">🧭 解法・読解手順</h4><ol class="ref-step-list">' + stepsHtml + '</ol></div>' : '') +
-        (ex.problem ? '<div class="ref-detail-section ref-example-box"><h4 class="ref-section-heading">✏️ 例題と解法</h4><div class="ref-example-problem"><strong>【例題】</strong>' + renderText(ex.problem) + '</div><div class="ref-example-solution"><strong>【解答】</strong>' + renderText(ex.solution || '') + '</div></div>' : '') +
-        (item.tips ? '<div class="ref-tips-box"><strong>💡 減点防止・ひっかけ注意:</strong> ' + renderText(item.tips) + '</div>' : '') +
+        (formulasHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">' + refIconText('ruler', '重要公式・ルール') + '</h4><ul class="ref-formula-list">' + formulasHtml + '</ul></div>' : '') +
+        proofsHtml +
+        (stepsHtml ? '<div class="ref-detail-section"><h4 class="ref-section-heading">' + refIconText('compass', '解法・読解手順') + '</h4><ol class="ref-step-list">' + stepsHtml + '</ol></div>' : '') +
+        (ex.problem ? '<div class="ref-detail-section ref-example-box"><h4 class="ref-section-heading">' + refIconText('edit', '例題と解法') + '</h4><div class="ref-example-problem"><strong>【例題】</strong>' + renderText(ex.problem) + '</div><div class="ref-example-solution"><strong>【解答】</strong>' + renderText(ex.solution || '') + '</div></div>' : '') +
+        (item.tips ? '<div class="ref-tips-box"><strong>' + refIconText('bulb', '減点防止・ひっかけ注意:') + '</strong> ' + renderText(item.tips) + '</div>' : '') +
       '</div>';
   }
 

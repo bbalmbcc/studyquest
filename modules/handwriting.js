@@ -44,7 +44,7 @@
    * - `×` → `*`、`÷` → `/`、`〜`/`～` → `〜`、`π` → `pi`
    * - `≦`/`≤` → `<=`、`≧`/`≥` → `>=`、`≠` → `!=`、`±` → `+-`、`→`/`⇒`/`⇔` → `->`/`=>`/`<=>`
    * - `√2` / `sqrt(2)` / `√(x+1)` の統一
-   * - 上付き・下付きUnicode ↔ `^` / `^{}` / `_` / `_(...)` / 化学イオン表記の統一
+   * - 上付き・下付きUnicode ⇄ `^` / `^{}` / `_` / `_(...)` / 化学イオン表記の統一
    * @param {string} str
    * @returns {string}
    */
@@ -1914,7 +1914,14 @@
     const wrapper = document.createElement('div');
     wrapper.className = 'hw-container';
 
-    // モード切替タブ（⌨️ キーボード / ✍️ 手書き）
+    function hwIconText(name, text) {
+      if (typeof window !== 'undefined' && window.Icons && typeof window.Icons.iconText === 'function') {
+        return window.Icons.iconText(name, text);
+      }
+      return text;
+    }
+
+    // モード切替タブ（キーボード / 手書き）
     const modeSwitcher = document.createElement('div');
     modeSwitcher.className = 'hw-mode-switcher';
     modeSwitcher.setAttribute('role', 'tablist');
@@ -1923,12 +1930,12 @@
     const btnKb = document.createElement('button');
     btnKb.type = 'button';
     btnKb.className = 'hw-mode-btn';
-    btnKb.textContent = '⌨️ キーボード';
+    btnKb.innerHTML = hwIconText('keyboard', 'キーボード');
 
     const btnHw = document.createElement('button');
     btnHw.type = 'button';
     btnHw.className = 'hw-mode-btn';
-    btnHw.textContent = '✍️ 手書き';
+    btnHw.innerHTML = hwIconText('pen', '手書き');
 
     modeSwitcher.appendChild(btnKb);
     modeSwitcher.appendChild(btnHw);
@@ -1945,25 +1952,25 @@
     const btnPen = document.createElement('button');
     btnPen.type = 'button';
     btnPen.className = 'hw-tool-btn active';
-    btnPen.textContent = '🖊️ ペン';
+    btnPen.innerHTML = hwIconText('pen', 'ペン');
     btnPen.title = 'ペンモード';
 
     const btnEraser = document.createElement('button');
     btnEraser.type = 'button';
     btnEraser.className = 'hw-tool-btn';
-    btnEraser.textContent = '🧽 消しゴム';
+    btnEraser.innerHTML = hwIconText('eraser', '消しゴム');
     btnEraser.title = 'なぞった線を消去';
 
     const btnUndo = document.createElement('button');
     btnUndo.type = 'button';
     btnUndo.className = 'hw-tool-btn';
-    btnUndo.textContent = '↩️ 元に戻す';
+    btnUndo.innerHTML = hwIconText('undo', '元に戻す');
     btnUndo.disabled = true;
 
     const btnClear = document.createElement('button');
     btnClear.type = 'button';
     btnClear.className = 'hw-tool-btn';
-    btnClear.textContent = '🗑️ 全消去';
+    btnClear.innerHTML = hwIconText('trash', '全消去');
 
     const btnScript = document.createElement('button');
     btnScript.type = 'button';
@@ -1972,7 +1979,7 @@
     const btnRecognize = document.createElement('button');
     btnRecognize.type = 'button';
     btnRecognize.className = 'hw-tool-btn hw-recognize-btn';
-    btnRecognize.textContent = '🔍 認識実行';
+    btnRecognize.innerHTML = hwIconText('search', '認識実行');
 
     toolbar.appendChild(btnPen);
     toolbar.appendChild(btnEraser);

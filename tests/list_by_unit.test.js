@@ -334,7 +334,7 @@ function createHarness(options = {}) {
   sandbox.globalThis = sandbox;
 
   const ctx = vm.createContext(sandbox);
-  for (const rel of ['modules/storage.js', 'modules/ui.js', 'modules/questionGenerator.js', 'script.js']) {
+  for (const rel of ['modules/storage.js', 'modules/icons.js', 'modules/ui.js', 'modules/questionGenerator.js', 'script.js']) {
     const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     vm.runInContext(code, ctx, { filename: rel });
   }
@@ -389,8 +389,10 @@ test('単元ごとグループ化: subjects.json の単元順・空単元スキ�
 
   // バッジ表示（>0 のみ表示）
   assert.strictEqual(groups[0].countBadge, '2問');
-  assert.strictEqual(groups[0].favBadge, '⭐ 2');
-  assert.strictEqual(groups[0].exclBadge, '🚫 1');
+  assert(groups[0].favBadge.includes('<svg') && groups[0].favBadge.includes('data-icon="star"'));
+  assert.strictEqual(groups[0].favBadge.replace(/<[^>]+>/g, '').trim(), '2');
+  assert(groups[0].exclBadge.includes('<svg') && groups[0].exclBadge.includes('data-icon="ban"'));
+  assert.strictEqual(groups[0].exclBadge.replace(/<[^>]+>/g, '').trim(), '1');
 
   assert.strictEqual(groups[1].countBadge, '1問');
   assert.strictEqual(groups[1].favBadge, null);
@@ -398,7 +400,8 @@ test('単元ごとグループ化: subjects.json の単元順・空単元スキ�
 
   assert.strictEqual(groups[3].countBadge, '2問');
   assert.strictEqual(groups[3].favBadge, null);
-  assert.strictEqual(groups[3].exclBadge, '🚫 1');
+  assert(groups[3].exclBadge.includes('<svg') && groups[3].exclBadge.includes('data-icon="ban"'));
+  assert.strictEqual(groups[3].exclBadge.replace(/<[^>]+>/g, '').trim(), '1');
 
   // 初期状態はすべて展開済み
   for (const g of groups) {
@@ -521,8 +524,10 @@ test('単元クイックフィルタ (#qlist-unit-filter) と すべて/お気�
   // フィルタバーカウントも選択単元に連動する
   const filterBtns = env.elements.get('qlist-filter-bar').querySelectorAll('[data-qlist-filter]');
   assert.strictEqual(filterBtns[0].textContent, 'すべて (2)');
-  assert.strictEqual(filterBtns[1].textContent, '⭐ お気に入り (1)');
-  assert.strictEqual(filterBtns[2].textContent, '🚫 除外済み (1)');
+  assert.strictEqual(filterBtns[1].textContent.trim(), 'お気に入り (1)');
+  assert(filterBtns[1].innerHTML.includes('<svg') && filterBtns[1].innerHTML.includes('data-icon="star"'));
+  assert.strictEqual(filterBtns[2].textContent.trim(), '除外済み (1)');
+  assert(filterBtns[2].innerHTML.includes('<svg') && filterBtns[2].innerHTML.includes('data-icon="ban"'));
 
   // 単元フィルタ + お気に入りモード併用
   App.setQlistFilter('favorites');

@@ -66,17 +66,18 @@ CATEGORIES = [
     {"id": "math", "label": "数学", "icon": "∑", "color": "var(--math)"},
     {"id": "english", "label": "英語", "icon": "A", "color": "var(--eigo)"},
     {"id": "japanese", "label": "現代文・古典", "icon": "文", "color": "var(--kokugo)"},
-    {"id": "chemistry", "label": "化学", "icon": "🧪", "color": "var(--rika)"},
+    {"id": "chemistry", "label": "化学", "icon": "化", "color": "var(--rika)"},
 ]
 
 
 def load_all_questions() -> tuple[list[dict[str, Any]], set[str]]:
-    """data/questions*.json と data/vocab_*.json から全問題および有効ID集合を読み込む。"""
+    """data/questions*.json および data/vocab_*.json から全問題および有効ID集合を読み込む。"""
     questions: list[dict[str, Any]] = []
     valid_ids: set[str] = set()
 
-    for path_str in sorted(glob.glob(str(DATA_DIR / "questions*.json"))):
-        p = Path(path_str)
+    q_files = [Path(p) for p in sorted(glob.glob(str(DATA_DIR / "questions*.json")))]
+
+    for p in q_files:
         data = json.loads(p.read_text(encoding="utf-8"))
         for q in data.get("questions", []):
             qid = q.get("id")
@@ -969,14 +970,17 @@ def build_reference_specs() -> list[dict[str, Any]]:
 def build_references() -> dict[str, Any]:
     """data/references.json の完全なデータ構造を生成する。"""
     from generators.ref_math_ext import get_math_extension_specs
+    from generators.ref_math_expand import get_math_expansion_specs, get_math_proof_enrichments
     from generators.ref_english_ext import get_english_extension_specs
     from generators.ref_japanese_ext import get_japanese_extension_specs
     from generators.ref_chemistry_ext import get_chemistry_extension_specs
 
     all_questions, _ = load_all_questions()
+    enrichments = get_math_proof_enrichments()
     specs = (
         build_reference_specs()
         + get_math_extension_specs()
+        + get_math_expansion_specs()
         + get_english_extension_specs()
         + get_japanese_extension_specs()
         + get_chemistry_extension_specs()
@@ -984,9 +988,28 @@ def build_references() -> dict[str, Any]:
     items: list[dict[str, Any]] = []
 
     for spec in specs:
-        item = {k: v for k, v in spec.items() if k not in ("match", "query", "question_ids", "diagramId")}
+        item = {k: v for k, v in spec.items() if k not in ("match", "query", "question_ids", "diagramId", "proofs")}
         if spec.get("diagramId"):
             item["diagramId"] = spec["diagramId"]
+
+        # 既存数学項目への追加公式・証明統合および新規数学項目の証明データ引き継ぎ
+        base_formulas = [dict(f) for f in (spec.get("formulas") or [])]
+        merged_proofs = [dict(p) for p in (spec.get("proofs") or [])]
+        enr = enrichments.get(spec.get("id", ""))
+        if isinstance(enr, dict):
+            seen_labels = {f.get("label") for f in base_formulas if isinstance(f, dict)}
+            seen_exprs = {f.get("expr") for f in base_formulas if isinstance(f, dict)}
+            for ef in enr.get("extraFormulas") or []:
+                if isinstance(ef, dict) and ef.get("label") not in seen_labels and ef.get("expr") not in seen_exprs:
+                    base_formulas.append(dict(ef))
+                    seen_labels.add(ef.get("label"))
+                    seen_exprs.add(ef.get("expr"))
+            if enr.get("proofs"):
+                merged_proofs.extend(dict(p) for p in enr["proofs"])
+        item["formulas"] = base_formulas
+        if merged_proofs:
+            item["proofs"] = merged_proofs
+
         if "question_ids" in spec and spec["question_ids"] is not None:
             qids = list(spec["question_ids"])
         else:
@@ -1035,6 +1058,12 @@ def _iter_text_fields(item: dict[str, Any]) -> list[tuple[str, str]]:
     for idx, kw in enumerate(item.get("keywords") or []):
         if isinstance(kw, str):
             fields.append((f"keywords[{idx}]", kw))
+    for idx, pr in enumerate(item.get("proofs") or []):
+        if isinstance(pr, dict):
+            if isinstance(pr.get("title"), str):
+                fields.append((f"proofs[{idx}].title", pr["title"]))
+            if isinstance(pr.get("body"), str):
+                fields.append((f"proofs[{idx}].body", pr["body"]))
     return fields
 
 

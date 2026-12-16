@@ -133,17 +133,17 @@ function createHarness(options = {}) {
         this._rawInnerHTML = String(v == null ? '' : v);
         this._textContent = this._rawInnerHTML.replace(/<[^>]+>/g, '');
         if (id === 'quiz-area') {
-          const favMatch = this._rawInnerHTML.match(/id="btn-quiz-favorite"[^>]*aria-pressed="(true|false)"[^>]*>([^<]*)</);
+          const favMatch = this._rawInnerHTML.match(/id="btn-quiz-favorite"[^>]*aria-pressed="(true|false)"[^>]*>([\s\S]*?)<\/button>/);
           if (favMatch) {
             const btn = makeEl('button', 'btn-quiz-favorite', favMatch[1] === 'true' ? ['btn-meta-toggle', 'is-active'] : ['btn-meta-toggle']);
             btn.setAttribute('aria-pressed', favMatch[1]);
-            btn.textContent = favMatch[2];
+            btn.innerHTML = favMatch[2];
           }
-          const exclMatch = this._rawInnerHTML.match(/id="btn-quiz-exclude"[^>]*aria-pressed="(true|false)"[^>]*>([^<]*)</);
+          const exclMatch = this._rawInnerHTML.match(/id="btn-quiz-exclude"[^>]*aria-pressed="(true|false)"[^>]*>([\s\S]*?)<\/button>/);
           if (exclMatch) {
             const btn = makeEl('button', 'btn-quiz-exclude', exclMatch[1] === 'true' ? ['btn-meta-toggle', 'is-active'] : ['btn-meta-toggle']);
             btn.setAttribute('aria-pressed', exclMatch[1]);
-            btn.textContent = exclMatch[2];
+            btn.innerHTML = exclMatch[2];
           }
         }
       }
@@ -279,7 +279,7 @@ function createHarness(options = {}) {
   sandbox.globalThis = sandbox;
 
   const ctx = vm.createContext(sandbox);
-  for (const rel of ['modules/storage.js', 'modules/ui.js', 'modules/questionGenerator.js', 'script.js']) {
+  for (const rel of ['modules/storage.js', 'modules/icons.js', 'modules/ui.js', 'modules/questionGenerator.js', 'script.js']) {
     const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     vm.runInContext(code, ctx, { filename: rel });
   }
@@ -426,8 +426,10 @@ test('問題一覧: フィルタバーカウント・除外済み(.is-excluded +
   App.openQuestionList();
   const filterBtns = env.elements.get('qlist-filter-bar').querySelectorAll('[data-qlist-filter]');
   assert.strictEqual(filterBtns[0].textContent, 'すべて (4)');
-  assert.strictEqual(filterBtns[1].textContent, '⭐ お気に入り (1)');
-  assert.strictEqual(filterBtns[2].textContent, '🚫 除外済み (1)');
+  assert.strictEqual(filterBtns[1].textContent.trim(), 'お気に入り (1)');
+  assert(filterBtns[1].innerHTML.includes('<svg') && filterBtns[1].innerHTML.includes('data-icon="star"'));
+  assert.strictEqual(filterBtns[2].textContent.trim(), '除外済み (1)');
+  assert(filterBtns[2].innerHTML.includes('<svg') && filterBtns[2].innerHTML.includes('data-icon="ban"'));
 
   const qlistHtmlAll = env.elements.get('qlist-container').innerHTML;
   assert(qlistHtmlAll.includes('is-excluded'), '除外済み問題に .is-excluded が付与される');
@@ -441,7 +443,8 @@ test('問題一覧: フィルタバーカウント・除外済み(.is-excluded +
   assert.strictEqual(env.elements.get('qlist-stats').textContent, '全 1 問');
   assert.strictEqual(App.toggleQuestionExclude('math1-q3'), false);
   assert.strictEqual(Storage.isExcluded('math1-q3'), false);
-  assert.strictEqual(filterBtns[2].textContent, '🚫 除外済み (0)');
+  assert.strictEqual(filterBtns[2].textContent.trim(), '除外済み (0)');
+  assert(filterBtns[2].innerHTML.includes('<svg') && filterBtns[2].innerHTML.includes('data-icon="ban"'));
   assert.strictEqual(env.elements.get('qlist-stats').textContent, '全 0 問');
 
   // お気に入りタブへ切り替え
@@ -497,7 +500,7 @@ test('教科カードお気に入り出題・セットアップお気に入り�
 
   App.filterCategory(null);
   const gridHtml = env.elements.get('subjects-grid').innerHTML;
-  assert(gridHtml.includes('⭐ 2問'), '教科カードにアクティブお気に入り数が表示される');
+  assert(gridHtml.includes('<svg') && gridHtml.includes('data-icon="star"') && gridHtml.includes('2問'), '教科カードにアクティブお気に入り数が表示される');
   assert(gridHtml.includes("event.stopPropagation();App.startFavoriteQuiz('math1')"), '教科カードにワンタップお気に入り出題ボタンがある');
 
   // startFavoriteQuiz: お気に入りのみかつ非除外のみ出題
