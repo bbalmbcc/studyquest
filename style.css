@@ -4673,3 +4673,63 @@ button.card:not(:disabled):active,
 .static-404-hero .ui-icon {
   color: var(--accent-text);
 }
+
+/* === SWARM: worker-perf === */
+.perf-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 360px;
+}
+
+.perf-skeleton-card {
+  height: 112px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover, rgba(255, 255, 255, 0.06)) 50%, var(--bg-card) 75%);
+  background-size: 200% 100%;
+  animation: perfSkeletonPulse 1.4s ease-in-out infinite;
+  border: 1px solid var(--border-subtle, var(--border));
+}
+
+.perf-detail-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 180px;
+  padding: 16px 0;
+}
+
+.perf-skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover, rgba(255, 255, 255, 0.06)) 50%, var(--bg-card) 75%);
+  background-size: 200% 100%;
+  animation: perfSkeletonPulse 1.4s ease-in-out infinite;
+}
+
+.perf-skeleton-line--title {
+  height: 22px;
+  width: 55%;
+}
+
+.perf-skeleton-line--short {
+  width: 72%;
+}
+
+.perf-inline-loading {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+@keyframes perfSkeletonPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perf-skeleton-card,
+  .perf-skeleton-line {
+    animation: none;
+  }
+}
