@@ -4,12 +4,24 @@
  */
 window.Reference = (function () {
   let refData = { categories: [], items: [] };
+  let itemsById = new Map();
   let getQuestionsFn = null;
+  let isValidQuestionIdFn = null;
   let activeCategory = 'all';
   let searchQuery = '';
   let selectedItemId = '';
   let mobileDetailOpen = false;
   let searchBound = false;
+
+  // 遅延読み込み・キャッシュ状態
+  let lazyConfig = null;
+  let indexLoaded = false;
+  let indexLoadingError = '';
+  let inFlightIndexLoad = null;
+  const loadedCategories = new Set();
+  const inFlightCategoryLoads = new Map();
+  const searchIndexCache = new Map();
+  let loadedIdSetCache = { ref: null, len: -1, first: null, last: null, set: null };
 
   const DEFAULT_CATEGORIES = [
     { id: 'math', label: '数学', icon: '∑', color: 'var(--math)' },
@@ -112,20 +124,68 @@ window.Reference = (function () {
     return Array.isArray(refData.items) ? refData.items : [];
   }
 
+  function rebuildItemIndex() {
+    itemsById = new Map();
+    const items = getAllItems();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it && it.id) {
+        itemsById.set(it.id, it);
+      }
+    }
+  }
+
+  function isItemDetailed(item) {
+    if (!item || typeof item !== 'object') return false;
+    return Boolean(
+      item.summary ||
+      Array.isArray(item.formulas) ||
+      Array.isArray(item.steps) ||
+      Array.isArray(item.proofs) ||
+      (item.example && item.example.problem)
+    );
+  }
+
   function getLoadedQuestionIdSet() {
     if (typeof getQuestionsFn !== 'function') return null;
     const qs = getQuestionsFn();
     if (!Array.isArray(qs) || qs.length === 0) return null;
+    const len = qs.length;
+    const first = qs[0];
+    const last = qs[len - 1];
+    if (
+      loadedIdSetCache.set !== null &&
+      loadedIdSetCache.ref === qs &&
+      loadedIdSetCache.len === len &&
+      loadedIdSetCache.first === first &&
+      loadedIdSetCache.last === last
+    ) {
+      return loadedIdSetCache.set;
+    }
     const set = new Set();
-    for (const q of qs) {
+    for (let i = 0; i < len; i++) {
+      const q = qs[i];
       if (q && q.id) set.add(q.id);
     }
+    loadedIdSetCache = { ref: qs, len, first, last, set };
     return set;
   }
 
-  function isExcludedId(qid) {
+  function getExcludedLookupMap() {
+    if (typeof window !== 'undefined' && window.Storage && typeof window.Storage.getExcluded === 'function') {
+      try {
+        return window.Storage.getExcluded() || {};
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function isExcludedId(qid, exclMap) {
+    if (!qid) return false;
+    if (exclMap) {
+      return Object.prototype.hasOwnProperty.call(exclMap, String(qid));
+    }
     return Boolean(
-      qid &&
       typeof window !== 'undefined' &&
       window.Storage &&
       typeof window.Storage.isExcluded === 'function' &&
@@ -133,23 +193,39 @@ window.Reference = (function () {
     );
   }
 
-  function getActiveQuestionCount(item) {
+  function getActiveQuestionCount(item, prebuiltValidSet, prebuiltExclMap) {
     if (!item || !Array.isArray(item.questionIds)) return 0;
-    const validSet = getLoadedQuestionIdSet();
+    const useCustomValidator = typeof isValidQuestionIdFn === 'function';
+    const validSet = useCustomValidator
+      ? null
+      : (prebuiltValidSet !== undefined ? prebuiltValidSet : getLoadedQuestionIdSet());
+    const exclMap = prebuiltExclMap !== undefined ? prebuiltExclMap : getExcludedLookupMap();
     const seen = new Set();
     let count = 0;
-    for (const qid of item.questionIds) {
+    const qids = item.questionIds;
+    for (let i = 0; i < qids.length; i++) {
+      const qid = qids[i];
       if (!qid || seen.has(qid)) continue;
       seen.add(qid);
-      if (validSet && !validSet.has(qid)) continue;
-      if (isExcludedId(qid)) continue;
+      if (useCustomValidator) {
+        if (!isValidQuestionIdFn(qid)) continue;
+      } else if (validSet && !validSet.has(qid)) {
+        continue;
+      }
+      if (isExcludedId(qid, exclMap)) continue;
       count++;
     }
     return count;
   }
 
-  function itemMatchesQuery(item, normQuery) {
-    if (!normQuery) return true;
+  function getItemSearchHaystack(item) {
+    if (!item || !item.id) return '';
+    if (searchIndexCache.has(item.id)) {
+      return searchIndexCache.get(item.id);
+    }
+    const previewParts = Array.isArray(item.preview)
+      ? item.preview
+      : (typeof item.preview === 'string' ? [item.preview] : []);
     const parts = [
       item.title,
       item.subtitle,
@@ -157,6 +233,7 @@ window.Reference = (function () {
       item.unitName,
       item.summary,
       item.tips,
+      ...previewParts,
       ...(Array.isArray(item.keywords) ? item.keywords : []),
       ...(Array.isArray(item.steps) ? item.steps : []),
       ...(Array.isArray(item.formulas) ? item.formulas.flatMap(f => [f.label, f.expr]) : []),
@@ -165,21 +242,36 @@ window.Reference = (function () {
       item.example ? item.example.solution : ''
     ];
     const haystack = normalizeForSearch(parts.filter(Boolean).join(' '));
-    const tokens = normQuery.split(' ').filter(Boolean);
-    return tokens.every(tok => haystack.includes(tok));
+    searchIndexCache.set(item.id, haystack);
+    return haystack;
   }
 
-  function getFilteredItems() {
+  function itemMatchesQuery(item, normQuery, queryTokens) {
+    if (!normQuery) return true;
+    const haystack = getItemSearchHaystack(item);
+    const tokens = queryTokens || normQuery.split(' ').filter(Boolean);
+    for (let i = 0; i < tokens.length; i++) {
+      if (!haystack.includes(tokens[i])) return false;
+    }
+    return true;
+  }
+
+  function getFilteredItems(searchMatches) {
+    if (Array.isArray(searchMatches)) {
+      if (activeCategory === 'all') return searchMatches;
+      return searchMatches.filter(item => item.category === activeCategory);
+    }
     const items = getAllItems();
     const normQuery = normalizeForSearch(searchQuery);
+    const tokens = normQuery ? normQuery.split(' ').filter(Boolean) : null;
     return items.filter(item => {
       if (activeCategory !== 'all' && item.category !== activeCategory) return false;
-      return itemMatchesQuery(item, normQuery);
+      return itemMatchesQuery(item, normQuery, tokens);
     });
   }
 
-  function getSelectedItem() {
-    const filtered = getFilteredItems();
+  function getSelectedItem(filteredList) {
+    const filtered = Array.isArray(filteredList) ? filteredList : getFilteredItems();
     if (filtered.length === 0) return null;
     const found = filtered.find(it => it.id === selectedItemId);
     return found || filtered[0];
@@ -204,20 +296,31 @@ window.Reference = (function () {
     }
   }
 
-  function renderCategoryTabs() {
+  function renderCategoryTabs(precomputedSearchMatches) {
     const container = typeof document !== 'undefined' ? document.getElementById('ref-category-tabs') : null;
     if (!container) return;
 
-    const allItems = getAllItems();
-    const normQuery = normalizeForSearch(searchQuery);
-    const matchesSearch = allItems.filter(it => itemMatchesQuery(it, normQuery));
+    let matchesSearch = precomputedSearchMatches;
+    if (!Array.isArray(matchesSearch)) {
+      const allItems = getAllItems();
+      const normQuery = normalizeForSearch(searchQuery);
+      const tokens = normQuery ? normQuery.split(' ').filter(Boolean) : null;
+      matchesSearch = normQuery
+        ? allItems.filter(it => itemMatchesQuery(it, normQuery, tokens))
+        : allItems;
+    }
+    const countsByCat = Object.create(null);
+    for (let i = 0; i < matchesSearch.length; i++) {
+      const c = matchesSearch[i].category;
+      countsByCat[c] = (countsByCat[c] || 0) + 1;
+    }
     const tabs = [
       { id: 'all', label: 'すべて', icon: 'all', count: matchesSearch.length },
       ...getCategories().map(cat => ({
         id: cat.id,
         label: cat.label,
         icon: cat.icon,
-        count: matchesSearch.filter(it => it.category === cat.id).length
+        count: countsByCat[cat.id] || 0
       }))
     ];
 
@@ -242,9 +345,28 @@ window.Reference = (function () {
     }).join('');
   }
 
-  function renderCardList(filtered, activeItem) {
+  function renderCardList(filtered, activeItem, prebuiltValidSet, prebuiltExclMap) {
     const listEl = typeof document !== 'undefined' ? document.getElementById('ref-card-list') : null;
     if (!listEl) return;
+
+    if (lazyConfig && !indexLoaded && getAllItems().length === 0) {
+      if (indexLoadingError) {
+        listEl.innerHTML =
+          '<div class="card ref-empty-state">' +
+            '<div class="ref-empty-title">まとめデータの読み込みに失敗しました</div>' +
+            '<p class="ref-empty-desc">' + escapeHtml(indexLoadingError) + '</p>' +
+            '<button type="button" class="btn btn-sm btn-primary" onclick="Reference.ensureIndexLoaded(true)">再試行</button>' +
+          '</div>';
+      } else {
+        listEl.innerHTML =
+          '<div class="perf-skeleton-list" aria-busy="true" aria-label="まとめを読み込み中">' +
+            '<div class="card perf-skeleton-card"></div>' +
+            '<div class="card perf-skeleton-card"></div>' +
+            '<div class="card perf-skeleton-card"></div>' +
+          '</div>';
+      }
+      return;
+    }
 
     if (filtered.length === 0) {
       listEl.innerHTML =
@@ -257,15 +379,25 @@ window.Reference = (function () {
       return;
     }
 
+    const validSet = prebuiltValidSet !== undefined ? prebuiltValidSet : (typeof isValidQuestionIdFn === 'function' ? null : getLoadedQuestionIdSet());
+    const exclMap = prebuiltExclMap !== undefined ? prebuiltExclMap : getExcludedLookupMap();
+
     listEl.innerHTML = filtered.map(item => {
       const meta = getCategoryMeta(item.category);
       const isSelected = Boolean(activeItem && activeItem.id === item.id);
-      const activeCount = getActiveQuestionCount(item);
+      const activeCount = getActiveQuestionCount(item, validSet, exclMap);
       const isEnglish = item.category === 'english';
       const hasEnglishUI = isEnglish && typeof window !== 'undefined' && window.RefEnglishUI && typeof window.RefEnglishUI.renderPreview === 'function';
-      const previewFormula = Array.isArray(item.formulas) && item.formulas[0] ? item.formulas[0].expr : '';
+      const previewFormula = Array.isArray(item.formulas) && item.formulas[0]
+        ? item.formulas[0].expr
+        : (Array.isArray(item.preview) ? (item.preview[0] || '') : (item.preview || ''));
+      const englishPreviewSource = Array.isArray(item.formulas)
+        ? item
+        : (Array.isArray(item.preview)
+            ? { formulas: item.preview.map(expr => ({ expr })) }
+            : (typeof item.preview === 'string' && item.preview ? { formulas: [{ expr: item.preview }] } : null));
       const previewHtml = hasEnglishUI
-        ? window.RefEnglishUI.renderPreview(item, renderText)
+        ? (englishPreviewSource ? window.RefEnglishUI.renderPreview(englishPreviewSource, renderText) : '')
         : (previewFormula ? '<div class="ref-item-formula-preview">' + renderText(previewFormula) + '</div>' : '');
 
       return '<article class="card ref-item-card' + (isSelected ? ' is-selected' : '') + '" data-ref-id="' + escapeAttr(item.id) + '">' +
@@ -313,11 +445,20 @@ window.Reference = (function () {
     );
   }
 
-  function renderDetailPanel(item) {
+  function renderDetailPanel(item, prebuiltValidSet, prebuiltExclMap) {
     const detailEl = typeof document !== 'undefined' ? document.getElementById('ref-detail-pane') : null;
     if (!detailEl) return;
 
     if (!item) {
+      if (lazyConfig && !indexLoaded && !indexLoadingError) {
+        detailEl.innerHTML =
+          '<div class="card ref-detail-card perf-detail-skeleton" aria-busy="true">' +
+            '<div class="perf-skeleton-line perf-skeleton-line--title"></div>' +
+            '<div class="perf-skeleton-line"></div>' +
+            '<div class="perf-skeleton-line perf-skeleton-line--short"></div>' +
+          '</div>';
+        return;
+      }
       detailEl.innerHTML =
         '<div class="card ref-detail-empty">' +
           '<p class="text-muted">左の一覧（または上のカード）から単元を選択すると、公式・解法手順・例題が表示されます。</p>' +
@@ -326,8 +467,39 @@ window.Reference = (function () {
     }
 
     const meta = getCategoryMeta(item.category);
-    const activeCount = getActiveQuestionCount(item);
+    const activeCount = getActiveQuestionCount(item, prebuiltValidSet, prebuiltExclMap);
     const totalLinked = Array.isArray(item.questionIds) ? item.questionIds.length : 0;
+
+    // 遅延読み込みモードで詳細カテゴリ未取得の間は、見出しとCTAを即時表示しつつ詳細スケルトンを出す
+    if (lazyConfig && !isItemDetailed(item) && !loadedCategories.has(item.category)) {
+      const countLabelPending = activeCount === totalLinked
+        ? '対応問題 ' + activeCount + '問'
+        : '出題可能 ' + activeCount + ' / ' + totalLinked + '問';
+      detailEl.innerHTML =
+        '<div class="card ref-detail-card">' +
+          '<div class="ref-detail-mobile-bar">' +
+            '<button type="button" class="btn btn-sm btn-secondary" id="btn-ref-back-list" onclick="Reference.closeDetail()">← 一覧に戻る</button>' +
+          '</div>' +
+          '<div class="ref-detail-header">' +
+            '<div class="ref-item-top">' +
+              '<span class="ref-badge-cat" style="--ref-cat-color:' + escapeAttr(meta.color) + '">' + escapeHtml(meta.label) + '</span>' +
+              '<span class="ref-badge-unit">' + renderText(item.subjectName) + ' / ' + renderText(item.unitName) + '</span>' +
+            '</div>' +
+            '<h3 class="ref-detail-title">' + renderText(item.title) + '</h3>' +
+            (item.subtitle ? '<p class="ref-detail-subtitle">' + renderText(item.subtitle) + '</p>' : '') +
+          '</div>' +
+          '<div class="ref-detail-cta-bar">' +
+            '<span class="ref-detail-qcount' + (activeCount === 0 ? ' is-zero' : '') + '">' + escapeHtml(countLabelPending) + '</span>' +
+            '<button type="button" class="btn btn-primary ref-launch-btn" id="btn-ref-start-quiz" onclick="Reference.launchQuiz(\'' + escapeAttr(item.id) + '\')">' + refIconText('target', 'この内容の問題を解く') + '</button>' +
+          '</div>' +
+          '<div class="perf-detail-skeleton" aria-busy="true" aria-label="解説を読み込み中">' +
+            '<div class="perf-skeleton-line"></div>' +
+            '<div class="perf-skeleton-line perf-skeleton-line--short"></div>' +
+            '<div class="perf-skeleton-line"></div>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
 
     const isEnglishDetail = item.category === 'english';
     const hasEnglishFormulasUI = isEnglishDetail && typeof window !== 'undefined' && window.RefEnglishUI && typeof window.RefEnglishUI.renderFormulas === 'function';
@@ -385,6 +557,133 @@ window.Reference = (function () {
       '</div>';
   }
 
+  function mergeCategoryItems(catItems) {
+    if (!Array.isArray(catItems) || catItems.length === 0) return;
+    const incomingMap = new Map();
+    for (let i = 0; i < catItems.length; i++) {
+      const it = catItems[i];
+      if (it && it.id) incomingMap.set(it.id, it);
+    }
+    const nextItems = refData.items.map(existing => {
+      if (!existing || !existing.id || !incomingMap.has(existing.id)) return existing;
+      const full = incomingMap.get(existing.id);
+      incomingMap.delete(existing.id);
+      searchIndexCache.delete(existing.id);
+      return {
+        ...existing,
+        ...full,
+        preview: existing.preview !== undefined ? existing.preview : full.preview,
+        subjectIds: Array.isArray(existing.subjectIds) ? existing.subjectIds : full.subjectIds
+      };
+    });
+    // インデックスに無かった新規項目があれば末尾に追加
+    incomingMap.forEach(extra => {
+      searchIndexCache.delete(extra.id);
+      nextItems.push(extra);
+    });
+    refData.items = nextItems;
+    rebuildItemIndex();
+  }
+
+  async function ensureCategoryLoaded(categoryId) {
+    if (!lazyConfig || !categoryId || categoryId === 'all') return true;
+    if (loadedCategories.has(categoryId)) return true;
+    if (inFlightCategoryLoads.has(categoryId)) {
+      return inFlightCategoryLoads.get(categoryId);
+    }
+    if (typeof fetch !== 'function') return false;
+
+    const prefix = lazyConfig.categoryUrlPrefix || 'data/references_cat_';
+    const url = prefix + encodeURIComponent(categoryId) + '.json?t=' + Date.now();
+    const promise = (async () => {
+      try {
+        const res = await fetch(url);
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'error'));
+        const data = await res.json();
+        if (data && Array.isArray(data.items)) {
+          mergeCategoryItems(data.items);
+          loadedCategories.add(categoryId);
+        }
+        render();
+        return true;
+      } catch (e) {
+        console.warn('Reference category load error:', categoryId, e);
+        return false;
+      } finally {
+        inFlightCategoryLoads.delete(categoryId);
+      }
+    })();
+    inFlightCategoryLoads.set(categoryId, promise);
+    return promise;
+  }
+
+  async function ensureIndexLoaded(forceRetry) {
+    if (!lazyConfig) return true;
+    if (indexLoaded && !forceRetry) return true;
+    if (inFlightIndexLoad) return inFlightIndexLoad;
+    if (typeof fetch !== 'function') return false;
+
+    indexLoadingError = '';
+    const indexUrl = (lazyConfig.indexUrl || 'data/references_index.json') + '?t=' + Date.now();
+    inFlightIndexLoad = (async () => {
+      try {
+        let res = await fetch(indexUrl);
+        let isFullFallback = false;
+        if (!res || !res.ok) {
+          // フォールバック: 完全な references.json を取得する
+          res = await fetch('data/references.json?t=' + Date.now());
+          isFullFallback = true;
+        }
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'error'));
+        const data = await res.json();
+        if (data && Array.isArray(data.items)) {
+          refData = {
+            categories: Array.isArray(data.categories) && data.categories.length > 0
+              ? data.categories
+              : DEFAULT_CATEGORIES,
+            items: data.items
+          };
+          rebuildItemIndex();
+          searchIndexCache.clear();
+          indexLoaded = true;
+          if (isFullFallback) {
+            for (let i = 0; i < refData.items.length; i++) {
+              if (refData.items[i] && refData.items[i].category) {
+                loadedCategories.add(refData.items[i].category);
+              }
+            }
+          }
+          if (refData.items.length > 0 && !itemsById.has(selectedItemId)) {
+            selectedItemId = refData.items[0].id;
+          }
+        }
+        render();
+        const active = getSelectedItem();
+        if (active && active.category && !loadedCategories.has(active.category)) {
+          await ensureCategoryLoaded(active.category);
+        }
+        return true;
+      } catch (e) {
+        indexLoadingError = e && e.message ? e.message : String(e);
+        render();
+        return false;
+      } finally {
+        inFlightIndexLoad = null;
+      }
+    })();
+    return inFlightIndexLoad;
+  }
+
+  function configureLazy(options) {
+    lazyConfig = options && typeof options === 'object' ? { ...options } : { indexUrl: 'data/references_index.json', categoryUrlPrefix: 'data/references_cat_' };
+    if (typeof lazyConfig.getQuestions === 'function') {
+      getQuestionsFn = lazyConfig.getQuestions;
+    }
+    if (typeof lazyConfig.isValidQuestionId === 'function') {
+      isValidQuestionIdFn = lazyConfig.isValidQuestionId;
+    }
+  }
+
   function render() {
     if (typeof document === 'undefined') return;
     bindSearchEvents();
@@ -398,10 +697,27 @@ window.Reference = (function () {
       clearBtn.hidden = !searchQuery;
     }
 
-    renderCategoryTabs();
+    if (lazyConfig && !indexLoaded && getAllItems().length === 0) {
+      renderCategoryTabs([]);
+      const countElLoading = document.getElementById('ref-result-count');
+      if (countElLoading) countElLoading.textContent = 'まとめを読み込み中...';
+      renderCardList([], null, null, null);
+      renderDetailPanel(null, null, null);
+      ensureIndexLoaded(false);
+      return;
+    }
 
-    const filtered = getFilteredItems();
-    const activeItem = getSelectedItem();
+    const allItems = getAllItems();
+    const normQuery = normalizeForSearch(searchQuery);
+    const tokens = normQuery ? normQuery.split(' ').filter(Boolean) : null;
+    const searchMatches = normQuery
+      ? allItems.filter(it => itemMatchesQuery(it, normQuery, tokens))
+      : allItems;
+
+    renderCategoryTabs(searchMatches);
+
+    const filtered = getFilteredItems(searchMatches);
+    const activeItem = getSelectedItem(filtered);
     if (activeItem) {
       selectedItemId = activeItem.id;
     }
@@ -416,21 +732,41 @@ window.Reference = (function () {
       workspace.classList.toggle('has-mobile-detail', Boolean(mobileDetailOpen && activeItem));
     }
 
-    renderCardList(filtered, activeItem);
-    renderDetailPanel(activeItem);
+    // 描画ループの外で 1 回だけ有効ID集合と除外マップを取得し O(85 × 20000) を根絶する
+    const validSet = typeof isValidQuestionIdFn === 'function' ? null : getLoadedQuestionIdSet();
+    const exclMap = getExcludedLookupMap();
+
+    renderCardList(filtered, activeItem, validSet, exclMap);
+    renderDetailPanel(activeItem, validSet, exclMap);
+
+    if (lazyConfig && indexLoaded && activeItem && activeItem.category && !loadedCategories.has(activeItem.category) && !isItemDetailed(activeItem)) {
+      ensureCategoryLoaded(activeItem.category);
+    }
   }
 
   function setData(data, questionsGetter) {
     if (data && typeof data === 'object') {
+      lazyConfig = null;
+      indexLoaded = true;
+      indexLoadingError = '';
+      loadedCategories.clear();
+      searchIndexCache.clear();
       refData = {
         categories: Array.isArray(data.categories) ? data.categories : DEFAULT_CATEGORIES,
         items: Array.isArray(data.items) ? data.items : []
       };
+      rebuildItemIndex();
+      for (let i = 0; i < refData.items.length; i++) {
+        const it = refData.items[i];
+        if (it && it.category && isItemDetailed(it)) {
+          loadedCategories.add(it.category);
+        }
+      }
     }
     if (typeof questionsGetter === 'function') {
       getQuestionsFn = questionsGetter;
     }
-    if (refData.items.length > 0 && !refData.items.some(it => it.id === selectedItemId)) {
+    if (refData.items.length > 0 && !itemsById.has(selectedItemId)) {
       selectedItemId = refData.items[0].id;
     }
     render();
@@ -448,6 +784,9 @@ window.Reference = (function () {
   function selectCategory(categoryId) {
     activeCategory = categoryId || 'all';
     mobileDetailOpen = false;
+    if (lazyConfig && indexLoaded && activeCategory !== 'all' && !loadedCategories.has(activeCategory)) {
+      ensureCategoryLoaded(activeCategory);
+    }
     render();
   }
 
@@ -486,7 +825,7 @@ window.Reference = (function () {
   }
 
   function launchQuiz(itemId) {
-    const item = getAllItems().find(it => it.id === itemId) || getSelectedItem();
+    const item = itemsById.get(itemId) || getAllItems().find(it => it.id === itemId) || getSelectedItem();
     if (!item) {
       if (typeof window !== 'undefined' && window.UI && typeof window.UI.showToast === 'function') {
         window.UI.showToast('関連するまとめ項目が見つかりません', 'warning');
@@ -499,9 +838,19 @@ window.Reference = (function () {
     return false;
   }
 
+  function refreshCounts() {
+    if (indexLoaded || (!lazyConfig && getAllItems().length > 0)) {
+      render();
+    }
+  }
+
   return {
     init,
     setData,
+    configureLazy,
+    ensureIndexLoaded,
+    ensureCategoryLoaded,
+    refreshCounts,
     render,
     selectCategory,
     setSearchQuery,
