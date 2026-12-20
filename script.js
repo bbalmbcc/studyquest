@@ -52,6 +52,41 @@ window.App = (function () {
     return escapeHtml(text);
   }
 
+  /**
+   * 完了率（0〜100）に応じた状態クラス・アイコン名を返す
+   */
+  function getCompletionVisual(rate) {
+    const pct = Number.isFinite(rate) ? Math.min(100, Math.max(0, Math.round(rate))) : 0;
+    if (pct >= 100) {
+      return { pct, stateClass: 'is-completed', iconName: 'check-badge', statusLabel: '完了' };
+    }
+    if (pct > 0) {
+      return { pct, stateClass: 'is-in-progress', iconName: 'progress-ring', statusLabel: '進行中' };
+    }
+    return { pct: 0, stateClass: 'is-unstudied', iconName: 'circle-empty', statusLabel: '未着手' };
+  }
+
+  /**
+   * 問題タイプごとの表示アイコン・ラベル・クラスを返す
+   */
+  function getQuestionTypeMeta(type) {
+    const map = {
+      '選択': { icon: 'list', label: '選択問題', shortLabel: '選択', cls: 'is-choice' },
+      '記述': { icon: 'edit', label: '記述問題', shortLabel: '記述', cls: 'is-descriptive' },
+      '○×': { icon: 'ox', label: '○×問題', shortLabel: '○×', cls: 'is-ox' }
+    };
+    return map[type] || { icon: '', label: String(type || ''), shortLabel: String(type || ''), cls: '' };
+  }
+
+  function renderTypeBadgeHtml(type) {
+    const meta = getQuestionTypeMeta(type);
+    const cls = meta.cls ? ' ' + meta.cls : '';
+    const inner = meta.icon
+      ? iconText(meta.icon, meta.shortLabel)
+      : escapeHtml(meta.shortLabel);
+    return '<span class="qlist-type-badge' + cls + '">' + inner + '</span>';
+  }
+
   function isQuestionFavorite(questionId) {
     return Boolean(
       questionId &&
@@ -1157,17 +1192,18 @@ window.App = (function () {
           ? ('正答率: ' + ust.rate + '%')
           : '正答率: —（未学習）';
         const compRate = Number.isFinite(ust.completionRate) ? Math.min(100, Math.max(0, ust.completionRate)) : 0;
-        const compText = '完了率: ' + compRate + '%';
-        return '<div class="unit-progress-item">' +
+        const compVis = getCompletionVisual(compRate);
+        const compText = '完了率: ' + compVis.pct + '%';
+        return '<div class="unit-progress-item ' + compVis.stateClass + '">' +
           '<div class="unit-progress-header">' +
             '<span class="unit-progress-name">' + escapeHtml(u.name) + '</span>' +
             '<span class="unit-progress-metrics">' +
               '<span class="unit-metric-rate' + (ust.rate === null ? ' is-unstudied' : '') + '">' + rateText + '</span>' +
-              '<span class="unit-metric-comp">' + compText + '</span>' +
+              '<span class="unit-metric-comp ' + compVis.stateClass + '">' + iconText(compVis.iconName, compText) + '</span>' +
             '</span>' +
           '</div>' +
           '<div class="unit-progress-bar" aria-hidden="true">' +
-            '<div class="unit-progress-fill" style="width:' + compRate + '%;background:' + color + '"></div>' +
+            '<div class="unit-progress-fill" style="width:' + compVis.pct + '%;background:' + color + '"></div>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -1182,11 +1218,18 @@ window.App = (function () {
         : '';
 
       const safeIdAttr = escapeAttr(String(s.id || ''));
+      const subjCompVis = getCompletionVisual(subjCompletion);
+      const rateStatClass = st.total > 0 ? 'subject-stat-rate has-attempts' : 'subject-stat-rate is-unstudied';
       return '<div class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
         '<button type="button" class="subject-card-trigger" onclick="event.stopPropagation();App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
           '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
           '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
-          '<div class="subject-stats"><span>' + iconText('file-text', qCount + '問') + '</span><span>' + iconText('check-circle', safeRate + '%') + '</span><span>' + iconText('chart', '完了 ' + subjCompletion + '%') + '</span><span>' + iconText('star', favActiveCount + '問', 'ui-icon--filled') + '</span></div>' +
+          '<div class="subject-stats">' +
+            '<span class="subject-stat-count">' + iconText('file-text', qCount + '問') + '</span>' +
+            '<span class="' + rateStatClass + '" title="正答率">' + iconText('check-circle', safeRate + '%') + '</span>' +
+            '<span class="subject-stat-comp ' + subjCompVis.stateClass + '" title="完了率">' + iconText(subjCompVis.iconName, '完了 ' + subjCompVis.pct + '%') + '</span>' +
+            '<span class="subject-stat-fav">' + iconText('star', favActiveCount + '問', 'ui-icon--filled') + '</span>' +
+          '</div>' +
         '</button>' +
         '<div class="subject-card-actions">' +
           '<button type="button" class="btn-subject-favorite-quiz' + (favActiveCount === 0 ? ' is-empty' : '') + '" onclick="event.stopPropagation();App.startFavoriteQuiz(\'' + safeIdAttr + '\')">' + iconText('star', 'お気に入り出題 (' + favActiveCount + ')', 'ui-icon--filled') + '</button>' +
@@ -1771,17 +1814,18 @@ window.App = (function () {
 
       const safeRateText = rate !== null && Number.isFinite(rate) ? (rate + '%') : '—（未学習）';
       const safeCompRate = Number.isFinite(completionRate) ? Math.min(100, Math.max(0, completionRate)) : 0;
+      const setupCompVis = getCompletionVisual(safeCompRate);
       const color = subj ? getCategoryColor(subj.category) : 'var(--accent-solid)';
       unitStatsHint.innerHTML =
         '<div class="setup-unit-stats-row">' +
           '<span class="setup-unit-stats-title">' + escapeHtml(hintLabel) + '</span>' +
           '<span class="setup-unit-stats-metrics">' +
             '<span>正答率: <strong>' + safeRateText + '</strong></span>' +
-            '<span>完了率: <strong>' + safeCompRate + '%</strong>（' + answeredQuestions + '/' + totalQuestions + '問）</span>' +
+            '<span class="setup-unit-comp ' + setupCompVis.stateClass + '">' + iconSvg(setupCompVis.iconName) + ' 完了率: <strong>' + setupCompVis.pct + '%</strong>（' + answeredQuestions + '/' + totalQuestions + '問）</span>' +
           '</span>' +
         '</div>' +
         '<div class="unit-progress-bar" aria-hidden="true">' +
-          '<div class="unit-progress-fill" style="width:' + safeCompRate + '%;background:' + color + '"></div>' +
+          '<div class="unit-progress-fill" style="width:' + setupCompVis.pct + '%;background:' + color + '"></div>' +
         '</div>';
     }
   }
@@ -2240,7 +2284,7 @@ window.App = (function () {
     return `<div class="qlist-item ${extraClasses}" data-qid="${safeQid}">
         <div class="qlist-item-header">
           <div class="qlist-header-meta">
-            <span class="qlist-type-badge">${q.type}</span>
+            ${renderTypeBadgeHtml(q.type)}
             ${metaBadge}
             ${exclBadge}
           </div>
@@ -3130,7 +3174,9 @@ window.App = (function () {
     document.getElementById('quiz-feedback').classList.add('hidden');
     document.getElementById('quiz-actions').classList.add('hidden');
     const area = document.getElementById('quiz-area');
-    const typeLabel = { '選択': '選択問題', '記述': '記述問題', '○×': '○×問題' };
+    const typeMeta = getQuestionTypeMeta(q.type);
+    const typeClassAttr = typeMeta.cls ? ' ' + typeMeta.cls : '';
+    const typeBadgeInner = typeMeta.icon ? iconText(typeMeta.icon, typeMeta.label) : escapeHtml(typeMeta.label);
     const srsEntry = (typeof Storage.getSrsEntry === 'function') ? Storage.getSrsEntry(q.id) : null;
     const wrongMap = (typeof Storage.getWrongAnswers === 'function') ? Storage.getWrongAnswers() : {};
     const wrongRecord = wrongMap[q.id] || null;
@@ -3184,7 +3230,7 @@ window.App = (function () {
     const hintText = getQuestionHint(q);
 
     let html = '<div class="card quiz-question-card">' +
-      '<div class="question-meta-row"><div class="question-meta-top"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div>' + metaActionsHtml + '</div>' + srsBadgeHtml + '</div>' +
+      '<div class="question-meta-row"><div class="question-meta-top"><div class="question-type' + typeClassAttr + '">' + typeBadgeInner + '</div>' + metaActionsHtml + '</div>' + srsBadgeHtml + '</div>' +
       '<div class="question-text">' + escapeHtml(formatDisplayText(q.question, q.subjectId)) + '</div>' +
       '<div class="quiz-hint-wrap">' +
       '<button type="button" class="quiz-hint-toggle" id="btn-quiz-hint" aria-expanded="false" aria-controls="quiz-hint-panel" onclick="App.toggleQuizHint()">' + iconText('bulb', 'ヒントを見る') + '</button>' +
@@ -3199,7 +3245,18 @@ window.App = (function () {
       const displayChoices = shuffleArray(q.choices || []);
       html += '<div class="choices-list">' + displayChoices.map((c, i) => '<button class="choice-btn" data-choice="' + escapeAttr(c) + '" onclick="App.selectChoice(this)">' + escapeHtml(formatDisplayText(c, q.subjectId)) + '</button>').join('') + '</div>';
     } else if (q.type === '○×') {
-      html += '<div class="tf-buttons"><button class="tf-btn" data-tf="○" onclick="App.selectTF(this)">○</button><button class="tf-btn" data-tf="×" onclick="App.selectTF(this)">×</button></div>';
+      const oSvg = iconSvg('ox-circle') || '○';
+      const xSvg = iconSvg('ox-cross') || '×';
+      html += '<div class="tf-buttons" role="group" aria-label="○×の回答を選択">' +
+        '<button type="button" class="tf-btn tf-btn--o" data-tf="○" aria-label="正しい（○）" onclick="App.selectTF(this)">' +
+          '<span class="tf-btn-symbol" aria-hidden="true">' + oSvg + '</span>' +
+          '<span class="tf-btn-label">正しい</span>' +
+        '</button>' +
+        '<button type="button" class="tf-btn tf-btn--x" data-tf="×" aria-label="誤り（×）" onclick="App.selectTF(this)">' +
+          '<span class="tf-btn-symbol" aria-hidden="true">' + xSvg + '</span>' +
+          '<span class="tf-btn-label">誤り</span>' +
+        '</button>' +
+      '</div>';
     } else {
       isDescriptive = true;
       html += '<div class="answer-input" id="descriptive-answer-box">' +
@@ -3784,7 +3841,7 @@ window.App = (function () {
       const ansText = escapeHtml(q.answer);
       return '<div class="qlist-item" data-gen-idx="' + i + '" style="margin-bottom:8px">' +
         '<div class="qlist-item-header"><div style="display:flex;align-items:center;gap:8px">' +
-        '<span class="qlist-type-badge">' + q.type + '</span>' +
+        renderTypeBadgeHtml(q.type) +
         '<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ' + q.difficulty + '</span></div>' +
         '<button class="btn-delete-question" onclick="App.removeGenQuestion(' + i + ')" title="この問題を除外">' + iconSvg('x') + '</button></div>' +
         '<div class="qlist-question">' + escapeHtml(q.question) + '</div>' +

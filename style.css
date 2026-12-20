@@ -4733,3 +4733,259 @@ button.card:not(:disabled):active,
     animation: none;
   }
 }
+
+/* === SWARM: worker-ui-icons === */
+:root, [data-theme="light"] {
+  --ox-o-color: #047857;
+  --ox-x-color: #BE123C;
+  --comp-done-bg: #D1FAE5;
+  --comp-done-text: #065F46;
+  --comp-done-border: #047857;
+  --comp-prog-bg: #E0F2FE;
+  --comp-prog-text: #0E4F60;
+  --comp-prog-border: #1B8A9C;
+  --comp-none-bg: rgba(75, 107, 117, 0.09);
+  --comp-none-text: #3A5A64;
+  --comp-none-border: rgba(75, 107, 117, 0.34);
+}
+[data-theme="dark"] {
+  --ox-o-color: #34D399;
+  --ox-x-color: #FB7185;
+  --comp-done-bg: rgba(52, 211, 153, 0.20);
+  --comp-done-text: #6EE7B7;
+  --comp-done-border: rgba(52, 211, 153, 0.56);
+  --comp-prog-bg: rgba(34, 212, 255, 0.16);
+  --comp-prog-text: #67E8F9;
+  --comp-prog-border: rgba(34, 212, 255, 0.46);
+  --comp-none-bg: rgba(148, 163, 184, 0.12);
+  --comp-none-text: #CBD5E1;
+  --comp-none-border: rgba(148, 163, 184, 0.36);
+}
+
+/* 1. 問題タイプ「○×」デュアルシンボル SVG */
+.ui-icon[data-icon="ox"] {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.22em;
+}
+.ui-icon[data-icon="ox"] .ox-o {
+  stroke: var(--ox-o-color);
+}
+.ui-icon[data-icon="ox"] .ox-x {
+  stroke: var(--ox-x-color);
+}
+.filter-btn-group .btn.active .ui-icon[data-icon="ox"] .ox-o {
+  stroke: #ECFDF5;
+}
+.filter-btn-group .btn.active .ui-icon[data-icon="ox"] .ox-x {
+  stroke: #FFF1F2;
+}
+
+.quiz-question-card .question-type,
+.qlist-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.quiz-question-card .question-type.is-ox,
+.qlist-type-badge.is-ox {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-color: var(--border-hover);
+}
+[data-theme="dark"] .quiz-question-card .question-type.is-ox,
+[data-theme="dark"] .qlist-type-badge.is-ox {
+  background: rgba(15, 45, 107, 0.55);
+  color: var(--text-main);
+  border-color: var(--accent-border);
+}
+
+/* 2. クイズ画面 ○×回答ボタン (.tf-btn--o / .tf-btn--x) */
+.tf-buttons {
+  gap: 22px;
+}
+.tf-btn {
+  width: 128px;
+  height: 128px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-width: 2.5px;
+  -webkit-tap-highlight-color: transparent;
+}
+.tf-btn-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.tf-btn-symbol .ui-icon {
+  width: 44px;
+  height: 44px;
+  vertical-align: 0;
+}
+.tf-btn-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+.tf-btn.tf-btn--o {
+  border-color: color-mix(in srgb, var(--status-correct) 48%, var(--border));
+  background: color-mix(in srgb, var(--status-correct-bg) 75%, var(--bg-surface));
+  color: var(--status-correct);
+}
+.tf-btn.tf-btn--x {
+  border-color: color-mix(in srgb, var(--status-wrong) 48%, var(--border));
+  background: color-mix(in srgb, var(--status-wrong-bg) 75%, var(--bg-surface));
+  color: var(--status-wrong);
+}
+[data-theme="dark"] .tf-btn.tf-btn--o {
+  border-color: rgba(52, 211, 153, 0.52);
+  background: rgba(52, 211, 153, 0.11);
+  color: #34D399;
+}
+[data-theme="dark"] .tf-btn.tf-btn--x {
+  border-color: rgba(251, 113, 133, 0.52);
+  background: rgba(251, 113, 133, 0.11);
+  color: #FB7185;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tf-btn.tf-btn--o:not(.correct):not(.incorrect):not(:disabled):hover {
+    border-color: var(--status-correct);
+    background: var(--status-correct-bg);
+    box-shadow: 0 8px 20px rgba(4, 120, 87, 0.18);
+  }
+  .tf-btn.tf-btn--x:not(.correct):not(.incorrect):not(:disabled):hover {
+    border-color: var(--status-wrong);
+    background: var(--status-wrong-bg);
+    box-shadow: 0 8px 20px rgba(190, 18, 60, 0.18);
+  }
+}
+.tf-btn.tf-btn--o.selected-o,
+.tf-btn.tf-btn--o.correct,
+.tf-btn.tf-btn--x.correct {
+  border-color: var(--status-correct);
+  background: var(--status-correct-bg);
+  color: var(--status-correct);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-correct) 26%, transparent);
+}
+.tf-btn.tf-btn--x.selected-x,
+.tf-btn.tf-btn--x.incorrect,
+.tf-btn.tf-btn--o.incorrect {
+  border-color: var(--status-wrong);
+  background: var(--status-wrong-bg);
+  color: var(--status-wrong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-wrong) 26%, transparent);
+}
+.tf-btn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* 3. 教科カード・単元別 完了率バッジ & チェックマーク視認性 */
+.subject-card .subject-stats {
+  gap: 8px 10px;
+  padding: 9px 11px;
+  align-items: center;
+}
+.subject-card .subject-stats .ui-icon {
+  width: 1.12em;
+  height: 1.12em;
+}
+.subject-card .subject-stats .subject-stat-rate.has-attempts {
+  color: var(--status-correct);
+  font-weight: 700;
+}
+.subject-card .subject-stats .subject-stat-rate.is-unstudied {
+  color: var(--text-muted);
+}
+.subject-card .subject-stats .subject-stat-comp,
+.unit-metric-comp,
+.setup-unit-comp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1.35;
+  border: 1px solid transparent;
+}
+.subject-card .subject-stats .subject-stat-comp {
+  font-size: 0.78rem;
+}
+.unit-metric-comp {
+  font-size: 0.74rem;
+}
+.unit-metric-comp .ui-icon,
+.setup-unit-comp .ui-icon {
+  width: 1.12em;
+  height: 1.12em;
+  vertical-align: -0.16em;
+}
+.subject-stat-comp.is-completed,
+.unit-metric-comp.is-completed,
+.setup-unit-comp.is-completed {
+  background: var(--comp-done-bg);
+  color: var(--comp-done-text);
+  border-color: var(--comp-done-border);
+}
+.subject-stat-comp.is-in-progress,
+.unit-metric-comp.is-in-progress,
+.setup-unit-comp.is-in-progress {
+  background: var(--comp-prog-bg);
+  color: var(--comp-prog-text);
+  border-color: var(--comp-prog-border);
+}
+.subject-stat-comp.is-unstudied,
+.unit-metric-comp.is-unstudied,
+.setup-unit-comp.is-unstudied {
+  background: var(--comp-none-bg);
+  color: var(--comp-none-text);
+  border-color: var(--comp-none-border);
+  font-weight: 600;
+}
+.setup-unit-comp.is-completed strong {
+  color: var(--comp-done-text);
+}
+.setup-unit-comp.is-in-progress strong {
+  color: var(--comp-prog-text);
+}
+.setup-unit-comp.is-unstudied strong {
+  color: var(--comp-none-text);
+}
+.unit-progress-item.is-completed {
+  border-color: color-mix(in srgb, var(--status-correct) 44%, var(--border-color));
+}
+
+@media (max-width: 768px) {
+  .tf-btn {
+    width: 108px;
+    height: 108px;
+  }
+  .tf-btn-symbol .ui-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .tf-btn-label {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 480px) {
+  .tf-buttons {
+    gap: 16px;
+  }
+  .subject-card .subject-stats {
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf-btn,
+  .tf-btn.correct,
+  .tf-btn.incorrect {
+    transition: none !important;
+    animation: none !important;
+  }
+}
