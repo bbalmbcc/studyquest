@@ -17,6 +17,37 @@ window.Storage = (function () {
   const DAY_MS = 86400000;
   const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30];
 
+  let _historyVersion = 0;
+  let _historyCache = { raw: undefined, version: -1, list: null };
+  let _questionIndexCache = { ref: null, len: -1, first: null, last: null, questionToUnit: null, unitCounts: null };
+  let _unitStatsCache = {
+    rawHistory: undefined,
+    historyVersion: -1,
+    qRef: null,
+    qLen: -1,
+    qFirst: null,
+    qLast: null,
+    totalsRef: null,
+    totalsSize: -1,
+    result: null
+  };
+
+  function _getRawStorageItem(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function _invalidateHistoryCache() {
+    _historyVersion++;
+    _historyCache.raw = undefined;
+    _historyCache.version = -1;
+    _historyCache.list = null;
+    _unitStatsCache.result = null;
+  }
+
   function _get(key) {
     try {
       const data = localStorage.getItem(key);
@@ -38,8 +69,29 @@ window.Storage = (function () {
   }
 
   // --- 学習履歴 ---
+  function _getHistoryInternal() {
+    const raw = _getRawStorageItem(KEYS.HISTORY);
+    if (_historyCache.list !== null && _historyCache.raw === raw && _historyCache.version === _historyVersion) {
+      return _historyCache.list;
+    }
+    let parsed = [];
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        parsed = Array.isArray(data) ? data : [];
+      } catch (e) {
+        console.error('Storage read error:', e);
+        parsed = [];
+      }
+    }
+    _historyCache.raw = raw;
+    _historyCache.version = _historyVersion;
+    _historyCache.list = parsed;
+    return parsed;
+  }
+
   function getHistory() {
-    return _get(KEYS.HISTORY) || [];
+    return _getHistoryInternal().slice();
   }
 
   function addHistoryEntry(entry) {
@@ -50,16 +102,18 @@ window.Storage = (function () {
     // 最大500件保持
     if (history.length > 500) history.length = 500;
     _set(KEYS.HISTORY, history);
+    _invalidateHistoryCache();
     return entry;
   }
 
   function clearHistory() {
     _set(KEYS.HISTORY, []);
+    _invalidateHistoryCache();
   }
 
   // --- 正答率 ---
   function getStats(subjectId) {
-    const history = getHistory();
+    const history = _getHistoryInternal();
     const filtered = subjectId
       ? history.filter(h => h.subjectId === subjectId)
       : history;
@@ -73,7 +127,7 @@ window.Storage = (function () {
   }
 
   function getSubjectStats() {
-    const history = getHistory();
+    const history = _getHistoryInternal();
     const stats = {};
     // 各教科の現在連続正解数・最高連続正解数を算出するための内部状態（historyはunshiftにより先頭が最新）
     const tracker = {};
@@ -107,16 +161,90 @@ window.Storage = (function () {
     return stats;
   }
 
+  function _getQuestionUnitIndex(questions) {
+    const len = questions.length;
+    const first = len > 0 ? questions[0] : null;
+    const last = len > 0 ? questions[len - 1] : null;
+    if (
+      _questionIndexCache.questionToUnit !== null &&
+      _questionIndexCache.ref === questions &&
+      _questionIndexCache.len === len &&
+      _questionIndexCache.first === first &&
+      _questionIndexCache.last === last
+    ) {
+      return _questionIndexCache;
+    }
+    const questionToUnit = Object.create(null);
+    const unitCounts = Object.create(null);
+    for (let i = 0; i < len; i++) {
+      const q = questions[i];
+      if (!q || typeof q !== 'object') continue;
+      const unitId = q.unitId;
+      if (typeof unitId !== 'string' || unitId.length === 0) continue;
+      unitCounts[unitId] = (unitCounts[unitId] || 0) + 1;
+      if (q.id != null && q.id !== '') {
+        questionToUnit[String(q.id)] = unitId;
+      }
+    }
+    _questionIndexCache = { ref: questions, len, first, last, questionToUnit, unitCounts };
+    return _questionIndexCache;
+  }
+
+  function _cloneUnitStatsMap(stats) {
+    const copy = {};
+    const keys = Object.keys(stats);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const u = stats[k];
+      copy[k] = {
+        attempts: u.attempts,
+        correct: u.correct,
+        rate: u.rate,
+        answeredQuestions: u.answeredQuestions,
+        totalQuestions: u.totalQuestions,
+        completionRate: u.completionRate
+      };
+    }
+    return copy;
+  }
+
   /**
-   * 単元別の正答率と完了率を集計する（unitId を持たない旧履歴にも対応）
+   * 単元別の正答率と完了率を集計する（unitId を持たない旧履歴・未ロード教科にも対応）
    * @param {Array<Object>} allQuestions
+   * @param {Object<string, number>|Map<string, number>} [unitTotalsMap]
    * @returns {Object<string, {attempts:number, correct:number, rate:number|null, answeredQuestions:number, totalQuestions:number, completionRate:number}>}
    */
-  function getUnitStats(allQuestions) {
+  function getUnitStats(allQuestions, unitTotalsMap) {
     const questions = Array.isArray(allQuestions) ? allQuestions : [];
-    const history = getHistory();
+    const rawHistory = _getRawStorageItem(KEYS.HISTORY);
+    const qLen = questions.length;
+    const qFirst = qLen > 0 ? questions[0] : null;
+    const qLast = qLen > 0 ? questions[qLen - 1] : null;
+    const hasTotals = Boolean(unitTotalsMap && typeof unitTotalsMap === 'object');
+    const totalsRef = hasTotals ? unitTotalsMap : null;
+    const totalsSize = hasTotals
+      ? (unitTotalsMap instanceof Map ? unitTotalsMap.size : Object.keys(unitTotalsMap).length)
+      : -1;
+
+    if (
+      _unitStatsCache.result !== null &&
+      _unitStatsCache.rawHistory === rawHistory &&
+      _unitStatsCache.historyVersion === _historyVersion &&
+      _unitStatsCache.qRef === questions &&
+      _unitStatsCache.qLen === qLen &&
+      _unitStatsCache.qFirst === qFirst &&
+      _unitStatsCache.qLast === qLast &&
+      _unitStatsCache.totalsRef === totalsRef &&
+      _unitStatsCache.totalsSize === totalsSize
+    ) {
+      return _cloneUnitStatsMap(_unitStatsCache.result);
+    }
+
+    const history = _getHistoryInternal();
+    const qIdx = _getQuestionUnitIndex(questions);
+    const questionToUnit = qIdx.questionToUnit;
+    const loadedUnitCounts = qIdx.unitCounts;
     const stats = {};
-    const questionToUnit = Object.create(null);
     const answeredSets = Object.create(null);
 
     function ensureUnit(unitId) {
@@ -134,14 +262,35 @@ window.Storage = (function () {
       return stats[unitId];
     }
 
-    for (let i = 0; i < questions.length; i++) {
-      const q = questions[i];
-      if (!q || typeof q !== 'object') continue;
-      const unitId = q.unitId;
-      if (typeof unitId !== 'string' || unitId.length === 0) continue;
-      ensureUnit(unitId).totalQuestions++;
-      if (q.id != null && q.id !== '') {
-        questionToUnit[String(q.id)] = unitId;
+    // 外部から単元総数マップ（マニフェスト等）が渡された場合は未ロード単元も含めて総問題数を反映する
+    if (hasTotals) {
+      if (unitTotalsMap instanceof Map) {
+        unitTotalsMap.forEach((cnt, uid) => {
+          if (typeof uid === 'string' && uid.length > 0) {
+            ensureUnit(uid).totalQuestions = Math.max(0, Number(cnt) || 0);
+          }
+        });
+      } else {
+        const totalKeys = Object.keys(unitTotalsMap);
+        for (let i = 0; i < totalKeys.length; i++) {
+          const uid = totalKeys[i];
+          if (uid) {
+            ensureUnit(uid).totalQuestions = Math.max(0, Number(unitTotalsMap[uid]) || 0);
+          }
+        }
+      }
+    }
+
+    const loadedUnits = Object.keys(loadedUnitCounts);
+    for (let i = 0; i < loadedUnits.length; i++) {
+      const uid = loadedUnits[i];
+      const hasExternal = hasTotals && (
+        unitTotalsMap instanceof Map
+          ? unitTotalsMap.has(uid)
+          : Object.prototype.hasOwnProperty.call(unitTotalsMap, uid)
+      );
+      if (!hasExternal) {
+        ensureUnit(uid).totalQuestions += loadedUnitCounts[uid];
       }
     }
 
@@ -174,7 +323,18 @@ window.Storage = (function () {
         : 0;
     }
 
-    return stats;
+    _unitStatsCache = {
+      rawHistory,
+      historyVersion: _historyVersion,
+      qRef: questions,
+      qLen,
+      qFirst,
+      qLast,
+      totalsRef,
+      totalsSize,
+      result: stats
+    };
+    return _cloneUnitStatsMap(stats);
   }
 
   // --- 間違えた問題 ---
@@ -536,7 +696,10 @@ window.Storage = (function () {
 
   function importData(data) {
     if (!data || typeof data !== 'object') return false;
-    if (data.history) _set(KEYS.HISTORY, data.history);
+    if (data.history) {
+      _set(KEYS.HISTORY, data.history);
+      _invalidateHistoryCache();
+    }
     if (data.settings) _set(KEYS.SETTINGS, data.settings);
     if (data.customQuestions) _set(KEYS.CUSTOM_QUESTIONS, data.customQuestions);
     if (data.wrongAnswers) _set(KEYS.WRONG_ANSWERS, data.wrongAnswers);
@@ -552,6 +715,7 @@ window.Storage = (function () {
 
   function clearAllData() {
     Object.values(KEYS).forEach(key => localStorage.removeItem(key));
+    _invalidateHistoryCache();
   }
 
   function getStorageUsage() {

@@ -7,6 +7,17 @@ window.App = (function () {
   });
   let subjects = [];
   let allQuestions = [];
+  let manifestData = null;
+  let manifestMode = false;
+  let allSubjectsLoaded = false;
+  const loadedSubjects = new Set();
+  const inFlightSubjectLoads = new Map();
+  let questionsBySubject = new Map();
+  let questionById = new Map();
+  let validQuestionIdSet = new Set();
+  let customQuestionIds = new Set();
+  let effectiveUnitTotalsMap = null;
+  let qlistGroupRenderCache = new Map();
   let currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
   const ALL_QUIZ_TYPES = ['選択', '記述', '○×'];
   let quizTypeFilters = new Set(ALL_QUIZ_TYPES);
@@ -39,6 +50,41 @@ window.App = (function () {
       return window.Icons.iconText(name, text, extraClass);
     }
     return escapeHtml(text);
+  }
+
+  /**
+   * 完了率（0〜100）に応じた状態クラス・アイコン名を返す
+   */
+  function getCompletionVisual(rate) {
+    const pct = Number.isFinite(rate) ? Math.min(100, Math.max(0, Math.round(rate))) : 0;
+    if (pct >= 100) {
+      return { pct, stateClass: 'is-completed', iconName: 'check-badge', statusLabel: '完了' };
+    }
+    if (pct > 0) {
+      return { pct, stateClass: 'is-in-progress', iconName: 'progress-ring', statusLabel: '進行中' };
+    }
+    return { pct: 0, stateClass: 'is-unstudied', iconName: 'circle-empty', statusLabel: '未着手' };
+  }
+
+  /**
+   * 問題タイプごとの表示アイコン・ラベル・クラスを返す
+   */
+  function getQuestionTypeMeta(type) {
+    const map = {
+      '選択': { icon: 'list', label: '選択問題', shortLabel: '選択', cls: 'is-choice' },
+      '記述': { icon: 'edit', label: '記述問題', shortLabel: '記述', cls: 'is-descriptive' },
+      '○×': { icon: 'ox', label: '○×問題', shortLabel: '○×', cls: 'is-ox' }
+    };
+    return map[type] || { icon: '', label: String(type || ''), shortLabel: String(type || ''), cls: '' };
+  }
+
+  function renderTypeBadgeHtml(type) {
+    const meta = getQuestionTypeMeta(type);
+    const cls = meta.cls ? ' ' + meta.cls : '';
+    const inner = meta.icon
+      ? iconText(meta.icon, meta.shortLabel)
+      : escapeHtml(meta.shortLabel);
+    return '<span class="qlist-type-badge' + cls + '">' + inner + '</span>';
   }
 
   function isQuestionFavorite(questionId) {
@@ -595,12 +641,265 @@ window.App = (function () {
     'data/questions_bank_koukyou.json'
   ];
 
+  function resetQuestionIndexes() {
+    allQuestions = [];
+    questionsBySubject = new Map();
+    questionById = new Map();
+    validQuestionIdSet = new Set();
+  }
+
+  function addQuestionToIndex(q) {
+    if (!q || !q.id) return false;
+    if (questionById.has(q.id)) return false;
+    allQuestions.push(q);
+    questionById.set(q.id, q);
+    validQuestionIdSet.add(q.id);
+    const sid = q.subjectId || '';
+    if (sid) {
+      let arr = questionsBySubject.get(sid);
+      if (!arr) {
+        arr = [];
+        questionsBySubject.set(sid, arr);
+      }
+      arr.push(q);
+    }
+    return true;
+  }
+
+  function removeQuestionFromIndex(questionId) {
+    if (!questionId) return;
+    const existing = questionById.get(questionId);
+    questionById.delete(questionId);
+    validQuestionIdSet.delete(questionId);
+    customQuestionIds.delete(questionId);
+    allQuestions = allQuestions.filter(qItem => qItem && qItem.id !== questionId);
+    if (existing && existing.subjectId && questionsBySubject.has(existing.subjectId)) {
+      questionsBySubject.set(
+        existing.subjectId,
+        questionsBySubject.get(existing.subjectId).filter(qItem => qItem && qItem.id !== questionId)
+      );
+    }
+  }
+
+  function rebuildEffectiveUnitTotals() {
+    if (!manifestMode || !manifestData || !manifestData.unitTotals) {
+      effectiveUnitTotalsMap = null;
+      return;
+    }
+    const nextTotals = Object.assign({}, manifestData.unitTotals);
+    const customList = typeof Storage !== 'undefined' && typeof Storage.getCustomQuestions === 'function'
+      ? (Storage.getCustomQuestions() || [])
+      : [];
+    for (let i = 0; i < customList.length; i++) {
+      const cq = customList[i];
+      if (!cq || !cq.id || !cq.unitId) continue;
+      // 既存問題と同じIDで上書きしたものでない場合のみ単元総数に加算
+      if (customQuestionIds.has(cq.id)) {
+        nextTotals[cq.unitId] = (nextTotals[cq.unitId] || 0) + 1;
+      }
+    }
+    effectiveUnitTotalsMap = nextTotals;
+  }
+
+  function resolveSubjectIdFromQuestionId(qid) {
+    if (!qid) return '';
+    const q = questionById.get(qid);
+    if (q && q.subjectId) return q.subjectId;
+    const idStr = String(qid);
+    if (manifestData && manifestData.idPrefixToSubject) {
+      const prefixMap = manifestData.idPrefixToSubject;
+      const parts = idStr.split('-');
+      if (parts.length >= 2 && (parts[0] === 'bk' || parts[0] === 'ct' || parts[0] === 'hs' || parts[0] === 'sc')) {
+        const p2 = parts[0] + '-' + parts[1];
+        if (Object.prototype.hasOwnProperty.call(prefixMap, p2)) {
+          return prefixMap[p2];
+        }
+      }
+      if (parts[0] && Object.prototype.hasOwnProperty.call(prefixMap, parts[0])) {
+        return prefixMap[parts[0]];
+      }
+    }
+    for (let i = 0; i < subjects.length; i++) {
+      const sid = subjects[i].id;
+      if (sid && (idStr.startsWith(sid + '-') || idStr.startsWith(sid + '_'))) {
+        return sid;
+      }
+    }
+    return '';
+  }
+
+  function isSubjectLoaded(subjectId) {
+    if (!manifestMode || allSubjectsLoaded) return true;
+    if (!subjectId) return false;
+    return loadedSubjects.has(subjectId);
+  }
+
+  function areSubjectsLoaded(subjectIds) {
+    if (!manifestMode || allSubjectsLoaded) return true;
+    if (!Array.isArray(subjectIds) || subjectIds.length === 0) return true;
+    for (let i = 0; i < subjectIds.length; i++) {
+      const sid = subjectIds[i];
+      if (sid && !loadedSubjects.has(sid)) return false;
+    }
+    return true;
+  }
+
+  function isValidQuestionIdForReference(qid) {
+    if (!qid) return false;
+    if (questionById.has(qid)) return true;
+    if (!manifestMode || allSubjectsLoaded) return false;
+    const sid = resolveSubjectIdFromQuestionId(qid);
+    if (!sid) return false;
+    return !loadedSubjects.has(sid);
+  }
+
+  function syncReferenceContext() {
+    if (typeof window === 'undefined' || !window.Reference) return;
+    if (!manifestMode) {
+      if (typeof window.Reference.setData === 'function') {
+        window.Reference.setData(referenceData, () => allQuestions);
+      }
+      return;
+    }
+    if (typeof window.Reference.refreshCounts === 'function') {
+      window.Reference.refreshCounts();
+    }
+  }
+
+  async function ensureSubjectLoaded(subjectId) {
+    if (!manifestMode || allSubjectsLoaded || !subjectId || loadedSubjects.has(subjectId)) {
+      return questionsBySubject.get(subjectId) || [];
+    }
+    if (inFlightSubjectLoads.has(subjectId)) {
+      return inFlightSubjectLoads.get(subjectId);
+    }
+    const bundlePath = manifestData && manifestData.subjectBundles ? manifestData.subjectBundles[subjectId] : '';
+    if (!bundlePath) {
+      loadedSubjects.add(subjectId);
+      return questionsBySubject.get(subjectId) || [];
+    }
+
+    const promise = (async () => {
+      try {
+        const res = await fetch(bundlePath + '?t=' + Date.now());
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'error'));
+        const payload = await res.json();
+        if (getVocabBookConfig(subjectId)) {
+          if (payload) {
+            vocabCache[subjectId] = payload;
+            const vocabQs = buildVocabBookQuestions(subjectId, payload);
+            for (let i = 0; i < vocabQs.length; i++) {
+              addQuestionToIndex(vocabQs[i]);
+            }
+          }
+        } else {
+          const qs = payload && Array.isArray(payload.questions) ? payload.questions : [];
+          for (let i = 0; i < qs.length; i++) {
+            addQuestionToIndex(qs[i]);
+          }
+        }
+        loadedSubjects.add(subjectId);
+        if (subjects.length > 0 && subjects.every(s => loadedSubjects.has(s.id))) {
+          allSubjectsLoaded = true;
+          if (typeof Storage.pruneOrphanWrongAnswers === 'function') {
+            Storage.pruneOrphanWrongAnswers(validQuestionIdSet);
+          }
+          updateWrongCountUI();
+        }
+        return questionsBySubject.get(subjectId) || [];
+      } finally {
+        inFlightSubjectLoads.delete(subjectId);
+      }
+    })();
+
+    inFlightSubjectLoads.set(subjectId, promise);
+    return promise;
+  }
+
+  async function ensureSubjectsLoaded(subjectIds) {
+    if (!manifestMode || allSubjectsLoaded) return;
+    if (!Array.isArray(subjectIds) || subjectIds.length === 0) return;
+    const unique = [];
+    const seen = new Set();
+    for (let i = 0; i < subjectIds.length; i++) {
+      const sid = subjectIds[i];
+      if (sid && !seen.has(sid) && !loadedSubjects.has(sid)) {
+        seen.add(sid);
+        unique.push(sid);
+      }
+    }
+    if (unique.length === 0) return;
+    await Promise.all(unique.map(sid => ensureSubjectLoaded(sid)));
+  }
+
+  async function ensureAllSubjectsLoaded() {
+    if (!manifestMode || allSubjectsLoaded) return;
+    await ensureSubjectsLoaded(subjects.map(s => s.id));
+  }
+
   async function loadData() {
     try {
-      const vocabEntries = Object.entries(VOCAB_BOOK_CONFIG);
       const ts = Date.now();
-      const [subRes, qRes, refRes, ...restResults] = await Promise.all([
+      const [subRes, manifestRes] = await Promise.all([
         fetch('data/subjects.json?t=' + ts).then(r => r.json()),
+        fetch('data/question_manifest.json?t=' + ts).then(r => (r && r.ok ? r.json() : null)).catch(() => null)
+      ]);
+
+      subjects = (subRes && subRes.subjects) || [];
+
+      if (
+        manifestRes &&
+        typeof manifestRes === 'object' &&
+        manifestRes.subjectBundles &&
+        manifestRes.subjectCounts
+      ) {
+        // 高速起動パス: マニフェスト＋教科メタデータのみ先に保持し、問題・まとめ本文は遅延取得する
+        manifestMode = true;
+        manifestData = manifestRes;
+        allSubjectsLoaded = subjects.length === 0;
+        loadedSubjects.clear();
+        inFlightSubjectLoads.clear();
+        resetQuestionIndexes();
+        customQuestionIds.clear();
+
+        const custom = Storage.getCustomQuestions();
+        for (const cq of custom) {
+          if (cq && cq.id) {
+            customQuestionIds.add(cq.id);
+            addQuestionToIndex(cq);
+          }
+        }
+        rebuildEffectiveUnitTotals();
+
+        if (typeof Storage.syncLegacyWrongToSrs === 'function') {
+          Storage.syncLegacyWrongToSrs();
+        }
+        updateWrongCountUI();
+        if (typeof window !== 'undefined' && window.Reference) {
+          if (typeof window.Reference.configureLazy === 'function') {
+            window.Reference.configureLazy({
+              indexUrl: 'data/references_index.json',
+              categoryUrlPrefix: 'data/references_cat_',
+              getQuestions: () => allQuestions,
+              isValidQuestionId: isValidQuestionIdForReference
+            });
+          } else if (typeof window.Reference.setData === 'function') {
+            window.Reference.setData(referenceData, () => allQuestions);
+          }
+        }
+        return;
+      }
+
+      // レガシー一括フォールバック（マニフェスト未提供の既存テストモック環境等）
+      manifestMode = false;
+      manifestData = null;
+      effectiveUnitTotalsMap = null;
+      loadedSubjects.clear();
+      inFlightSubjectLoads.clear();
+      customQuestionIds.clear();
+
+      const vocabEntries = Object.entries(VOCAB_BOOK_CONFIG);
+      const [qRes, refRes, ...restResults] = await Promise.all([
         fetch('data/questions.json?t=' + ts).then(r => r.json()),
         fetch('data/references.json?t=' + ts).then(r => r.ok ? r.json() : null).catch(() => null),
         ...EXTRA_QUESTION_FILES.map(file =>
@@ -615,16 +914,15 @@ window.App = (function () {
       }
       const extraResults = restResults.slice(0, EXTRA_QUESTION_FILES.length);
       const vocabResults = restResults.slice(EXTRA_QUESTION_FILES.length);
-      subjects = subRes.subjects || [];
-      allQuestions = (qRes.questions || []).slice();
-      const seenQuestionIds = new Set(allQuestions.map(q => q.id));
+      resetQuestionIndexes();
+
+      const baseQs = (qRes && qRes.questions) || [];
+      for (const q of baseQs) addQuestionToIndex(q);
+
       for (const extraJson of extraResults) {
         if (extraJson && Array.isArray(extraJson.questions)) {
           for (const eq of extraJson.questions) {
-            if (eq && eq.id && !seenQuestionIds.has(eq.id)) {
-              seenQuestionIds.add(eq.id);
-              allQuestions.push(eq);
-            }
+            addQuestionToIndex(eq);
           }
         }
       }
@@ -633,20 +931,20 @@ window.App = (function () {
         if (vJson) {
           vocabCache[sid] = vJson;
           for (const vq of buildVocabBookQuestions(sid, vJson)) {
-            if (!seenQuestionIds.has(vq.id)) {
-              seenQuestionIds.add(vq.id);
-              allQuestions.push(vq);
-            }
+            addQuestionToIndex(vq);
           }
         }
       });
       // カスタム問題を追加（サーバーにまだ反映されていないもの）
       const custom = Storage.getCustomQuestions();
       for (const cq of custom) {
-        if (!seenQuestionIds.has(cq.id)) {
-          seenQuestionIds.add(cq.id);
-          allQuestions.push(cq);
+        if (cq && cq.id && addQuestionToIndex(cq)) {
+          customQuestionIds.add(cq.id);
         }
+      }
+      allSubjectsLoaded = true;
+      for (const s of subjects) {
+        if (s && s.id) loadedSubjects.add(s.id);
       }
       if (allQuestions.length > 0) {
         const validIds = getValidQuestionIdSet();
@@ -670,7 +968,12 @@ window.App = (function () {
   // Firebaseリアルタイム同期から呼ばれるコールバック（main.jsから使用）
   function updateAppQuizData(questionsFromFirebase) {
     if (!questionsFromFirebase || questionsFromFirebase.length === 0) return;
-    allQuestions = questionsFromFirebase.slice();
+    resetQuestionIndexes();
+    for (const q of questionsFromFirebase) addQuestionToIndex(q);
+    allSubjectsLoaded = true;
+    for (const s of subjects) {
+      if (s && s.id) loadedSubjects.add(s.id);
+    }
     console.log('[Firebase] リアルタイム同期: ' + allQuestions.length + '問');
     renderHome();
     renderSubjects();
@@ -714,16 +1017,28 @@ window.App = (function () {
   }
 
   function getValidQuestionIdSet() {
-    return new Set(allQuestions.map(q => q && q.id).filter(Boolean));
+    return validQuestionIdSet;
   }
 
   function updateWrongCountUI() {
     const wrongCountEl = document.getElementById('wrong-count-label');
     if (!wrongCountEl) return;
-    const wrongIds = (allQuestions.length > 0 && typeof Storage.getValidWrongQuestionIds === 'function')
-      ? Storage.getValidWrongQuestionIds(getValidQuestionIdSet())
-      : Storage.getWrongQuestionIds();
-    const activeWrongIds = wrongIds.filter(id => !isQuestionExcluded(id));
+    let wrongIds;
+    if (allSubjectsLoaded && allQuestions.length > 0 && typeof Storage.getValidWrongQuestionIds === 'function') {
+      wrongIds = Storage.getValidWrongQuestionIds(validQuestionIdSet);
+    } else if (manifestMode) {
+      const wrongMap = typeof Storage.getWrongAnswers === 'function' ? Storage.getWrongAnswers() : {};
+      wrongIds = Storage.getWrongQuestionIds().filter(id => {
+        if (questionById.has(id)) return true;
+        const sid = resolveSubjectIdFromQuestionId(id) || (wrongMap[id] && wrongMap[id].subjectId) || '';
+        if (!sid) return false;
+        return !loadedSubjects.has(sid);
+      });
+    } else {
+      wrongIds = Storage.getWrongQuestionIds();
+    }
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : {};
+    const activeWrongIds = wrongIds.filter(id => !Object.prototype.hasOwnProperty.call(exclMap, id));
     wrongCountEl.textContent = activeWrongIds.length + '問';
   }
 
@@ -819,15 +1134,45 @@ window.App = (function () {
     const grid = document.getElementById('subjects-grid');
     if (!grid) return;
     const stats = Storage.getSubjectStats();
-    const unitStats = typeof Storage.getUnitStats === 'function' ? Storage.getUnitStats(allQuestions) : {};
+    const unitStats = typeof Storage.getUnitStats === 'function'
+      ? Storage.getUnitStats(allQuestions, effectiveUnitTotalsMap)
+      : {};
+
+    // お気に入り・除外マップは 1 回だけ読み取り、O(|favorites|) で教科別件数を事前集計する
+    const favIds = typeof Storage.getFavoriteIds === 'function' ? Storage.getFavoriteIds() : [];
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : {};
+    const favActiveCountBySubject = Object.create(null);
+    for (let i = 0; i < favIds.length; i++) {
+      const qid = favIds[i];
+      if (!qid || Object.prototype.hasOwnProperty.call(exclMap, qid)) continue;
+      const qObj = questionById.get(qid);
+      const sid = qObj ? qObj.subjectId : resolveSubjectIdFromQuestionId(qid);
+      if (!sid) continue;
+      if (!qObj && isSubjectLoaded(sid) && allSubjectsLoaded) continue;
+      if (!qObj && loadedSubjects.has(sid)) continue;
+      favActiveCountBySubject[sid] = (favActiveCountBySubject[sid] || 0) + 1;
+    }
+
+    const customCountBySubject = Object.create(null);
+    if (manifestMode && !allSubjectsLoaded && customQuestionIds.size > 0) {
+      customQuestionIds.forEach(cqid => {
+        const cq = questionById.get(cqid);
+        if (cq && cq.subjectId) {
+          customCountBySubject[cq.subjectId] = (customCountBySubject[cq.subjectId] || 0) + 1;
+        }
+      });
+    }
+
     const filtered = filterCat ? subjects.filter(s => s.category === filterCat) : subjects;
     grid.innerHTML = filtered.map(s => {
       const color = getCategoryColor(s.category);
       const emoji = getCategoryEmoji(s.category);
       const st = stats[s.id] || { total: 0, correct: 0, rate: 0 };
       const safeRate = Number.isFinite(st.rate) ? st.rate : 0;
-      const qCount = allQuestions.filter(q => q.subjectId === s.id).length;
-      const favActiveCount = allQuestions.filter(q => q.subjectId === s.id && isQuestionFavorite(q.id) && !isQuestionExcluded(q.id)).length;
+      const qCount = isSubjectLoaded(s.id)
+        ? (questionsBySubject.get(s.id) || []).length
+        : ((manifestData && manifestData.subjectCounts && manifestData.subjectCounts[s.id] ? manifestData.subjectCounts[s.id] : 0) + (customCountBySubject[s.id] || 0));
+      const favActiveCount = favActiveCountBySubject[s.id] || 0;
       const units = Array.isArray(s.units) ? s.units : [];
       let subjAnswered = 0;
       let subjTotalQ = 0;
@@ -847,17 +1192,18 @@ window.App = (function () {
           ? ('正答率: ' + ust.rate + '%')
           : '正答率: —（未学習）';
         const compRate = Number.isFinite(ust.completionRate) ? Math.min(100, Math.max(0, ust.completionRate)) : 0;
-        const compText = '完了率: ' + compRate + '%';
-        return '<div class="unit-progress-item">' +
+        const compVis = getCompletionVisual(compRate);
+        const compText = '完了率: ' + compVis.pct + '%';
+        return '<div class="unit-progress-item ' + compVis.stateClass + '">' +
           '<div class="unit-progress-header">' +
             '<span class="unit-progress-name">' + escapeHtml(u.name) + '</span>' +
             '<span class="unit-progress-metrics">' +
               '<span class="unit-metric-rate' + (ust.rate === null ? ' is-unstudied' : '') + '">' + rateText + '</span>' +
-              '<span class="unit-metric-comp">' + compText + '</span>' +
+              '<span class="unit-metric-comp ' + compVis.stateClass + '">' + iconText(compVis.iconName, compText) + '</span>' +
             '</span>' +
           '</div>' +
           '<div class="unit-progress-bar" aria-hidden="true">' +
-            '<div class="unit-progress-fill" style="width:' + compRate + '%;background:' + color + '"></div>' +
+            '<div class="unit-progress-fill" style="width:' + compVis.pct + '%;background:' + color + '"></div>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -872,11 +1218,18 @@ window.App = (function () {
         : '';
 
       const safeIdAttr = escapeAttr(String(s.id || ''));
+      const subjCompVis = getCompletionVisual(subjCompletion);
+      const rateStatClass = st.total > 0 ? 'subject-stat-rate has-attempts' : 'subject-stat-rate is-unstudied';
       return '<div class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
         '<button type="button" class="subject-card-trigger" onclick="event.stopPropagation();App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
           '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
           '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
-          '<div class="subject-stats"><span>' + iconText('file-text', qCount + '問') + '</span><span>' + iconText('check-circle', safeRate + '%') + '</span><span>' + iconText('chart', '完了 ' + subjCompletion + '%') + '</span><span>' + iconText('star', favActiveCount + '問', 'ui-icon--filled') + '</span></div>' +
+          '<div class="subject-stats">' +
+            '<span class="subject-stat-count">' + iconText('file-text', qCount + '問') + '</span>' +
+            '<span class="' + rateStatClass + '" title="正答率">' + iconText('check-circle', safeRate + '%') + '</span>' +
+            '<span class="subject-stat-comp ' + subjCompVis.stateClass + '" title="完了率">' + iconText(subjCompVis.iconName, '完了 ' + subjCompVis.pct + '%') + '</span>' +
+            '<span class="subject-stat-fav">' + iconText('star', favActiveCount + '問', 'ui-icon--filled') + '</span>' +
+          '</div>' +
         '</button>' +
         '<div class="subject-card-actions">' +
           '<button type="button" class="btn-subject-favorite-quiz' + (favActiveCount === 0 ? ' is-empty' : '') + '" onclick="event.stopPropagation();App.startFavoriteQuiz(\'' + safeIdAttr + '\')">' + iconText('star', 'お気に入り出題 (' + favActiveCount + ')', 'ui-icon--filled') + '</button>' +
@@ -1042,10 +1395,10 @@ window.App = (function () {
   }
 
   function getFilteredSetupPool(opts = {}) {
-    const { includeExcluded = false, ignoreFavoritesOnly = false } = opts || {};
+    const { includeExcluded = false, ignoreFavoritesOnly = false, favMap: extFavMap = null, exclMap: extExclMap = null } = opts || {};
     const unitId = document.getElementById('setup-unit') ? document.getElementById('setup-unit').value : 'all';
     const isRangeVocab = Boolean(getVocabBookConfig(selectedSubjectId));
-    let pool = allQuestions.filter(q => q.subjectId === selectedSubjectId);
+    let pool = (questionsBySubject.get(selectedSubjectId) || []).slice();
     if (isRangeVocab) {
       const { start, end } = getSetupRange(selectedSubjectId);
       pool = pool.filter(q => q.wordNum >= start && q.wordNum <= end);
@@ -1059,12 +1412,37 @@ window.App = (function () {
     const activeTypes = isAllQuizTypesMode ? null : normalizeTypeFilters(quizTypeFilters);
     if (activeTypes) pool = pool.filter(q => activeTypes.has(q.type));
     if (!ignoreFavoritesOnly && getSetupFavoritesOnlyState()) {
-      pool = pool.filter(q => isQuestionFavorite(q.id));
+      const favMap = extFavMap || (typeof Storage.getFavorites === 'function' ? Storage.getFavorites() : null);
+      pool = favMap
+        ? pool.filter(q => Object.prototype.hasOwnProperty.call(favMap, String(q.id)))
+        : pool.filter(q => isQuestionFavorite(q.id));
     }
     if (!includeExcluded) {
-      pool = pool.filter(q => !isQuestionExcluded(q.id));
+      const exclMap = extExclMap || (typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null);
+      pool = exclMap
+        ? pool.filter(q => !Object.prototype.hasOwnProperty.call(exclMap, String(q.id)))
+        : pool.filter(q => !isQuestionExcluded(q.id));
     }
     return pool;
+  }
+
+  function applySetupVocabRangeBounds(subjectId) {
+    const vocabCfg = getVocabBookConfig(subjectId);
+    if (!vocabCfg) return;
+    const maxNum = getSubjectMaxWordNum(subjectId) || 1900;
+    const rangeLabel = document.getElementById('setup-range-label');
+    if (rangeLabel) rangeLabel.textContent = `出題番号の範囲指定（1〜${maxNum}）`;
+    const rangeStartEl = document.getElementById('setup-range-start');
+    const rangeEndEl = document.getElementById('setup-range-end');
+    if (rangeStartEl && rangeEndEl) {
+      rangeStartEl.min = 1;
+      rangeStartEl.max = maxNum;
+      rangeEndEl.min = 1;
+      rangeEndEl.max = maxNum;
+      rangeStartEl.value = 1;
+      rangeEndEl.value = maxNum;
+    }
+    validateSetupRange(false);
   }
 
   function openSubjectSetup(subjectId) {
@@ -1155,8 +1533,9 @@ window.App = (function () {
     const rangeStartEl = document.getElementById('setup-range-start');
     const rangeEndEl = document.getElementById('setup-range-end');
     if (isRangeVocab) {
+      const effectiveMax = maxNum || 1900;
       const rangeLabel = document.getElementById('setup-range-label');
-      if (rangeLabel) rangeLabel.textContent = `出題番号の範囲指定（1〜${maxNum}）`;
+      if (rangeLabel) rangeLabel.textContent = `出題番号の範囲指定（1〜${effectiveMax}）`;
       const ejBtn = document.querySelector('#filter-direction-group [data-dir="ej"]');
       const jeBtn = document.querySelector('#filter-direction-group [data-dir="je"]');
       if (ejBtn) ejBtn.textContent = vocabCfg.dirButtonLabels.ej;
@@ -1164,11 +1543,11 @@ window.App = (function () {
 
       if (rangeStartEl && rangeEndEl) {
         rangeStartEl.min = 1;
-        rangeStartEl.max = maxNum;
+        rangeStartEl.max = effectiveMax;
         rangeEndEl.min = 1;
-        rangeEndEl.max = maxNum;
+        rangeEndEl.max = effectiveMax;
         rangeStartEl.value = 1;
-        rangeEndEl.value = maxNum;
+        rangeEndEl.value = effectiveMax;
         const syncRangeInput = (autoFix) => {
           unitSelect.value = 'all';
           validateSetupRange(autoFix);
@@ -1189,9 +1568,10 @@ window.App = (function () {
     // 単元変更時にもサマリーと番号範囲を連動更新
     unitSelect.onchange = function() {
       if (isRangeVocab && rangeStartEl && rangeEndEl) {
+        const curMax = getSubjectMaxWordNum(subjectId) || 1900;
         if (unitSelect.value === 'all') {
           rangeStartEl.value = 1;
-          rangeEndEl.value = maxNum;
+          rangeEndEl.value = curMax;
         } else {
           const cached = vocabCache[subjectId];
           const unitWords = cached && cached.units ? cached.units[unitSelect.value] : null;
@@ -1212,6 +1592,20 @@ window.App = (function () {
     };
     updateFilterSummary();
     UI.openModal('modal-subject-setup');
+
+    if (!isSubjectLoaded(subjectId)) {
+      return ensureSubjectLoaded(subjectId)
+        .then(() => {
+          if (selectedSubjectId === subjectId) {
+            if (isRangeVocab) applySetupVocabRangeBounds(subjectId);
+            updateFilterSummary();
+          }
+        })
+        .catch((err) => {
+          console.error('教科バンドル読み込みエラー:', subjectId, err);
+          UI.showToast('問題データの読み込みに失敗しました', 'error');
+        });
+    }
   }
 
   /**
@@ -1291,13 +1685,22 @@ window.App = (function () {
       const { start, end } = getSetupRange(selectedSubjectId);
       summaryRange.textContent = `No.${start}〜${end}`;
     }
-    const pool = getFilteredSetupPool();
-    if (summaryCount) summaryCount.textContent = pool.length + '問';
+    const subjLoading = !isSubjectLoaded(selectedSubjectId);
+    const favMapOnce = typeof Storage.getFavorites === 'function' ? Storage.getFavorites() : null;
+    const exclMapOnce = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+    const pool = subjLoading ? [] : getFilteredSetupPool({ favMap: favMapOnce, exclMap: exclMapOnce });
+    if (summaryCount) summaryCount.textContent = subjLoading ? '読み込み中...' : (pool.length + '問');
     const favDescEl = document.getElementById('setup-favorites-desc');
     if (favDescEl) {
-      const baseNonExcl = getFilteredSetupPool({ includeExcluded: false, ignoreFavoritesOnly: true });
-      const favMatchCount = baseNonExcl.filter(q => isQuestionFavorite(q.id)).length;
-      favDescEl.textContent = `この条件のお気に入り: ${favMatchCount}問（除外済みを除く）`;
+      if (subjLoading) {
+        favDescEl.textContent = 'この条件のお気に入り: 読み込み中...';
+      } else {
+        const baseNonExcl = getFilteredSetupPool({ includeExcluded: false, ignoreFavoritesOnly: true, favMap: favMapOnce, exclMap: exclMapOnce });
+        const favMatchCount = favMapOnce
+          ? baseNonExcl.filter(q => Object.prototype.hasOwnProperty.call(favMapOnce, String(q.id))).length
+          : baseNonExcl.filter(q => isQuestionFavorite(q.id)).length;
+        favDescEl.textContent = `この条件のお気に入り: ${favMatchCount}問（除外済みを除く）`;
+      }
     }
 
     const setupCountNum = document.getElementById('setup-count-num');
@@ -1312,13 +1715,21 @@ window.App = (function () {
     const requestedCount = !isNaN(rawCount)
       ? rawCount
       : (!isNaN(settingsCount) && settingsCount >= 1 ? settingsCount : 10);
-    const effectiveQuizCount = pool.length > 0 ? Math.min(pool.length, Math.max(1, requestedCount)) : 0;
-    if (summaryQuizCount) summaryQuizCount.textContent = effectiveQuizCount + '問';
+    const effectiveQuizCount = subjLoading
+      ? Math.max(1, requestedCount)
+      : (pool.length > 0 ? Math.min(pool.length, Math.max(1, requestedCount)) : 0);
+    if (summaryQuizCount) summaryQuizCount.textContent = subjLoading ? '読み込み中...' : (effectiveQuizCount + '問');
     syncSetupCountPresetButtons(requestedCount, pool.length);
 
     const startBtn = typeof document !== 'undefined' ? document.getElementById('btn-start-quiz-setup') : null;
     const emptyWarnEl = typeof document !== 'undefined' ? document.getElementById('setup-empty-warning') : null;
-    if (pool.length === 0) {
+    if (subjLoading) {
+      if (startBtn) {
+        startBtn.disabled = true;
+        if (typeof startBtn.setAttribute === 'function') startBtn.setAttribute('aria-disabled', 'true');
+      }
+      if (emptyWarnEl) emptyWarnEl.hidden = true;
+    } else if (pool.length === 0) {
       if (startBtn) {
         startBtn.disabled = true;
         if (typeof startBtn.setAttribute === 'function') startBtn.setAttribute('aria-disabled', 'true');
@@ -1326,12 +1737,12 @@ window.App = (function () {
       if (emptyWarnEl) {
         const isFavOnly = getSetupFavoritesOnlyState();
         if (isFavOnly) {
-          const favBeforeExcl = getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: false });
+          const favBeforeExcl = getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: false, favMap: favMapOnce, exclMap: exclMapOnce });
           emptyWarnEl.textContent = favBeforeExcl.length > 0
             ? 'お気に入り問題がすべて出題除外されています。問題一覧から除外設定を確認してください。'
             : 'お気に入り登録された問題が条件内にありません。お気に入り解除または条件を変更してください。';
         } else {
-          const allMatching = getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: true });
+          const allMatching = getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: true, favMap: favMapOnce, exclMap: exclMapOnce });
           emptyWarnEl.textContent = allMatching.length > 0
             ? '条件内の問題がすべて出題除外されています。問題一覧から除外設定を変更してください。'
             : '条件に一致する問題がありません。単元・難易度・タイプ等の条件を変更してください。';
@@ -1352,7 +1763,9 @@ window.App = (function () {
       const subj = subjects.find(s => s.id === selectedSubjectId);
       const unitSelectEl = document.getElementById('setup-unit');
       const unitId = unitSelectEl ? unitSelectEl.value : 'all';
-      const unitStatsMap = typeof Storage.getUnitStats === 'function' ? Storage.getUnitStats(allQuestions) : {};
+      const unitStatsMap = typeof Storage.getUnitStats === 'function'
+        ? Storage.getUnitStats(allQuestions, effectiveUnitTotalsMap)
+        : {};
       let hintLabel = '単元';
       let attempts = 0;
       let correct = 0;
@@ -1373,7 +1786,10 @@ window.App = (function () {
           rate = ust.rate;
           completionRate = Number.isFinite(ust.completionRate) ? ust.completionRate : 0;
         } else {
-          totalQuestions = allQuestions.filter(q => q.subjectId === selectedSubjectId && q.unitId === unitId).length;
+          const subjPool = questionsBySubject.get(selectedSubjectId) || [];
+          totalQuestions = subjLoading && manifestData && manifestData.unitTotals
+            ? (manifestData.unitTotals[unitId] || 0)
+            : subjPool.filter(q => q.unitId === unitId).length;
         }
       } else {
         hintLabel = '全単元';
@@ -1388,7 +1804,9 @@ window.App = (function () {
           }
         }
         if (totalQuestions === 0) {
-          totalQuestions = allQuestions.filter(q => q.subjectId === selectedSubjectId).length;
+          totalQuestions = subjLoading && manifestData && manifestData.subjectCounts
+            ? (manifestData.subjectCounts[selectedSubjectId] || 0)
+            : (questionsBySubject.get(selectedSubjectId) || []).length;
         }
         rate = attempts > 0 ? Math.round((correct / attempts) * 100) : null;
         completionRate = totalQuestions > 0 ? Math.min(100, Math.round((answeredQuestions / totalQuestions) * 100)) : 0;
@@ -1396,23 +1814,24 @@ window.App = (function () {
 
       const safeRateText = rate !== null && Number.isFinite(rate) ? (rate + '%') : '—（未学習）';
       const safeCompRate = Number.isFinite(completionRate) ? Math.min(100, Math.max(0, completionRate)) : 0;
+      const setupCompVis = getCompletionVisual(safeCompRate);
       const color = subj ? getCategoryColor(subj.category) : 'var(--accent-solid)';
       unitStatsHint.innerHTML =
         '<div class="setup-unit-stats-row">' +
           '<span class="setup-unit-stats-title">' + escapeHtml(hintLabel) + '</span>' +
           '<span class="setup-unit-stats-metrics">' +
             '<span>正答率: <strong>' + safeRateText + '</strong></span>' +
-            '<span>完了率: <strong>' + safeCompRate + '%</strong>（' + answeredQuestions + '/' + totalQuestions + '問）</span>' +
+            '<span class="setup-unit-comp ' + setupCompVis.stateClass + '">' + iconSvg(setupCompVis.iconName) + ' 完了率: <strong>' + setupCompVis.pct + '%</strong>（' + answeredQuestions + '/' + totalQuestions + '問）</span>' +
           '</span>' +
         '</div>' +
         '<div class="unit-progress-bar" aria-hidden="true">' +
-          '<div class="unit-progress-fill" style="width:' + safeCompRate + '%;background:' + color + '"></div>' +
+          '<div class="unit-progress-fill" style="width:' + setupCompVis.pct + '%;background:' + color + '"></div>' +
         '</div>';
     }
   }
 
   // === クイズエンジン ===
-  function startQuizFromSetup() {
+  function _startQuizFromSetupSync() {
     validateSetupRange(true);
     const unitEl = document.getElementById('setup-unit');
     const unitId = unitEl ? unitEl.value : 'all';
@@ -1449,7 +1868,20 @@ window.App = (function () {
       ? 'all'
       : ALL_QUIZ_TYPES.filter(t => quizTypeFilters.has(t));
     UI.closeModal('modal-subject-setup');
-    startQuiz(selectedSubjectId, unitId, typeArg, difficultyFilter, extraOpts, selectedCount);
+    return startQuiz(selectedSubjectId, unitId, typeArg, difficultyFilter, extraOpts, selectedCount);
+  }
+
+  function startQuizFromSetup() {
+    if (!isSubjectLoaded(selectedSubjectId)) {
+      const targetSid = selectedSubjectId;
+      return ensureSubjectLoaded(targetSid)
+        .then(() => {
+          if (getVocabBookConfig(targetSid)) applySetupVocabRangeBounds(targetSid);
+          return _startQuizFromSetupSync();
+        })
+        .catch(() => UI.showToast('問題データの読み込みに失敗しました', 'error'));
+    }
+    return _startQuizFromSetupSync();
   }
 
   function openQuestionList() {
@@ -1472,10 +1904,35 @@ window.App = (function () {
     qlistUnitFilter = 'all';
     qlistCurrentLimit = 200;
     qlistCollapsedUnits.clear();
+    qlistGroupRenderCache.clear();
     const unitFilterEl = typeof document !== 'undefined' ? document.getElementById('qlist-unit-filter') : null;
     if (unitFilterEl) unitFilterEl.value = 'all';
     const container = document.getElementById('qlist-container');
     if (container && typeof container.scrollTop === 'number') container.scrollTop = 0;
+
+    if (!isSubjectLoaded(selectedSubjectId)) {
+      const statsEl = document.getElementById('qlist-stats');
+      if (statsEl) statsEl.textContent = '読み込み中...';
+      if (container) {
+        container.innerHTML =
+          '<div class="perf-skeleton-list" aria-busy="true" aria-label="問題一覧を読み込み中">' +
+            '<div class="card perf-skeleton-card"></div>' +
+            '<div class="card perf-skeleton-card"></div>' +
+            '<div class="card perf-skeleton-card"></div>' +
+          '</div>';
+      }
+      UI.openModal('modal-question-list');
+      const targetSid = selectedSubjectId;
+      return ensureSubjectLoaded(targetSid)
+        .then(() => {
+          if (selectedSubjectId === targetSid) {
+            renderQuestionList(null, 200);
+          }
+        })
+        .catch(() => {
+          if (container) container.innerHTML = '<p class="text-muted" style="text-align:center;padding:20px">問題の読み込みに失敗しました</p>';
+        });
+    }
 
     renderQuestionList(null, 200);
     UI.openModal('modal-question-list');
@@ -1579,6 +2036,14 @@ window.App = (function () {
     const groupEl = btnEl && typeof btnEl.closest === 'function' ? btnEl.closest('.qlist-unit-group') : null;
     const bodyEl = groupEl && typeof groupEl.querySelector === 'function' ? groupEl.querySelector('.qlist-unit-body') : null;
     if (btnEl && groupEl && bodyEl) {
+      if (isExpanded && qlistGroupRenderCache.has(unitId)) {
+        const cached = qlistGroupRenderCache.get(unitId);
+        const favMap = typeof Storage.getFavorites === 'function' ? Storage.getFavorites() : null;
+        const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+        bodyEl.innerHTML = cached.items.map((q, localIdx) => renderQuestionCardHtml(q, cached.startIdx + localIdx, favMap, exclMap)).join('');
+        qlistGroupRenderCache.delete(unitId);
+        if (typeof bodyEl.removeAttribute === 'function') bodyEl.removeAttribute('data-qlist-lazy');
+      }
       if (typeof btnEl.setAttribute === 'function') {
         btnEl.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
       }
@@ -1792,13 +2257,14 @@ window.App = (function () {
     });
   }
 
-  function renderQuestionCardHtml(q, idx) {
+  function renderQuestionCardHtml(q, idx, favMap, exclMap) {
     let ansText = escapeHtml(q.answer);
     if (q.type === '選択' && q.choices) {
       ansText = escapeHtml(q.answer) + ' <span style="font-size:0.8rem;color:var(--text-muted)">（他: ' + escapeHtml(q.choices.filter(c => c !== q.answer).join(', ')) + '）</span>';
     }
-    const isFav = isQuestionFavorite(q.id);
-    const isExcl = isQuestionExcluded(q.id);
+    const qidStr = String(q.id || '');
+    const isFav = favMap ? Object.prototype.hasOwnProperty.call(favMap, qidStr) : isQuestionFavorite(q.id);
+    const isExcl = exclMap ? Object.prototype.hasOwnProperty.call(exclMap, qidStr) : isQuestionExcluded(q.id);
     const safeQid = escapeAttr(q.id);
     const favBtn = `<button type="button" class="btn-qlist-action btn-qlist-favorite${isFav ? ' is-active' : ''}" aria-pressed="${isFav ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionFavorite('${safeQid}')" title="${isFav ? 'お気に入り解除' : 'お気に入りに登録'}">${isFav ? iconSvg('star', 'ui-icon--filled') : iconSvg('star')}</button>`;
     const exclBtn = `<button type="button" class="btn-qlist-action btn-qlist-exclude${isExcl ? ' is-active' : ''}" aria-pressed="${isExcl ? 'true' : 'false'}" onclick="event.stopPropagation();App.toggleQuestionExclude('${safeQid}')" title="${isExcl ? '出題除外を解除' : '出題から除外'}">${iconText('ban', isExcl ? '除外解除' : '除外')}</button>`;
@@ -1818,7 +2284,7 @@ window.App = (function () {
     return `<div class="qlist-item ${extraClasses}" data-qid="${safeQid}">
         <div class="qlist-item-header">
           <div class="qlist-header-meta">
-            <span class="qlist-type-badge">${q.type}</span>
+            ${renderTypeBadgeHtml(q.type)}
             ${metaBadge}
             ${exclBadge}
           </div>
@@ -1839,15 +2305,25 @@ window.App = (function () {
   function renderQuestionList(pool, limit) {
     const effectiveLimit = (typeof limit === 'number' && limit > 0) ? limit : qlistCurrentLimit;
     qlistCurrentLimit = effectiveLimit;
-    const basePool = pool || getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: true });
+    const favMap = typeof Storage.getFavorites === 'function' ? Storage.getFavorites() : null;
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+    const hasFav = (id) => (favMap ? Object.prototype.hasOwnProperty.call(favMap, String(id)) : isQuestionFavorite(id));
+    const hasExcl = (id) => (exclMap ? Object.prototype.hasOwnProperty.call(exclMap, String(id)) : isQuestionExcluded(id));
+
+    const basePool = pool || getFilteredSetupPool({ includeExcluded: true, ignoreFavoritesOnly: true, favMap, exclMap });
 
     const allBaseGroups = groupQuestionsByUnit(basePool);
     const unitScopedBase = (qlistUnitFilter && qlistUnitFilter !== 'all')
       ? ((allBaseGroups.find(g => g.unitId === qlistUnitFilter) || {}).items || [])
       : basePool;
     const allCount = unitScopedBase.length;
-    const favCount = unitScopedBase.filter(q => isQuestionFavorite(q.id)).length;
-    const exclCount = unitScopedBase.filter(q => isQuestionExcluded(q.id)).length;
+    let favCount = 0;
+    let exclCount = 0;
+    for (let i = 0; i < unitScopedBase.length; i++) {
+      const qid = unitScopedBase[i].id;
+      if (hasFav(qid)) favCount++;
+      if (hasExcl(qid)) exclCount++;
+    }
 
     const filterBar = typeof document !== 'undefined' ? document.getElementById('qlist-filter-bar') : null;
     if (filterBar && typeof filterBar.querySelectorAll === 'function') {
@@ -1869,9 +2345,9 @@ window.App = (function () {
 
     let modePool = basePool;
     if (qlistFilterMode === 'favorites') {
-      modePool = basePool.filter(q => isQuestionFavorite(q.id));
+      modePool = basePool.filter(q => hasFav(q.id));
     } else if (qlistFilterMode === 'excluded') {
-      modePool = basePool.filter(q => isQuestionExcluded(q.id));
+      modePool = basePool.filter(q => hasExcl(q.id));
     }
 
     const allModeGroups = groupQuestionsByUnit(modePool);
@@ -1894,6 +2370,7 @@ window.App = (function () {
     const prevScrollTop = typeof container.scrollTop === 'number' ? container.scrollTop : 0;
     hideActiveQlistAnswer();
     bindQlistHoldReveal(container);
+    qlistGroupRenderCache.clear();
 
     if (displayPool.length === 0) {
       qlistVisibleUnitIds = [];
@@ -1910,12 +2387,19 @@ window.App = (function () {
         if (remaining <= 0) break;
         const sliceItems = g.items.slice(0, remaining);
         remaining -= sliceItems.length;
+        let gFavCount = 0;
+        let gExclCount = 0;
+        for (let i = 0; i < g.items.length; i++) {
+          const qid = g.items[i].id;
+          if (hasFav(qid)) gFavCount++;
+          if (hasExcl(qid)) gExclCount++;
+        }
         visibleGroups.push({
           unitId: g.unitId,
           unitName: g.unitName,
           totalCount: g.items.length,
-          favCount: g.items.filter(q => isQuestionFavorite(q.id)).length,
-          exclCount: g.items.filter(q => isQuestionExcluded(q.id)).length,
+          favCount: gFavCount,
+          exclCount: gExclCount,
           items: sliceItems,
           startIdx: globalIdx
         });
@@ -1939,7 +2423,14 @@ window.App = (function () {
         const exclUnitBadge = vg.exclCount > 0
           ? `<span class="qlist-unit-excl-badge" title="除外済み">${iconText('ban', String(vg.exclCount))}</span>`
           : '';
-        const cardsHtml = vg.items.map((q, localIdx) => renderQuestionCardHtml(q, vg.startIdx + localIdx)).join('');
+
+        // 閉じている単元の重いカードDOM生成は開くまで遅延する
+        let cardsHtml = '';
+        if (isCollapsed) {
+          qlistGroupRenderCache.set(vg.unitId, { items: vg.items, startIdx: vg.startIdx });
+        } else {
+          cardsHtml = vg.items.map((q, localIdx) => renderQuestionCardHtml(q, vg.startIdx + localIdx, favMap, exclMap)).join('');
+        }
 
         return `<section class="qlist-unit-group${isCollapsed ? ' is-collapsed' : ''}" data-unit-id="${safeUnitId}">
           <button type="button" class="qlist-unit-header" data-unit-id="${safeUnitId}" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-controls="${unitBodyId}" onclick="App.toggleQlistUnit('${safeUnitId}', this)">
@@ -1951,7 +2442,7 @@ window.App = (function () {
               ${exclUnitBadge}
             </span>
           </button>
-          <div class="qlist-unit-body" id="${unitBodyId}"${isCollapsed ? ' hidden' : ''}>
+          <div class="qlist-unit-body" id="${unitBodyId}"${isCollapsed ? ' data-qlist-lazy="1" hidden' : ''}>
             ${cardsHtml}
           </div>
         </section>`;
@@ -1984,7 +2475,7 @@ window.App = (function () {
 
   async function deleteQuestion(questionId) {
     if (!questionId) return;
-    const q = allQuestions.find(qItem => qItem.id === questionId);
+    const q = questionById.get(questionId) || allQuestions.find(qItem => qItem.id === questionId);
     const qText = q ? q.question.substring(0, 40) + (q.question.length > 40 ? '...' : '') : questionId;
     UI.confirm('「' + qText + '」を削除しますか？', async () => {
       const customQs = Storage.getCustomQuestions();
@@ -1995,15 +2486,14 @@ window.App = (function () {
       }
       // ローカルサーバー削除
       try { await fetch('/api/questions/' + encodeURIComponent(questionId), { method: 'DELETE' }); } catch(e) {}
-      allQuestions = allQuestions.filter(qItem => qItem.id !== questionId);
+      removeQuestionFromIndex(questionId);
+      rebuildEffectiveUnitTotals();
       Storage.removeWrongAnswer(questionId);
       if (typeof Storage.removeSrsEntry === 'function') Storage.removeSrsEntry(questionId);
       if (typeof Storage.setFavorite === 'function') Storage.setFavorite(questionId, false);
       if (typeof Storage.setExcluded === 'function') Storage.setExcluded(questionId, false);
       updateWrongCountUI();
-      if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
-        window.Reference.setData(referenceData, () => allQuestions);
-      }
+      syncReferenceContext();
       UI.showToast('問題を削除しました', 'success');
       renderQuestionList(null);
       renderSubjects();
@@ -2057,8 +2547,8 @@ window.App = (function () {
     return shuffleArray(injected.concat(filled));
   }
 
-  function startQuiz(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount) {
-    let pool = allQuestions.filter(q => q.subjectId === subjectId);
+  function _startQuizSync(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount) {
+    let pool = (questionsBySubject.get(subjectId) || []).slice();
     const vocabCfg = getVocabBookConfig(subjectId);
     if (vocabCfg && extraOpts) {
       if (extraOpts.range) {
@@ -2074,16 +2564,23 @@ window.App = (function () {
     const typeSet = normalizeTypeFilters(typeFilter);
     if (typeSet) pool = pool.filter(q => typeSet.has(q.type));
 
+    const favMap = typeof Storage.getFavorites === 'function' ? Storage.getFavorites() : null;
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+
     const rawMatchCount = pool.length;
     if (extraOpts && extraOpts.favoritesOnly) {
-      pool = pool.filter(q => isQuestionFavorite(q.id));
+      pool = favMap
+        ? pool.filter(q => Object.prototype.hasOwnProperty.call(favMap, String(q.id)))
+        : pool.filter(q => isQuestionFavorite(q.id));
       if (pool.length === 0) {
         UI.showToast(rawMatchCount > 0 ? 'お気に入り問題がありません' : '該当する問題がありません', 'info');
         return;
       }
     }
     const beforeExclCount = pool.length;
-    pool = pool.filter(q => !isQuestionExcluded(q.id));
+    pool = exclMap
+      ? pool.filter(q => !Object.prototype.hasOwnProperty.call(exclMap, String(q.id)))
+      : pool.filter(q => !isQuestionExcluded(q.id));
     if (pool.length === 0) {
       UI.showToast(beforeExclCount > 0 ? '出題除外されていない問題がありません' : '該当する問題がありません', 'warning');
       return;
@@ -2120,14 +2617,29 @@ window.App = (function () {
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
-  function startFavoriteQuiz(subjectId) {
-    if (!subjectId) return false;
-    const subjFavs = allQuestions.filter(q => q.subjectId === subjectId && isQuestionFavorite(q.id));
+  function startQuiz(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount) {
+    if (!isSubjectLoaded(subjectId)) {
+      return ensureSubjectLoaded(subjectId)
+        .then(() => _startQuizSync(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount))
+        .catch(() => UI.showToast('問題データの読み込みに失敗しました', 'error'));
+    }
+    return _startQuizSync(subjectId, unitId, typeFilter, diffFilter, extraOpts, questionCount);
+  }
+
+  function _startFavoriteQuizSync(subjectId) {
+    const subjPool = questionsBySubject.get(subjectId) || [];
+    const favMap = typeof Storage.getFavorites === 'function' ? Storage.getFavorites() : null;
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+    const subjFavs = favMap
+      ? subjPool.filter(q => Object.prototype.hasOwnProperty.call(favMap, String(q.id)))
+      : subjPool.filter(q => isQuestionFavorite(q.id));
     if (subjFavs.length === 0) {
       UI.showToast('お気に入り問題がありません', 'info');
       return false;
     }
-    const pool = subjFavs.filter(q => !isQuestionExcluded(q.id));
+    const pool = exclMap
+      ? subjFavs.filter(q => !Object.prototype.hasOwnProperty.call(exclMap, String(q.id)))
+      : subjFavs.filter(q => !isQuestionExcluded(q.id));
     if (pool.length === 0) {
       UI.showToast('出題除外されていないお気に入り問題がありません', 'warning');
       return false;
@@ -2156,29 +2668,38 @@ window.App = (function () {
     return true;
   }
 
-  function startReferenceQuiz(refIdOrItem) {
-    const refItems = (referenceData && Array.isArray(referenceData.items) && referenceData.items.length > 0)
-      ? referenceData.items
-      : ((typeof window !== 'undefined' && window.Reference && typeof window.Reference.getAllItems === 'function')
-          ? window.Reference.getAllItems()
-          : []);
-    const refItem = (refIdOrItem && typeof refIdOrItem === 'object')
-      ? refIdOrItem
-      : refItems.find(it => it && it.id === refIdOrItem);
-
-    if (!refItem || !Array.isArray(refItem.questionIds) || refItem.questionIds.length === 0) {
-      UI.showToast('関連する問題が見つかりません', 'warning');
-      return false;
+  function startFavoriteQuiz(subjectId) {
+    if (!subjectId) return false;
+    if (!isSubjectLoaded(subjectId)) {
+      return ensureSubjectLoaded(subjectId)
+        .then(() => _startFavoriteQuizSync(subjectId))
+        .catch(() => {
+          UI.showToast('問題データの読み込みに失敗しました', 'error');
+          return false;
+        });
     }
+    return _startFavoriteQuizSync(subjectId);
+  }
 
-    const idSet = new Set(refItem.questionIds.filter(Boolean));
-    const matchedPool = allQuestions.filter(q => q && q.id && idSet.has(q.id));
+  function _startReferenceQuizSync(refItem) {
+    const matchedPool = [];
+    const seenIds = new Set();
+    for (let i = 0; i < refItem.questionIds.length; i++) {
+      const qid = refItem.questionIds[i];
+      if (!qid || seenIds.has(qid)) continue;
+      seenIds.add(qid);
+      const q = questionById.get(qid);
+      if (q) matchedPool.push(q);
+    }
     if (matchedPool.length === 0) {
       UI.showToast('関連する問題が見つかりません', 'warning');
       return false;
     }
 
-    const activePool = matchedPool.filter(q => !isQuestionExcluded(q.id));
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+    const activePool = exclMap
+      ? matchedPool.filter(q => !Object.prototype.hasOwnProperty.call(exclMap, String(q.id)))
+      : matchedPool.filter(q => !isQuestionExcluded(q.id));
     if (activePool.length === 0) {
       UI.showToast('この単元の関連問題はすべて出題除外されています', 'warning');
       return false;
@@ -2212,16 +2733,124 @@ window.App = (function () {
     return true;
   }
 
+  function startReferenceQuiz(refIdOrItem) {
+    const refItems = (referenceData && Array.isArray(referenceData.items) && referenceData.items.length > 0)
+      ? referenceData.items
+      : ((typeof window !== 'undefined' && window.Reference && typeof window.Reference.getAllItems === 'function')
+          ? window.Reference.getAllItems()
+          : []);
+    const refItem = (refIdOrItem && typeof refIdOrItem === 'object')
+      ? refIdOrItem
+      : refItems.find(it => it && it.id === refIdOrItem);
+
+    if (!refItem || !Array.isArray(refItem.questionIds) || refItem.questionIds.length === 0) {
+      UI.showToast('関連する問題が見つかりません', 'warning');
+      return false;
+    }
+
+    if (manifestMode && !allSubjectsLoaded) {
+      let neededSubjectIds = Array.isArray(refItem.subjectIds) && refItem.subjectIds.length > 0
+        ? refItem.subjectIds.filter(Boolean)
+        : [];
+      if (neededSubjectIds.length === 0) {
+        const sidSet = new Set();
+        for (let i = 0; i < refItem.questionIds.length; i++) {
+          const sid = resolveSubjectIdFromQuestionId(refItem.questionIds[i]);
+          if (sid) sidSet.add(sid);
+        }
+        neededSubjectIds = Array.from(sidSet);
+      }
+      if (neededSubjectIds.length > 0) {
+        if (!areSubjectsLoaded(neededSubjectIds)) {
+          return ensureSubjectsLoaded(neededSubjectIds)
+            .then(() => _startReferenceQuizSync(refItem))
+            .catch(() => {
+              UI.showToast('関連問題の読み込みに失敗しました', 'error');
+              return false;
+            });
+        }
+      } else {
+        return ensureAllSubjectsLoaded()
+          .then(() => _startReferenceQuizSync(refItem))
+          .catch(() => {
+            UI.showToast('関連問題の読み込みに失敗しました', 'error');
+            return false;
+          });
+      }
+    }
+
+    return _startReferenceQuizSync(refItem);
+  }
+
   function openQuickStartModal() {
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : {};
+    if (manifestMode && !allSubjectsLoaded) {
+      const totalManifest = (manifestData && Number(manifestData.totalQuestions)) || 0;
+      const customExtraCount = Array.from(customQuestionIds).length;
+      const grandTotal = totalManifest + customExtraCount;
+      if (grandTotal === 0) { UI.showToast('問題がありません', 'warning'); return; }
+
+      const excludedBySubject = Object.create(null);
+      let totalExcluded = 0;
+      const exclIds = Object.keys(exclMap);
+      for (let i = 0; i < exclIds.length; i++) {
+        const qid = exclIds[i];
+        const sid = resolveSubjectIdFromQuestionId(qid);
+        if (sid) {
+          excludedBySubject[sid] = (excludedBySubject[sid] || 0) + 1;
+          totalExcluded++;
+        }
+      }
+      if (grandTotal - totalExcluded <= 0) {
+        UI.showToast('出題除外されていない問題がありません', 'warning');
+        return;
+      }
+
+      const customBySubject = Object.create(null);
+      customQuestionIds.forEach(cqid => {
+        const cq = questionById.get(cqid);
+        if (cq && cq.subjectId) {
+          customBySubject[cq.subjectId] = (customBySubject[cq.subjectId] || 0) + 1;
+        }
+      });
+
+      const grid = document.getElementById('quick-start-subjects');
+      grid.innerHTML = subjects.map(s => {
+        const color = getCategoryColor(s.category);
+        const emoji = getCategoryEmoji(s.category);
+        let qCount = 0;
+        if (isSubjectLoaded(s.id)) {
+          const list = questionsBySubject.get(s.id) || [];
+          for (let i = 0; i < list.length; i++) {
+            if (!Object.prototype.hasOwnProperty.call(exclMap, String(list[i].id))) qCount++;
+          }
+        } else {
+          const base = (manifestData && manifestData.subjectCounts && manifestData.subjectCounts[s.id]) || 0;
+          qCount = Math.max(0, base + (customBySubject[s.id] || 0) - (excludedBySubject[s.id] || 0));
+        }
+        if (qCount === 0) return '';
+        return '<button class="card quick-start-subject-btn" style="padding:12px;text-align:center;cursor:pointer;--subject-color:' + color + '" onclick="App.quickStartSubject(\'' + s.id + '\')">' +
+          '<div style="font-size:1.2rem;margin-bottom:4px">' + emoji + '</div>' +
+          '<div style="font-weight:600;font-size:.85rem">' + s.name + '</div>' +
+          '<div class="text-muted" style="font-size:.7rem">' + qCount + '問</div></button>';
+      }).filter(Boolean).join('');
+      UI.openModal('modal-quick-start');
+      return;
+    }
+
     if (allQuestions.length === 0) { UI.showToast('問題がありません', 'warning'); return; }
-    const activeTotal = allQuestions.filter(q => !isQuestionExcluded(q.id)).length;
+    const activeTotal = allQuestions.filter(q => !Object.prototype.hasOwnProperty.call(exclMap, String(q.id))).length;
     if (activeTotal === 0) { UI.showToast('出題除外されていない問題がありません', 'warning'); return; }
     // 教科一覧を生成
     const grid = document.getElementById('quick-start-subjects');
     grid.innerHTML = subjects.map(s => {
       const color = getCategoryColor(s.category);
       const emoji = getCategoryEmoji(s.category);
-      const qCount = allQuestions.filter(q => q.subjectId === s.id && !isQuestionExcluded(q.id)).length;
+      const subjList = questionsBySubject.get(s.id) || [];
+      let qCount = 0;
+      for (let i = 0; i < subjList.length; i++) {
+        if (!Object.prototype.hasOwnProperty.call(exclMap, String(subjList[i].id))) qCount++;
+      }
       if (qCount === 0) return '';
       return '<button class="card quick-start-subject-btn" style="padding:12px;text-align:center;cursor:pointer;--subject-color:' + color + '" onclick="App.quickStartSubject(\'' + s.id + '\')">' +
         '<div style="font-size:1.2rem;margin-bottom:4px">' + emoji + '</div>' +
@@ -2231,10 +2860,12 @@ window.App = (function () {
     UI.openModal('modal-quick-start');
   }
 
-  function quickStartMixed() {
-    UI.closeModal('modal-quick-start');
+  function _quickStartMixedSync() {
     if (allQuestions.length === 0) { UI.showToast('問題がありません', 'warning'); return; }
-    const pool = allQuestions.filter(q => !isQuestionExcluded(q.id));
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+    const pool = exclMap
+      ? allQuestions.filter(q => !Object.prototype.hasOwnProperty.call(exclMap, String(q.id)))
+      : allQuestions.filter(q => !isQuestionExcluded(q.id));
     if (pool.length === 0) { UI.showToast('出題除外されていない問題がありません', 'warning'); return; }
     const settings = Storage.getSettings() || {};
     const count = Math.min(pool.length, Math.max(1, parseInt(settings.questionCount, 10) || 10));
@@ -2247,11 +2878,23 @@ window.App = (function () {
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
-  function quickStartSubject(subjectId) {
+  function quickStartMixed() {
     UI.closeModal('modal-quick-start');
-    const subjectPool = allQuestions.filter(q => q.subjectId === subjectId);
+    if (manifestMode && !allSubjectsLoaded) {
+      return ensureAllSubjectsLoaded()
+        .then(() => _quickStartMixedSync())
+        .catch(() => UI.showToast('問題データの読み込みに失敗しました', 'error'));
+    }
+    return _quickStartMixedSync();
+  }
+
+  function _quickStartSubjectSync(subjectId) {
+    const subjectPool = questionsBySubject.get(subjectId) || [];
     if (subjectPool.length === 0) { UI.showToast('この教科の問題がありません', 'warning'); return; }
-    const pool = subjectPool.filter(q => !isQuestionExcluded(q.id));
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : null;
+    const pool = exclMap
+      ? subjectPool.filter(q => !Object.prototype.hasOwnProperty.call(exclMap, String(q.id)))
+      : subjectPool.filter(q => !isQuestionExcluded(q.id));
     if (pool.length === 0) { UI.showToast('出題除外されていない問題がありません', 'warning'); return; }
     const settings = Storage.getSettings() || {};
     const count = Math.min(pool.length, Math.max(1, parseInt(settings.questionCount, 10) || 10));
@@ -2265,16 +2908,36 @@ window.App = (function () {
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
   }
 
+  function quickStartSubject(subjectId) {
+    UI.closeModal('modal-quick-start');
+    if (!isSubjectLoaded(subjectId)) {
+      return ensureSubjectLoaded(subjectId)
+        .then(() => _quickStartSubjectSync(subjectId))
+        .catch(() => UI.showToast('問題データの読み込みに失敗しました', 'error'));
+    }
+    return _quickStartSubjectSync(subjectId);
+  }
+
   // === 間違い復習（教科別） ===
   function openWrongReviewModal() {
-    const validSet = allQuestions.length > 0 ? getValidQuestionIdSet() : null;
-    if (validSet && typeof Storage.pruneOrphanWrongAnswers === 'function') {
-      Storage.pruneOrphanWrongAnswers(validSet);
+    if (allSubjectsLoaded && allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+      Storage.pruneOrphanWrongAnswers(validQuestionIdSet);
     }
-    const rawWrongIds = (validSet && typeof Storage.getValidWrongQuestionIds === 'function')
-      ? Storage.getValidWrongQuestionIds(validSet)
-      : Storage.getWrongQuestionIds();
-    const wrongIds = rawWrongIds.filter(id => !isQuestionExcluded(id));
+    const wrongAnswers = Storage.getWrongAnswers();
+    let rawWrongIds;
+    if (allSubjectsLoaded && allQuestions.length > 0 && typeof Storage.getValidWrongQuestionIds === 'function') {
+      rawWrongIds = Storage.getValidWrongQuestionIds(validQuestionIdSet);
+    } else if (manifestMode) {
+      rawWrongIds = Storage.getWrongQuestionIds().filter(id => {
+        if (questionById.has(id)) return true;
+        const sid = resolveSubjectIdFromQuestionId(id) || (wrongAnswers[id] && wrongAnswers[id].subjectId) || '';
+        return Boolean(sid && !loadedSubjects.has(sid));
+      });
+    } else {
+      rawWrongIds = Storage.getWrongQuestionIds();
+    }
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : {};
+    const wrongIds = rawWrongIds.filter(id => !Object.prototype.hasOwnProperty.call(exclMap, String(id)));
     updateWrongCountUI();
     if (wrongIds.length === 0) {
       UI.showToast(rawWrongIds.length > 0 ? '出題除外されていない間違い問題がありません' : '間違えた問題はありません', 'info');
@@ -2283,12 +2946,11 @@ window.App = (function () {
     const list = document.getElementById('wrong-review-list');
     if (!list) return;
     // 教科ごとに間違い数を集計（存在する有効問題のみ）
-    const wrongAnswers = Storage.getWrongAnswers();
     const subjectCounts = {};
     wrongIds.forEach(id => {
       const w = wrongAnswers[id];
-      const qObj = allQuestions.find(q => q.id === id);
-      const sid = (qObj && qObj.subjectId) || (w && w.subjectId) || 'unknown';
+      const qObj = questionById.get(id);
+      const sid = (qObj && qObj.subjectId) || resolveSubjectIdFromQuestionId(id) || (w && w.subjectId) || 'unknown';
       subjectCounts[sid] = (subjectCounts[sid] || 0) + 1;
     });
     const subjectMap = {};
@@ -2313,13 +2975,15 @@ window.App = (function () {
     UI.openModal('modal-wrong-review');
   }
 
-  function startWrongReview(subjectId) {
-    UI.closeModal('modal-wrong-review');
-    const wrongIds = subjectId ? Storage.getWrongQuestionIds(subjectId) : Storage.getWrongQuestionIds();
-    if (wrongIds.length === 0) { UI.showToast('間違えた問題はありません', 'info'); return; }
-    const activeWrongIds = wrongIds.filter(id => !isQuestionExcluded(id));
-    if (activeWrongIds.length === 0) { UI.showToast('出題除外されていない問題がありません', 'warning'); return; }
-    const pool = allQuestions.filter(q => activeWrongIds.includes(q.id));
+  function _startWrongReviewSync(subjectId, activeWrongIds) {
+    const ids = Array.isArray(activeWrongIds)
+      ? activeWrongIds
+      : (subjectId ? Storage.getWrongQuestionIds(subjectId) : Storage.getWrongQuestionIds()).filter(id => !isQuestionExcluded(id));
+    const pool = [];
+    for (let i = 0; i < ids.length; i++) {
+      const q = questionById.get(ids[i]);
+      if (q) pool.push(q);
+    }
     if (pool.length === 0) { UI.showToast('該当する問題が見つかりません', 'warning'); return; }
     const shuffled = shuffleArray(pool);
     currentQuiz = { questions: shuffled, currentIndex: 0, answers: [], subjectId: subjectId || 'review', config: {} };
@@ -2328,6 +2992,49 @@ window.App = (function () {
     document.getElementById('quiz-unit-name').textContent = shuffled.length + '問';
     UI.setQuizActive(true);
     UI.navigateTo('quiz', { onEnter: () => renderQuestion() });
+  }
+
+  function startWrongReview(subjectId) {
+    UI.closeModal('modal-wrong-review');
+    const wrongIds = subjectId ? Storage.getWrongQuestionIds(subjectId) : Storage.getWrongQuestionIds();
+    if (wrongIds.length === 0) { UI.showToast('間違えた問題はありません', 'info'); return; }
+    const exclMap = typeof Storage.getExcluded === 'function' ? Storage.getExcluded() : {};
+    const activeWrongIds = wrongIds.filter(id => !Object.prototype.hasOwnProperty.call(exclMap, String(id)));
+    if (activeWrongIds.length === 0) { UI.showToast('出題除外されていない問題がありません', 'warning'); return; }
+
+    if (manifestMode && !allSubjectsLoaded) {
+      if (subjectId) {
+        if (!isSubjectLoaded(subjectId)) {
+          return ensureSubjectLoaded(subjectId)
+            .then(() => _startWrongReviewSync(subjectId, activeWrongIds))
+            .catch(() => UI.showToast('問題データの読み込みに失敗しました', 'error'));
+        }
+      } else {
+        const wrongAnswers = Storage.getWrongAnswers();
+        const neededSet = new Set();
+        let hasUnknown = false;
+        for (let i = 0; i < activeWrongIds.length; i++) {
+          const id = activeWrongIds[i];
+          if (questionById.has(id)) continue;
+          const sid = resolveSubjectIdFromQuestionId(id) || (wrongAnswers[id] && wrongAnswers[id].subjectId) || '';
+          if (sid) neededSet.add(sid);
+          else hasUnknown = true;
+        }
+        const needed = Array.from(neededSet);
+        if (hasUnknown) {
+          return ensureAllSubjectsLoaded()
+            .then(() => _startWrongReviewSync(subjectId, activeWrongIds))
+            .catch(() => UI.showToast('問題データの読み込みに失敗しました', 'error'));
+        }
+        if (needed.length > 0 && !areSubjectsLoaded(needed)) {
+          return ensureSubjectsLoaded(needed)
+            .then(() => _startWrongReviewSync(subjectId, activeWrongIds))
+            .catch(() => UI.showToast('問題データの読み込みに失敗しました', 'error'));
+        }
+      }
+    }
+
+    return _startWrongReviewSync(subjectId, activeWrongIds);
   }
 
   function syncQuizMetaToggleButtons(questionId) {
@@ -2467,7 +3174,9 @@ window.App = (function () {
     document.getElementById('quiz-feedback').classList.add('hidden');
     document.getElementById('quiz-actions').classList.add('hidden');
     const area = document.getElementById('quiz-area');
-    const typeLabel = { '選択': '選択問題', '記述': '記述問題', '○×': '○×問題' };
+    const typeMeta = getQuestionTypeMeta(q.type);
+    const typeClassAttr = typeMeta.cls ? ' ' + typeMeta.cls : '';
+    const typeBadgeInner = typeMeta.icon ? iconText(typeMeta.icon, typeMeta.label) : escapeHtml(typeMeta.label);
     const srsEntry = (typeof Storage.getSrsEntry === 'function') ? Storage.getSrsEntry(q.id) : null;
     const wrongMap = (typeof Storage.getWrongAnswers === 'function') ? Storage.getWrongAnswers() : {};
     const wrongRecord = wrongMap[q.id] || null;
@@ -2521,7 +3230,7 @@ window.App = (function () {
     const hintText = getQuestionHint(q);
 
     let html = '<div class="card quiz-question-card">' +
-      '<div class="question-meta-row"><div class="question-meta-top"><div class="question-type">' + (typeLabel[q.type] || q.type) + '</div>' + metaActionsHtml + '</div>' + srsBadgeHtml + '</div>' +
+      '<div class="question-meta-row"><div class="question-meta-top"><div class="question-type' + typeClassAttr + '">' + typeBadgeInner + '</div>' + metaActionsHtml + '</div>' + srsBadgeHtml + '</div>' +
       '<div class="question-text">' + escapeHtml(formatDisplayText(q.question, q.subjectId)) + '</div>' +
       '<div class="quiz-hint-wrap">' +
       '<button type="button" class="quiz-hint-toggle" id="btn-quiz-hint" aria-expanded="false" aria-controls="quiz-hint-panel" onclick="App.toggleQuizHint()">' + iconText('bulb', 'ヒントを見る') + '</button>' +
@@ -2536,7 +3245,18 @@ window.App = (function () {
       const displayChoices = shuffleArray(q.choices || []);
       html += '<div class="choices-list">' + displayChoices.map((c, i) => '<button class="choice-btn" data-choice="' + escapeAttr(c) + '" onclick="App.selectChoice(this)">' + escapeHtml(formatDisplayText(c, q.subjectId)) + '</button>').join('') + '</div>';
     } else if (q.type === '○×') {
-      html += '<div class="tf-buttons"><button class="tf-btn" data-tf="○" onclick="App.selectTF(this)">○</button><button class="tf-btn" data-tf="×" onclick="App.selectTF(this)">×</button></div>';
+      const oSvg = iconSvg('ox-circle') || '○';
+      const xSvg = iconSvg('ox-cross') || '×';
+      html += '<div class="tf-buttons" role="group" aria-label="○×の回答を選択">' +
+        '<button type="button" class="tf-btn tf-btn--o" data-tf="○" aria-label="正しい（○）" onclick="App.selectTF(this)">' +
+          '<span class="tf-btn-symbol" aria-hidden="true">' + oSvg + '</span>' +
+          '<span class="tf-btn-label">正しい</span>' +
+        '</button>' +
+        '<button type="button" class="tf-btn tf-btn--x" data-tf="×" aria-label="誤り（×）" onclick="App.selectTF(this)">' +
+          '<span class="tf-btn-symbol" aria-hidden="true">' + xSvg + '</span>' +
+          '<span class="tf-btn-label">誤り</span>' +
+        '</button>' +
+      '</div>';
     } else {
       isDescriptive = true;
       html += '<div class="answer-input" id="descriptive-answer-box">' +
@@ -2671,7 +3391,7 @@ window.App = (function () {
     }
 
     currentQuiz.answers.push({ questionId: q.id, userAnswer, correct: isCorrect });
-    Storage.addHistoryEntry({ subjectId: q.subjectId, questionId: q.id, correct: isCorrect, type: q.type });
+    Storage.addHistoryEntry({ subjectId: q.subjectId, unitId: q.unitId || '', questionId: q.id, correct: isCorrect, type: q.type });
     if (typeof Storage.recordSrsResult === 'function') {
       Storage.recordSrsResult(q.id, q.subjectId, isCorrect);
     }
@@ -3121,7 +3841,7 @@ window.App = (function () {
       const ansText = escapeHtml(q.answer);
       return '<div class="qlist-item" data-gen-idx="' + i + '" style="margin-bottom:8px">' +
         '<div class="qlist-item-header"><div style="display:flex;align-items:center;gap:8px">' +
-        '<span class="qlist-type-badge">' + q.type + '</span>' +
+        renderTypeBadgeHtml(q.type) +
         '<span style="font-size:0.8rem;color:var(--text-muted)">難易度: ' + q.difficulty + '</span></div>' +
         '<button class="btn-delete-question" onclick="App.removeGenQuestion(' + i + ')" title="この問題を除外">' + iconSvg('x') + '</button></div>' +
         '<div class="qlist-question">' + escapeHtml(q.question) + '</div>' +
@@ -3145,16 +3865,23 @@ window.App = (function () {
 
   function saveGeneratedQuestions() {
     if (!window._pendingGenerated || window._pendingGenerated.length === 0) return;
-    Storage.addCustomQuestions(window._pendingGenerated);
-    allQuestions = allQuestions.concat(window._pendingGenerated);
-    UI.showToast(window._pendingGenerated.length + '問を追加しました！', 'success');
+    const pending = window._pendingGenerated;
+    Storage.addCustomQuestions(pending);
+    for (let i = 0; i < pending.length; i++) {
+      const cq = pending[i];
+      if (cq && cq.id && addQuestionToIndex(cq)) {
+        customQuestionIds.add(cq.id);
+      }
+    }
+    rebuildEffectiveUnitTotals();
+    UI.showToast(pending.length + '問を追加しました！', 'success');
     UI.closeModal('modal-gen-review');
     UI.closeModal('modal-generate');
     document.getElementById('gen-text').value = '';
     document.getElementById('gen-preview').classList.add('hidden');
     uploadedFiles = [];
     renderAttachedFiles();
-    pushToServer(window._pendingGenerated);
+    pushToServer(pending);
     window._pendingGenerated = null;
     renderSubjects();
   }
@@ -3229,7 +3956,15 @@ window.App = (function () {
       try {
         const data = JSON.parse(e.target.result);
         Storage.importData(data);
-        if (allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+        const importedCustom = Storage.getCustomQuestions();
+        for (let i = 0; i < importedCustom.length; i++) {
+          const cq = importedCustom[i];
+          if (cq && cq.id && addQuestionToIndex(cq)) {
+            customQuestionIds.add(cq.id);
+          }
+        }
+        rebuildEffectiveUnitTotals();
+        if (allSubjectsLoaded && allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
           Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
         }
         if (typeof Storage.syncLegacyWrongToSrs === 'function') {
@@ -3237,9 +3972,7 @@ window.App = (function () {
         }
         UI.showToast('データをインポートしました', 'success');
         updateWrongCountUI();
-      if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
-        window.Reference.setData(referenceData, () => allQuestions);
-      }
+        syncReferenceContext();
         renderHome();
         renderSubjects();
         initSettings();
@@ -3254,13 +3987,14 @@ window.App = (function () {
   function clearAllData() {
     UI.confirm('すべてのデータを削除しますか？この操作は取り消せません。', () => {
       Storage.clearAllData();
+      customQuestionIds.forEach(cqid => removeQuestionFromIndex(cqid));
+      customQuestionIds.clear();
+      rebuildEffectiveUnitTotals();
       currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
       UI.setQuizActive(false);
       UI.showToast('データを削除しました', 'info');
       updateWrongCountUI();
-      if (typeof window !== 'undefined' && window.Reference && typeof window.Reference.setData === 'function') {
-        window.Reference.setData(referenceData, () => allQuestions);
-      }
+      syncReferenceContext();
       renderHome();
       renderSubjects();
       initSettings();
@@ -3310,9 +4044,14 @@ window.App = (function () {
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      allQuestions = (data.questions || []).slice();
-      const serverIds = new Set(allQuestions.map(q => q.id));
-      for (const cq of customQs) { if (!serverIds.has(cq.id)) allQuestions.push(cq); }
+      resetQuestionIndexes();
+      customQuestionIds.clear();
+      for (const sq of (data.questions || [])) addQuestionToIndex(sq);
+      for (const cq of customQs) {
+        if (cq && cq.id && addQuestionToIndex(cq)) customQuestionIds.add(cq.id);
+      }
+      allSubjectsLoaded = true;
+      for (const s of subjects) { if (s && s.id) loadedSubjects.add(s.id); }
       if (statusEl) statusEl.innerHTML = iconText('check-circle', '同期完了！ 合計' + allQuestions.length + '問');
       UI.showToast('同期完了: ' + allQuestions.length + '問', 'success');
       renderSubjects();
@@ -3346,7 +4085,7 @@ window.App = (function () {
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('storage', (e) => {
       if (!e || !e.key || e.key === 'quizApp_wrongAnswers' || e.key === 'quizApp_srs' || e.key === 'quizApp_history') {
-        if (allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
+        if (allSubjectsLoaded && allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
           Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
         }
         renderHome();
@@ -3873,7 +4612,7 @@ ${query}
   let editingQuestionId = null;
 
   function openEditQuestion(questionId) {
-    const q = allQuestions.find(item => item.id === questionId);
+    const q = questionById.get(questionId) || allQuestions.find(item => item.id === questionId);
     if (!q) { UI.showToast('問題が見つかりません', 'error'); return; }
     editingQuestionId = questionId;
     document.getElementById('edit-q-text').value = q.question;
@@ -3894,7 +4633,7 @@ ${query}
 
   async function saveEditedQuestion() {
     if (!editingQuestionId) return;
-    const q = allQuestions.find(item => item.id === editingQuestionId);
+    const q = questionById.get(editingQuestionId) || allQuestions.find(item => item.id === editingQuestionId);
     if (!q) { UI.showToast('問題が見つかりません', 'error'); return; }
     const newText = document.getElementById('edit-q-text').value.trim();
     const newAnswer = document.getElementById('edit-q-answer').value.trim();
@@ -4067,6 +4806,8 @@ ${query}
     openFirebaseConfigModal, saveFirebaseConfig, deleteFirebaseConfig, uploadToFirebase,
     removeGenQuestion, renderFirebaseStatus,
     updateAppQuizData,
+    ensureSubjectLoaded, ensureSubjectsLoaded, ensureAllSubjectsLoaded, isSubjectLoaded,
+    getManifest: () => manifestData,
     FEATURE_FLAGS, GEMINI_AI_CONFIG
   };
 })();
