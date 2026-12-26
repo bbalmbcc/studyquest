@@ -1029,7 +1029,10 @@ def validate_japanese_extension() -> tuple[list[str], list[dict[str, Any]]]:
         "items": base_resolved_items + items,
     }
     if not extra_qs:
-        errors.extend(validate_references(merged_base_payload))
+        errors.extend(validate_references(
+            merged_base_payload,
+            required_categories=("math", "english", "japanese", "chemistry"),
+        ))
     if existing_items and not extra_qs:
         merged_existing_payload = {
             "version": 1,

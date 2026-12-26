@@ -65,8 +65,8 @@ function loadPythonSocialDump() {
     '  "resolved": resolved,',
     '  "diagram_ids": sorted(rs.SOCIAL_DIAGRAM_IDS),',
     '  "categories": list(rs.SOCIAL_CATEGORIES),',
-    '  "existing_ids": [it["id"] for it in existing_data.get("items", [])],',
-    '  "existing_titles": [it["title"] for it in existing_data.get("items", [])]',
+    '  "existing_ids": [it["id"] for it in existing_data.get("items", []) if not str(it.get("id", "")).startswith("soc-")],',
+    '  "existing_titles": [it["title"] for it in existing_data.get("items", []) if not str(it.get("id", "")).startswith("soc-")]',
     '}',
     'print(json.dumps(payload, ensure_ascii=False, default=lambda x: sorted(x) if isinstance(x, set) else str(x)))'
   ].join('\n');

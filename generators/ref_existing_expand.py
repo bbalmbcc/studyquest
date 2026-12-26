@@ -683,7 +683,7 @@ def _collect_existing_ids_and_titles() -> tuple[set[str], set[str]]:
     if REFERENCES_PATH.exists():
         ref_data = json.loads(REFERENCES_PATH.read_text(encoding="utf-8"))
         for it in ref_data.get("items") or []:
-            if isinstance(it, dict):
+            if isinstance(it, dict) and not str(it.get("id", "")).startswith("exp2-"):
                 if it.get("id"):
                     existing_ids.add(it["id"])
                 if it.get("title"):

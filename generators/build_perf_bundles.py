@@ -7,7 +7,7 @@ Manabits パフォーマンス最適化用バンドル生成・検証スクリ�
   - data/question_manifest.json
   - data/bundles/subject_<subjectId>.json (単語帳以外の 20 教科)
   - data/references_index.json
-  - data/references_cat_{math,english,japanese,chemistry}.json
+  - data/references_cat_{math,english,japanese,chemistry,biology,info,rekishi,sekaishi,koukyou}.json
 
 Usage:
     python generators/build_perf_bundles.py          # 派生ファイルを生成し検証する
@@ -64,7 +64,17 @@ VOCAB_BOOK_FILES: dict[str, str] = {
     "kobun330": "data/vocab_kobun330.json",
 }
 
-REF_CATEGORIES: tuple[str, ...] = ("math", "english", "japanese", "chemistry")
+REF_CATEGORIES: tuple[str, ...] = (
+    "math",
+    "english",
+    "japanese",
+    "chemistry",
+    "biology",
+    "info",
+    "rekishi",
+    "sekaishi",
+    "koukyou",
+)
 
 # RefEnglishUI.renderPreview が 2〜3 行プレビューに formulas[1..2] を参照する項目数
 ENGLISH_PREVIEW_NEEDED_FORMULAS: dict[str, int] = {
@@ -75,6 +85,9 @@ ENGLISH_PREVIEW_NEEDED_FORMULAS: dict[str, int] = {
     "eng-ext-subjunctive-present": 3,
     "eng-ext-verbals-nuance": 2,
     "eng-ext-relative-adv": 2,
+    "exp2-eng-essay-template": 3,
+    "exp2-eng-dialogue-listening": 3,
+    "exp2-eng-tense-voice-compare": 3,
 }
 
 

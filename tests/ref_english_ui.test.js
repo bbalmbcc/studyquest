@@ -85,10 +85,10 @@ const refJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/references
 const englishItems = (refJson.items || []).filter(it => it && it.category === 'english');
 const RefEnglishUI = require(path.join(REPO_ROOT, 'modules/ref_english_ui.js'));
 
-test('基本公開APIと23件の英語まとめ項目の存在確認', () => {
+test('基本公開APIと26件の英語まとめ項目の存在確認', () => {
   assert.strictEqual(typeof RefEnglishUI.renderPreview, 'function');
   assert.strictEqual(typeof RefEnglishUI.renderFormulas, 'function');
-  assert.strictEqual(englishItems.length, 23, 'data/references.json に英語項目が23件あること');
+  assert.strictEqual(englishItems.length, 26, 'data/references.json に英語項目が26件あること');
 
   // ブラウザ互換 VM コンテキストでも window.RefEnglishUI が公開されること
   const sandbox = { console };
@@ -100,7 +100,7 @@ test('基本公開APIと23件の英語まとめ項目の存在確認', () => {
   assert.strictEqual(typeof sandbox.window.RefEnglishUI.renderFormulas, 'function');
 });
 
-test('全23件の英語項目で renderFormulas が未分割 `／` ブロブを残さないこと', () => {
+test('全26件の英語項目で renderFormulas が未分割 `／` ブロブを残さないこと', () => {
   for (const item of englishItems) {
     const html = RefEnglishUI.renderFormulas(item, escapeHtml);
     assert(html.includes('class="eng-entry-list'), `${item.id}: .eng-entry-list が出力されること`);
