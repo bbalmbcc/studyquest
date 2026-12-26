@@ -4989,3 +4989,72 @@ button.card:not(:disabled):active,
     animation: none !important;
   }
 }
+
+/* === SWARM: worker-math-diagrams === */
+:root, [data-theme="light"] {
+  --diag-axis: #334155;
+  --diag-grid: #CBD5E1;
+  --diag-curve: #0284C7;
+  --diag-accent: #6D28D9;
+  --diag-warn: #C2410C;
+  --diag-ok: #047857;
+  --diag-bad: #BE123C;
+  --diag-text: #0F172A;
+  --diag-text-sub: #475569;
+  --diag-halo: #FFFFFF;
+  --diag-pill-bg: #F8FAFC;
+  --diag-pill-border: #CBD5E1;
+}
+
+[data-theme="dark"] {
+  --diag-axis: #94A3B8;
+  --diag-grid: #1E3A6E;
+  --diag-curve: #38BDF8;
+  --diag-accent: #C084FC;
+  --diag-warn: #FBBF24;
+  --diag-ok: #34D399;
+  --diag-bad: #FB7185;
+  --diag-text: #F8FAFC;
+  --diag-text-sub: #CBD5E1;
+  --diag-halo: #07142E;
+  --diag-pill-bg: #0B1E42;
+  --diag-pill-border: #264B8A;
+}
+
+.ref-diagram-frame {
+  padding: 8px;
+}
+
+.ref-diagram-svg {
+  max-height: 310px;
+}
+
+.ref-diagram-svg text {
+  font-family: var(--font-main);
+}
+
+.ref-diagram-svg .svg-halo {
+  paint-order: stroke fill;
+  stroke: var(--diag-halo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ref-diagram-svg .svg-vec-halo-line {
+  stroke: var(--diag-halo);
+  stroke-width: 3.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ref-diagram-svg .svg-label-pill-rect {
+  fill: var(--diag-pill-bg);
+  stroke: var(--diag-pill-border);
+  stroke-width: 1.1;
+}
+
+.ref-diagram-svg .svg-label-pill-text {
+  fill: var(--diag-text);
+}
+
