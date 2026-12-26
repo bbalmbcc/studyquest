@@ -25,7 +25,17 @@ if str(REPO_ROOT) not in sys.path:
 DATA_DIR = REPO_ROOT / "data"
 OUTPUT_PATH = DATA_DIR / "references.json"
 
-REQUIRED_CATEGORIES = ("math", "english", "japanese", "chemistry")
+REQUIRED_CATEGORIES = (
+    "math",
+    "english",
+    "japanese",
+    "chemistry",
+    "biology",
+    "info",
+    "rekishi",
+    "sekaishi",
+    "koukyou",
+)
 MIN_QUESTION_IDS_PER_ITEM = 5
 
 # 生の未整形表記（x^2, Al^3+, sqrt(...), H2O, 結合文字矢印・ドット演算子 等）を検出する禁止パターン
@@ -58,6 +68,31 @@ ALLOWED_DIAGRAM_IDS: frozenset[str] = frozenset({
     "math-vector-lever",
     "math-conics-overview",
     "math-complex-rotation",
+    # 歴史総合・世界史探究・公共
+    "soc-rekishi-modern-flow",
+    "soc-rekishi-versailles-washington",
+    "soc-rekishi-cold-war-timeline",
+    "soc-sekaishi-ancient-axes",
+    "soc-sekaishi-trade-networks",
+    "soc-sekaishi-religion-compare",
+    "soc-koukyou-ethics-map",
+    "soc-koukyou-separation-powers",
+    "soc-koukyou-supply-demand",
+    # 生物基礎・情報Ⅰ
+    "bio-atp-metabolism",
+    "bio-central-dogma",
+    "bio-glucose-feedback",
+    "bio-immune-pathway",
+    "info-logic-half-adder",
+    "info-tcpip-layers",
+    "info-binary-search",
+    "info-correlation-regression",
+    # 既存4教科拡充
+    "exp2-diag-math-linear-prog",
+    "exp2-diag-eng-tense-timeline",
+    "exp2-diag-jp-keigo-map",
+    "exp2-diag-chem-electrolysis",
+    "exp2-diag-chem-equilibrium",
 })
 
 VEC_TOKEN_RE = re.compile(r"\[\[vec:([A-Za-z0-9_′'+-]+)\]\]")
@@ -67,6 +102,11 @@ CATEGORIES = [
     {"id": "english", "label": "英語", "icon": "A", "color": "var(--eigo)"},
     {"id": "japanese", "label": "現代文・古典", "icon": "文", "color": "var(--kokugo)"},
     {"id": "chemistry", "label": "化学", "icon": "化", "color": "var(--rika)"},
+    {"id": "biology", "label": "生物基礎", "icon": "生", "color": "var(--rika)"},
+    {"id": "info", "label": "情報Ⅰ", "icon": "情", "color": "var(--joho)"},
+    {"id": "rekishi", "label": "歴史総合", "icon": "歴", "color": "var(--shakai)"},
+    {"id": "sekaishi", "label": "世界史探究", "icon": "世", "color": "var(--shakai)"},
+    {"id": "koukyou", "label": "公共", "icon": "公", "color": "var(--shakai)"},
 ]
 
 
@@ -974,6 +1014,9 @@ def build_references() -> dict[str, Any]:
     from generators.ref_english_ext import get_english_extension_specs
     from generators.ref_japanese_ext import get_japanese_extension_specs
     from generators.ref_chemistry_ext import get_chemistry_extension_specs
+    from generators.ref_existing_expand import get_existing_expansion_specs
+    from generators.ref_bio_info import get_bio_info_reference_specs
+    from generators.ref_social import get_social_reference_specs
 
     all_questions, _ = load_all_questions()
     enrichments = get_math_proof_enrichments()
@@ -984,6 +1027,9 @@ def build_references() -> dict[str, Any]:
         + get_english_extension_specs()
         + get_japanese_extension_specs()
         + get_chemistry_extension_specs()
+        + get_existing_expansion_specs()
+        + get_bio_info_reference_specs()
+        + get_social_reference_specs()
     )
     items: list[dict[str, Any]] = []
 
@@ -1067,18 +1113,22 @@ def _iter_text_fields(item: dict[str, Any]) -> list[tuple[str, str]]:
     return fields
 
 
-def validate_references(data: dict[str, Any]) -> list[str]:
+def validate_references(
+    data: dict[str, Any],
+    required_categories: tuple[str, ...] | None = None,
+) -> list[str]:
     """生成済みまたは既存の references.json を厳格に検証し、エラー一覧を返す。"""
     errors: list[str] = []
     _, valid_ids = load_all_questions()
 
     cats = data.get("categories")
+    req_cats = REQUIRED_CATEGORIES if required_categories is None else required_categories
     if not isinstance(cats, list) or not cats:
         errors.append("categories must be a non-empty list")
         cat_ids: set[str] = set()
     else:
         cat_ids = {c.get("id") for c in cats if isinstance(c, dict)}
-        for req in REQUIRED_CATEGORIES:
+        for req in req_cats:
             if req not in cat_ids:
                 errors.append(f"missing required category: {req}")
 
@@ -1088,7 +1138,7 @@ def validate_references(data: dict[str, Any]) -> list[str]:
         return errors
 
     seen_item_ids: set[str] = set()
-    category_counts: dict[str, int] = {c: 0 for c in REQUIRED_CATEGORIES}
+    category_counts: dict[str, int] = {c: 0 for c in req_cats}
 
     for idx, item in enumerate(items):
         iid = item.get("id")

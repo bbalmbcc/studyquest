@@ -1188,22 +1188,38 @@ window.App = (function () {
         };
         subjAnswered += Number.isFinite(ust.answeredQuestions) ? ust.answeredQuestions : 0;
         subjTotalQ += Number.isFinite(ust.totalQuestions) ? ust.totalQuestions : 0;
-        const rateText = ust.rate !== null && Number.isFinite(ust.rate)
-          ? ('正答率: ' + ust.rate + '%')
-          : '正答率: —（未学習）';
+        const hasUnitRate = ust.rate !== null && Number.isFinite(ust.rate);
+        const safeUnitRate = hasUnitRate ? Math.min(100, Math.max(0, Math.round(ust.rate))) : null;
+        const rateText = hasUnitRate ? ('正答率 ' + safeUnitRate + '%') : '正答率 —';
+        const rateTitle = hasUnitRate
+          ? ('正答率 ' + safeUnitRate + '%（' + (ust.correct || 0) + '/' + (ust.attempts || 0) + '問正解）')
+          : '正答率（未学習）';
         const compRate = Number.isFinite(ust.completionRate) ? Math.min(100, Math.max(0, ust.completionRate)) : 0;
         const compVis = getCompletionVisual(compRate);
-        const compText = '完了率: ' + compVis.pct + '%';
+        const compText = '完了率 ' + compVis.pct + '%';
+        const compTitle = '完了率 ' + compVis.pct + '%（' + (ust.answeredQuestions || 0) + '/' + (ust.totalQuestions || 0) + '問）';
+        const unitRateStateClass = hasUnitRate ? 'has-attempts' : 'is-unstudied';
         return '<div class="unit-progress-item ' + compVis.stateClass + '">' +
           '<div class="unit-progress-header">' +
             '<span class="unit-progress-name">' + escapeHtml(u.name) + '</span>' +
             '<span class="unit-progress-metrics">' +
-              '<span class="unit-metric-rate' + (ust.rate === null ? ' is-unstudied' : '') + '">' + rateText + '</span>' +
-              '<span class="unit-metric-comp ' + compVis.stateClass + '">' + iconText(compVis.iconName, compText) + '</span>' +
+              '<span class="unit-metric-rate ' + unitRateStateClass + '" title="' + escapeAttr(rateTitle) + '">' + iconText('target', rateText) + '</span>' +
+              '<span class="unit-metric-comp ' + compVis.stateClass + '" title="' + escapeAttr(compTitle) + '">' + iconText(compVis.iconName, compText) + '</span>' +
             '</span>' +
           '</div>' +
-          '<div class="unit-progress-bar" aria-hidden="true">' +
-            '<div class="unit-progress-fill" style="width:' + compVis.pct + '%;background:' + color + '"></div>' +
+          '<div class="unit-progress-bars" aria-hidden="true">' +
+            '<div class="unit-progress-track unit-progress-track--rate">' +
+              '<span class="unit-progress-track-label">正答</span>' +
+              '<div class="unit-progress-bar unit-progress-bar--rate ' + unitRateStateClass + '">' +
+                '<div class="unit-progress-fill unit-progress-fill--rate" style="width:' + (hasUnitRate ? safeUnitRate : 0) + '%"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="unit-progress-track unit-progress-track--comp">' +
+              '<span class="unit-progress-track-label">完了</span>' +
+              '<div class="unit-progress-bar unit-progress-bar--comp ' + compVis.stateClass + '">' +
+                '<div class="unit-progress-fill unit-progress-fill--comp" style="width:' + compVis.pct + '%"></div>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -1219,15 +1235,21 @@ window.App = (function () {
 
       const safeIdAttr = escapeAttr(String(s.id || ''));
       const subjCompVis = getCompletionVisual(subjCompletion);
-      const rateStatClass = st.total > 0 ? 'subject-stat-rate has-attempts' : 'subject-stat-rate is-unstudied';
+      const hasSubjAttempts = st.total > 0;
+      const rateStatClass = hasSubjAttempts ? 'subject-stat-rate has-attempts' : 'subject-stat-rate is-unstudied';
+      const subjRateLabel = hasSubjAttempts ? ('正答率 ' + safeRate + '%') : '正答率 —';
+      const subjRateTitle = hasSubjAttempts
+        ? ('正答率 ' + safeRate + '%（' + (st.correct || 0) + '/' + st.total + '問正解）')
+        : '正答率（未学習）';
+      const subjCompTitle = '完了率 ' + subjCompVis.pct + '%（' + subjAnswered + '/' + effectiveTotal + '問回答済み）';
       return '<div class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
         '<button type="button" class="subject-card-trigger" onclick="event.stopPropagation();App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
           '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
           '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
           '<div class="subject-stats">' +
             '<span class="subject-stat-count">' + iconText('file-text', qCount + '問') + '</span>' +
-            '<span class="' + rateStatClass + '" title="正答率">' + iconText('check-circle', safeRate + '%') + '</span>' +
-            '<span class="subject-stat-comp ' + subjCompVis.stateClass + '" title="完了率">' + iconText(subjCompVis.iconName, '完了 ' + subjCompVis.pct + '%') + '</span>' +
+            '<span class="' + rateStatClass + '" title="' + escapeAttr(subjRateTitle) + '">' + iconText('target', subjRateLabel) + '</span>' +
+            '<span class="subject-stat-comp ' + subjCompVis.stateClass + '" title="' + escapeAttr(subjCompTitle) + '">' + iconText(subjCompVis.iconName, '完了率 ' + subjCompVis.pct + '%') + '</span>' +
             '<span class="subject-stat-fav">' + iconText('star', favActiveCount + '問', 'ui-icon--filled') + '</span>' +
           '</div>' +
         '</button>' +
@@ -1812,20 +1834,33 @@ window.App = (function () {
         completionRate = totalQuestions > 0 ? Math.min(100, Math.round((answeredQuestions / totalQuestions) * 100)) : 0;
       }
 
-      const safeRateText = rate !== null && Number.isFinite(rate) ? (rate + '%') : '—（未学習）';
+      const hasSetupRate = rate !== null && Number.isFinite(rate);
+      const safeSetupRate = hasSetupRate ? Math.min(100, Math.max(0, Math.round(rate))) : null;
+      const safeRateText = hasSetupRate ? (safeSetupRate + '%') : '—（未学習）';
+      const setupRateStateClass = hasSetupRate ? 'has-attempts' : 'is-unstudied';
       const safeCompRate = Number.isFinite(completionRate) ? Math.min(100, Math.max(0, completionRate)) : 0;
       const setupCompVis = getCompletionVisual(safeCompRate);
-      const color = subj ? getCategoryColor(subj.category) : 'var(--accent-solid)';
       unitStatsHint.innerHTML =
         '<div class="setup-unit-stats-row">' +
           '<span class="setup-unit-stats-title">' + escapeHtml(hintLabel) + '</span>' +
           '<span class="setup-unit-stats-metrics">' +
-            '<span>正答率: <strong>' + safeRateText + '</strong></span>' +
-            '<span class="setup-unit-comp ' + setupCompVis.stateClass + '">' + iconSvg(setupCompVis.iconName) + ' 完了率: <strong>' + setupCompVis.pct + '%</strong>（' + answeredQuestions + '/' + totalQuestions + '問）</span>' +
+            '<span class="setup-unit-rate ' + setupRateStateClass + '" title="' + (hasSetupRate ? ('正答率 ' + safeSetupRate + '%（' + correct + '/' + attempts + '問正解）') : '正答率（未学習）') + '">' + iconSvg('target') + ' 正答率 <strong>' + safeRateText + '</strong></span>' +
+            '<span class="setup-unit-comp ' + setupCompVis.stateClass + '" title="完了率 ' + setupCompVis.pct + '%（' + answeredQuestions + '/' + totalQuestions + '問）">' + iconSvg(setupCompVis.iconName) + ' 完了率 <strong>' + setupCompVis.pct + '%</strong><span class="setup-unit-comp-fraction">（' + answeredQuestions + '/' + totalQuestions + '問）</span></span>' +
           '</span>' +
         '</div>' +
-        '<div class="unit-progress-bar" aria-hidden="true">' +
-          '<div class="unit-progress-fill" style="width:' + setupCompVis.pct + '%;background:' + color + '"></div>' +
+        '<div class="unit-progress-bars" aria-hidden="true">' +
+          '<div class="unit-progress-track unit-progress-track--rate">' +
+            '<span class="unit-progress-track-label">正答率</span>' +
+            '<div class="unit-progress-bar unit-progress-bar--rate ' + setupRateStateClass + '">' +
+              '<div class="unit-progress-fill unit-progress-fill--rate" style="width:' + (hasSetupRate ? safeSetupRate : 0) + '%"></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="unit-progress-track unit-progress-track--comp">' +
+            '<span class="unit-progress-track-label">完了率</span>' +
+            '<div class="unit-progress-bar unit-progress-bar--comp ' + setupCompVis.stateClass + '">' +
+              '<div class="unit-progress-fill unit-progress-fill--comp" style="width:' + setupCompVis.pct + '%"></div>' +
+            '</div>' +
+          '</div>' +
         '</div>';
     }
   }

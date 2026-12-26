@@ -27,7 +27,12 @@ window.Reference = (function () {
     { id: 'math', label: '数学', icon: '∑', color: 'var(--math)' },
     { id: 'english', label: '英語', icon: 'A', color: 'var(--eigo)' },
     { id: 'japanese', label: '現代文・古典', icon: '文', color: 'var(--kokugo)' },
-    { id: 'chemistry', label: '化学', icon: '化', color: 'var(--rika)' }
+    { id: 'chemistry', label: '化学', icon: '化', color: 'var(--rika)' },
+    { id: 'biology', label: '生物基礎', icon: '生', color: 'var(--rika)' },
+    { id: 'info', label: '情報Ⅰ', icon: '情', color: 'var(--joho)' },
+    { id: 'rekishi', label: '歴史総合', icon: '歴', color: 'var(--shakai)' },
+    { id: 'sekaishi', label: '世界史探究', icon: '世', color: 'var(--shakai)' },
+    { id: 'koukyou', label: '公共', icon: '公', color: 'var(--shakai)' }
   ];
 
   function refIconSvg(name, extraClass) {

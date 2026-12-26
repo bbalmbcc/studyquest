@@ -4989,3 +4989,271 @@ button.card:not(:disabled):active,
     animation: none !important;
   }
 }
+
+
+/* === SWARM: worker-subjects-labels === */
+:root, [data-theme="light"] {
+  --rate-active-bg: #EFF6FF;
+  --rate-active-text: #1E40AF;
+  --rate-active-border: #93C5FD;
+  --rate-none-bg: #F8FAFC;
+  --rate-none-text: #475569;
+  --rate-none-border: #CBD5E1;
+  --rate-bar-track: #DBEAFE;
+  --rate-bar-fill: #1D4ED8;
+  --rate-bar-none-track: rgba(75, 107, 117, 0.14);
+  --comp-bar-done-track: #D1FAE5;
+  --comp-bar-done-fill: #047857;
+  --comp-bar-prog-track: #E0F2FE;
+  --comp-bar-prog-fill: #0E7490;
+  --comp-bar-none-track: rgba(75, 107, 117, 0.14);
+}
+[data-theme="dark"] {
+  --rate-active-bg: rgba(59, 130, 246, 0.18);
+  --rate-active-text: #93C5FD;
+  --rate-active-border: rgba(96, 165, 250, 0.50);
+  --rate-none-bg: rgba(148, 163, 184, 0.12);
+  --rate-none-text: #CBD5E1;
+  --rate-none-border: rgba(148, 163, 184, 0.36);
+  --rate-bar-track: rgba(59, 130, 246, 0.22);
+  --rate-bar-fill: #60A5FA;
+  --rate-bar-none-track: rgba(148, 163, 184, 0.18);
+  --comp-bar-done-track: rgba(52, 211, 153, 0.20);
+  --comp-bar-done-fill: #34D399;
+  --comp-bar-prog-track: rgba(34, 212, 255, 0.18);
+  --comp-bar-prog-fill: #22D4FF;
+  --comp-bar-none-track: rgba(148, 163, 184, 0.18);
+}
+
+/* 教科カード・単元行・セットアップ画面: 正答率 / 完了率 共通バッジ */
+.subject-card .subject-stats {
+  gap: 6px 8px;
+  padding: 9px 11px;
+  align-items: center;
+}
+.subject-card .subject-stats .subject-stat-count,
+.subject-card .subject-stats .subject-stat-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: var(--text-sub);
+}
+.subject-card .subject-stats .subject-stat-rate,
+.unit-metric-rate,
+.setup-unit-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-weight: 700;
+  line-height: 1.35;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.subject-card .subject-stats .subject-stat-rate {
+  font-size: 0.78rem;
+}
+.unit-metric-rate {
+  font-size: 0.74rem;
+}
+.setup-unit-rate {
+  font-size: 0.78rem;
+}
+.subject-card .subject-stats .subject-stat-rate.has-attempts,
+.unit-metric-rate.has-attempts,
+.setup-unit-rate.has-attempts {
+  background: var(--rate-active-bg);
+  color: var(--rate-active-text);
+  border-color: var(--rate-active-border);
+}
+.subject-card .subject-stats .subject-stat-rate.is-unstudied,
+.unit-metric-rate.is-unstudied,
+.setup-unit-rate.is-unstudied {
+  background: var(--rate-none-bg);
+  color: var(--rate-none-text);
+  border-color: var(--rate-none-border);
+  font-weight: 600;
+}
+.setup-unit-rate.has-attempts strong {
+  color: var(--rate-active-text);
+}
+.setup-unit-rate.is-unstudied strong {
+  color: var(--rate-none-text);
+}
+.unit-metric-rate .ui-icon,
+.setup-unit-rate .ui-icon {
+  width: 1.12em;
+  height: 1.12em;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+}
+
+.subject-card .subject-stats .subject-stat-comp,
+.unit-metric-comp {
+  white-space: nowrap;
+  max-width: 100%;
+}
+.setup-unit-comp {
+  font-size: 0.78rem;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.setup-unit-comp-fraction {
+  font-weight: 500;
+  font-size: 0.74rem;
+}
+
+/* 単元行・セットアップ画面: ロール別プログレスバー（正答率 / 完了率） */
+.unit-progress-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  align-items: center;
+}
+.unit-progress-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.unit-progress-track-label {
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-sub);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.unit-progress-track .unit-progress-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 6px;
+  border-radius: 999px;
+}
+.unit-progress-bar--rate.has-attempts {
+  background: var(--rate-bar-track);
+}
+.unit-progress-bar--rate.is-unstudied {
+  background: var(--rate-bar-none-track);
+}
+.unit-progress-fill--rate {
+  background: var(--rate-bar-fill);
+}
+.unit-progress-bar--comp.is-completed {
+  background: var(--comp-bar-done-track);
+}
+.unit-progress-bar--comp.is-completed .unit-progress-fill--comp {
+  background: var(--comp-bar-done-fill);
+}
+.unit-progress-bar--comp.is-in-progress {
+  background: var(--comp-bar-prog-track);
+}
+.unit-progress-bar--comp.is-in-progress .unit-progress-fill--comp {
+  background: var(--comp-bar-prog-fill);
+}
+.unit-progress-bar--comp.is-unstudied {
+  background: var(--comp-bar-none-track);
+}
+.unit-progress-bar--comp.is-unstudied .unit-progress-fill--comp {
+  background: transparent;
+}
+
+@media (max-width: 480px) {
+  .subject-card {
+    padding: 18px 16px;
+  }
+  .subject-card .subject-stats {
+    gap: 6px;
+    padding: 8px 9px;
+  }
+  .unit-progress-header {
+    gap: 6px;
+  }
+  .unit-progress-metrics {
+    width: 100%;
+    gap: 6px;
+  }
+  .setup-unit-stats {
+    padding: 9px 10px;
+  }
+  .setup-unit-stats-metrics {
+    width: 100%;
+    gap: 6px;
+  }
+  .unit-progress-bars {
+    gap: 6px 8px;
+  }
+}
+
+/* === SWARM: worker-math-diagrams === */
+:root, [data-theme="light"] {
+  --diag-axis: #334155;
+  --diag-grid: #CBD5E1;
+  --diag-curve: #0284C7;
+  --diag-accent: #6D28D9;
+  --diag-warn: #C2410C;
+  --diag-ok: #047857;
+  --diag-bad: #BE123C;
+  --diag-text: #0F172A;
+  --diag-text-sub: #475569;
+  --diag-halo: #FFFFFF;
+  --diag-pill-bg: #F8FAFC;
+  --diag-pill-border: #CBD5E1;
+}
+
+[data-theme="dark"] {
+  --diag-axis: #94A3B8;
+  --diag-grid: #1E3A6E;
+  --diag-curve: #38BDF8;
+  --diag-accent: #C084FC;
+  --diag-warn: #FBBF24;
+  --diag-ok: #34D399;
+  --diag-bad: #FB7185;
+  --diag-text: #F8FAFC;
+  --diag-text-sub: #CBD5E1;
+  --diag-halo: #07142E;
+  --diag-pill-bg: #0B1E42;
+  --diag-pill-border: #264B8A;
+}
+
+.ref-diagram-frame {
+  padding: 8px;
+}
+
+.ref-diagram-svg {
+  max-height: 310px;
+}
+
+.ref-diagram-svg text {
+  font-family: var(--font-main);
+}
+
+.ref-diagram-svg .svg-halo {
+  paint-order: stroke fill;
+  stroke: var(--diag-halo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ref-diagram-svg .svg-vec-halo-line {
+  stroke: var(--diag-halo);
+  stroke-width: 3.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ref-diagram-svg .svg-label-pill-rect {
+  fill: var(--diag-pill-bg);
+  stroke: var(--diag-pill-border);
+  stroke-width: 1.1;
+}
+
+.ref-diagram-svg .svg-label-pill-text {
+  fill: var(--diag-text);
+}
+
+

@@ -89,7 +89,14 @@ function loadRefContext() {
   sandbox.globalThis = sandbox;
   const ctx = vm.createContext(sandbox);
 
-  for (const rel of ['modules/symbols.js', 'modules/ref_diagrams.js', 'modules/reference.js']) {
+  for (const rel of [
+    'modules/symbols.js',
+    'modules/ref_diagrams.js',
+    'modules/ref_diagrams_social.js',
+    'modules/ref_diagrams_bio_info.js',
+    'modules/ref_diagrams_extra.js',
+    'modules/reference.js'
+  ]) {
     const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     vm.runInContext(code, ctx, { filename: rel });
   }
