@@ -547,7 +547,7 @@
 
       '<rect class="svg-label-pill" x="218" y="200" width="124" height="60" rx="8" fill="' + D.pillBg + '" stroke="' + D.accent + '" stroke-width="1.6"/>' +
       '<text x="280" y="224" fill="' + D.accent + '" font-size="12" font-weight="800" text-anchor="middle">ハッシュ値＋署名</text>' +
-      '<text x="280" y="246" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">公開鍵を検証</text>' +
+      '<text x="280" y="246" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">公開鍵で検証</text>' +
 
       '<line x1="344" y1="230" x2="430" y2="230" stroke="' + D.ok + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-ok)"/>' +
       haloText(387, 220, '一致確認', D.ok, 12, 'middle', 700) +

@@ -153,8 +153,8 @@
       haloText(px(3), oy + 20, '(3,0)', C.text, 12, 700, 'middle') +
       haloText(px(4), oy + 20, '4', C.sub, 12, 700, 'middle') +
       haloText(px(2) - 10, py(2) + 20, '(2,2)', C.accent, 12, 700, 'end') +
-      haloText(px(0) + 12, py(4) - 12, '最大(0,4)', C.ok, 12, 700, 'start') +
-      haloText(px(1.25), py(4.62), '2x+y=6', C.warn, 12, 700, 'start') +
+      haloText(px(0) + 10, py(4) - 18, '最大(0,4)', C.ok, 12, 700, 'start') +
+      haloText(px(1.65), py(4.55), '2x+y=6', C.warn, 12, 700, 'start') +
       haloText(px(3.35), py(0.55), 'x+y=4', C.curve, 12, 700, 'start') +
       haloText(px(2.9), py(2.8), 'x+2y=k', C.ok, 12, 700, 'start') +
       // 右側解説カード（全文字 12px〜13.5px）

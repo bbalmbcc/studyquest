@@ -990,7 +990,8 @@
       '<line x1="318" y1="158" x2="512" y2="158" stroke="' + C.grid + '" stroke-width="1.2"/>' +
       '<text x="318" y="186" fill="' + C.curve + '" font-size="13" font-weight="700">ド・モアブルの定理</text>' +
       '<text x="318" y="214" fill="' + C.text + '" font-size="12" font-weight="600">zⁿ = rⁿ(cos nθ + i sin nθ)</text>' +
-      '<text x="318" y="242" fill="' + C.sub + '" font-size="12" font-weight="600">単位円上: |z|=1 ⇔ z̄=1/z</text>';
+      '<text x="318" y="242" fill="' + C.sub + '" font-size="12" font-weight="600">単位円上: |z|=1 ⇔ z=1/z</text>' +
+      '<line x1="414.2" y1="230.6" x2="420.8" y2="230.6" stroke="' + C.sub + '" stroke-width="1.4" stroke-linecap="round"/>';
     return wrapSvg('math-complex-rotation', '複素数平面における極形式と積による回転・拡大', body, '0 0 544 298');
   }
 

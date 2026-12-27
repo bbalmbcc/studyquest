@@ -98,6 +98,14 @@
     );
   }
 
+  function overbar(x1, x2, y, color, sw) {
+    return (
+      '<line x1="' + Number(x1).toFixed(1) + '" y1="' + Number(y).toFixed(1) + '" ' +
+      'x2="' + Number(x2).toFixed(1) + '" y2="' + Number(y).toFixed(1) + '" ' +
+      'stroke="' + color + '" stroke-width="' + (sw || 1.45) + '" stroke-linecap="round"/>'
+    );
+  }
+
   function pill(x, y, w, h, text, stroke, fillText, fontSize) {
     var fs = Math.max(12, fontSize || 12);
     var cx = (x + w / 2).toFixed(1);
@@ -438,14 +446,18 @@
       'x2="' + px(7.8).toFixed(1) + '" y2="' + py(a * 7.8 + b).toFixed(1) + '" ' +
       'stroke="' + D.warn + '" stroke-width="2.8"/>' +
       residuals + dots +
-      // 重心 (x̄, ȳ)
+      // 重心 (x̄, ȳ) — 結合マクロン U+0304 を使わず SVG <line> でオーバーバーを描画
       '<circle cx="' + px(mx).toFixed(1) + '" cy="' + py(my).toFixed(1) + '" r="6" fill="' + D.ok + '" stroke="' + D.halo + '" stroke-width="2"/>' +
-      halo(px(mx), 263, 'x̄', { fill: D.ok, size: 12.5 }) +
-      halo(34, py(my) + 4, 'ȳ', { fill: D.ok, size: 12.5 }) +
+      halo(px(mx), 263, 'x', { fill: D.ok, size: 12.5 }) +
+      overbar(px(mx) - 3.8, px(mx) + 3.8, 253.0, D.ok, 1.5) +
+      halo(34, py(my) + 4, 'y', { fill: D.ok, size: 12.5 }) +
+      overbar(30.2, 37.8, py(my) - 6.2, D.ok, 1.5) +
       halo(px(pts[2][0]) - 26, py(pts[2][1]) + 10, '残差 eᵢ', { fill: D.bad, size: 12 }) +
       halo(px(pts[5][0]) + 28, py(pts[5][1]) + 4, '残差 eᵢ', { fill: D.bad, size: 12 }) +
       '<line x1="158" y1="90" x2="' + (px(mx) - 6).toFixed(1) + '" y2="' + (py(my) - 4).toFixed(1) + '" stroke="' + D.ok + '" stroke-width="1.3" stroke-dasharray="3,2"/>' +
-      halo(116, 94, '重心 (x̄, ȳ)', { fill: D.ok, size: 12 }) +
+      halo(116, 94, '重心 (x, y)', { fill: D.ok, size: 12 }) +
+      overbar(119.8, 126.4, 84.0, D.ok, 1.35) +
+      overbar(131.9, 138.5, 84.0, D.ok, 1.35) +
       halo(318, py(a * 7.2 + b) - 22, 'y = ax + b', { fill: D.warn, size: 12.5 }) +
       halo(354, 260, 'x', { fill: D.axis, size: 12 }) +
       halo(38, 66, 'y', { fill: D.axis, size: 12 }) +
@@ -454,7 +466,9 @@
       panel(382, 16, 166, 263, D.warn) +
       pill(394, 28, 142, 26, '最小二乗法の公式', D.warn, D.warn, 12) +
       pill(394, 72, 142, 46, '傾き a = sₓᵧ / sₓ²', D.curve, D.text, 12) +
-      pill(394, 130, 142, 46, '切片 b = ȳ − ax̄', D.ok, D.text, 12) +
+      pill(394, 130, 142, 46, '切片 b = y − ax', D.ok, D.text, 12) +
+      overbar(471.6, 478.2, 146.2, D.text, 1.35) +
+      overbar(496.5, 503.1, 146.2, D.text, 1.35) +
       pill(394, 188, 142, 46, 'Σeᵢ² を最小化', D.bad, D.text, 12) +
       halo(465, 258, 'r² で当てはまり評価', { fill: D.sub, size: 12 });
 
@@ -481,8 +495,14 @@
       halo(94, 146, 'A', { fill: D.curve, size: 14 }) +
       halo(190, 146, 'B', { fill: D.warn, size: 14 }) +
       halo(142, 146, 'A∩B', { fill: D.text, size: 12 }) +
-      halo(142, 204, '塗り領域 = (A∪B)‾ = Ā∩B̄', { fill: D.accent, size: 12 }) +
-      pill(26, 232, 232, 34, '(A∩B)‾ = Ā∪B̄ も同様に成立', D.accent, D.text, 12) +
+      halo(142, 204, '塗り領域 = (A∪B) = A∩B', { fill: D.accent, size: 12 }) +
+      overbar(137.0, 166.5, 191.5, D.accent, 1.35) +
+      overbar(180.8, 190.0, 191.5, D.accent, 1.35) +
+      overbar(201.6, 209.7, 191.5, D.accent, 1.35) +
+      pill(26, 232, 232, 34, '(A∩B) = A∪B も同様に成立', D.accent, D.text, 12) +
+      overbar(70.3, 100.0, 240.9, D.text, 1.35) +
+      overbar(113.9, 123.0, 240.9, D.text, 1.35) +
+      overbar(134.6, 142.7, 240.9, D.text, 1.35) +
 
       // 右: 必要条件・十分条件
       panel(286, 16, 262, 263, D.ok) +
