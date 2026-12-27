@@ -301,14 +301,14 @@ test('初期転送量が 50 KB 未満に削減され（vs 16.93 MB）、build_pe
 // ---------------------------------------------------------------------------
 // 2. references_index.json / references_cat_*.json の構造と英語プレビュー互換
 // ---------------------------------------------------------------------------
-test('references_index.json は軽量メタデータのみで全127件揃い、英語カードのプレビューが完全一致すること', () => {
+test('references_index.json は軽量メタデータのみで全158件揃い、英語カードのプレビューが完全一致すること', () => {
   const fullRefs = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'references.json'), 'utf8'));
   const idxRaw = fs.readFileSync(path.join(DATA_DIR, 'references_index.json'));
   assert(!idxRaw.slice(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])), 'UTF-8 BOM なし');
   const idxRefs = JSON.parse(idxRaw.toString('utf8'));
 
   assert.strictEqual(idxRefs.items.length, fullRefs.items.length);
-  assert.strictEqual(idxRefs.items.length, 127);
+  assert.strictEqual(idxRefs.items.length, 158);
   const forbiddenHeavy = ['formulas', 'steps', 'proofs', 'example', 'summary', 'tips'];
   for (const it of idxRefs.items) {
     for (const k of forbiddenHeavy) {
@@ -317,7 +317,7 @@ test('references_index.json は軽量メタデータのみで全127件揃い、�
     assert(Array.isArray(it.subjectIds) && it.subjectIds.length >= 1, `${it.id} に subjectIds があること`);
   }
 
-  // カテゴリ別詳細JSONの件数合算が全127件一致
+  // カテゴリ別詳細JSONの件数合算が全158件一致
   const allCats = ['math', 'english', 'japanese', 'chemistry', 'biology', 'info', 'rekishi', 'sekaishi', 'koukyou'];
   assert.strictEqual(idxRefs.categories.length, allCats.length);
   let catCountSum = 0;
@@ -326,7 +326,7 @@ test('references_index.json は軽量メタデータのみで全127件揃い、�
     catCountSum += catObj.items.length;
     assert(catObj.items.every(x => x.category === cat));
   }
-  assert.strictEqual(catCountSum, 127);
+  assert.strictEqual(catCountSum, 158);
 
   // 英語 23 項目のカードプレビュー一致検証
   const RefEnglishUI = require(path.join(REPO_ROOT, 'modules/ref_english_ui.js'));
@@ -445,7 +445,7 @@ test('まとめタブのオンデマンド読み込み・カテゴリ詳細キ�
   assert(env.fetchCalls.includes('data/references_cat_math.json'), '初期選択の math 詳細のみ取得する');
   assert(!env.fetchCalls.includes('data/references_cat_chemistry.json'), '他カテゴリはまだ取得しない');
   assert(!env.fetchCalls.includes('data/references.json'), '巨大 references.json は取得しない');
-  assert.strictEqual(Reference.getAllItems().length, 127);
+  assert.strictEqual(Reference.getAllItems().length, 158);
 
   // chemistry タブへ切替 -> references_cat_chemistry.json をオンデマンド取得
   env.resetMetrics();

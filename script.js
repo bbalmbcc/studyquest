@@ -17,6 +17,7 @@ window.App = (function () {
   let validQuestionIdSet = new Set();
   let customQuestionIds = new Set();
   let effectiveUnitTotalsMap = null;
+  let legacyHistoryBackfillPromise = null;
   let qlistGroupRenderCache = new Map();
   let currentQuiz = { questions: [], currentIndex: 0, answers: [], subjectId: '', config: {} };
   const ALL_QUIZ_TYPES = ['選択', '記述', '○×'];
@@ -53,12 +54,30 @@ window.App = (function () {
   }
 
   /**
+   * 回答済み問題数と総問題数から完了率（0〜100）を算出する
+   * 1問でも回答済みなら 1%〜99%、全問完了時のみ 100% とする
+   */
+  function calcCompletionRate(answeredCount, totalQuestions) {
+    if (typeof Storage !== 'undefined' && typeof Storage.calcCompletionRate === 'function') {
+      return Storage.calcCompletionRate(answeredCount, totalQuestions);
+    }
+    const answered = Math.max(0, Number(answeredCount) || 0);
+    const total = Math.max(0, Number(totalQuestions) || 0);
+    if (answered === 0 || total === 0) return 0;
+    if (answered >= total) return 100;
+    return Math.min(99, Math.max(1, Math.round((answered / total) * 100)));
+  }
+
+  /**
    * 完了率（0〜100）に応じた状態クラス・アイコン名を返す
    */
-  function getCompletionVisual(rate) {
-    const pct = Number.isFinite(rate) ? Math.min(100, Math.max(0, Math.round(rate))) : 0;
+  function getCompletionVisual(rate, answeredCount, totalQuestions) {
+    const hasCounts = answeredCount !== undefined && totalQuestions !== undefined;
+    const pct = hasCounts
+      ? calcCompletionRate(answeredCount, totalQuestions)
+      : (Number.isFinite(rate) ? Math.min(100, Math.max(0, Math.round(rate))) : 0);
     if (pct >= 100) {
-      return { pct, stateClass: 'is-completed', iconName: 'check-badge', statusLabel: '完了' };
+      return { pct: 100, stateClass: 'is-completed', iconName: 'check-badge', statusLabel: '完了' };
     }
     if (pct > 0) {
       return { pct, stateClass: 'is-in-progress', iconName: 'progress-ring', statusLabel: '進行中' };
@@ -753,6 +772,81 @@ window.App = (function () {
     return !loadedSubjects.has(sid);
   }
 
+  function buildQuestionToUnitMap(questionsList) {
+    const map = Object.create(null);
+    const list = Array.isArray(questionsList) ? questionsList : [];
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i];
+      if (q && q.id != null && q.id !== '' && typeof q.unitId === 'string' && q.unitId.length > 0) {
+        map[String(q.id)] = q.unitId;
+      }
+    }
+    return map;
+  }
+
+  function applyHistoryBackfill(questionsList) {
+    if (typeof Storage === 'undefined' || typeof Storage.backfillHistoryUnitIds !== 'function') {
+      return { updatedCount: 0, mergedCount: 0, updatedUnitIds: [] };
+    }
+    const list = Array.isArray(questionsList) ? questionsList : allQuestions;
+    if (!list || list.length === 0) {
+      return { updatedCount: 0, mergedCount: 0, updatedUnitIds: [] };
+    }
+    return Storage.backfillHistoryUnitIds(buildQuestionToUnitMap(list));
+  }
+
+  function scheduleLegacyHistoryBackfill() {
+    if (!manifestMode || allSubjectsLoaded) return Promise.resolve(null);
+    if (typeof Storage === 'undefined' || typeof Storage.getHistory !== 'function') {
+      return Promise.resolve(null);
+    }
+    const history = Storage.getHistory();
+    if (!Array.isArray(history) || history.length === 0) {
+      return Promise.resolve(null);
+    }
+    // すでにメモリ上にある問題（カスタム問題等）で補完できる分は同期反映する
+    if (allQuestions.length > 0 && typeof Storage.hasHistoryMissingUnitId === 'function' && Storage.hasHistoryMissingUnitId()) {
+      applyHistoryBackfill(allQuestions);
+    }
+    const currentHistory = Storage.getHistory();
+    const neededSubjects = new Set();
+    for (let i = 0; i < currentHistory.length; i++) {
+      const entry = currentHistory[i];
+      if (!entry || typeof entry !== 'object') continue;
+      if (typeof entry.unitId === 'string' && entry.unitId.length > 0) continue;
+      const qid = entry.questionId != null && entry.questionId !== '' ? String(entry.questionId) : '';
+      if (!qid) continue;
+      const sid = entry.subjectId || resolveSubjectIdFromQuestionId(qid);
+      if (
+        sid &&
+        !loadedSubjects.has(sid) &&
+        manifestData &&
+        manifestData.subjectBundles &&
+        Object.prototype.hasOwnProperty.call(manifestData.subjectBundles, sid)
+      ) {
+        neededSubjects.add(sid);
+      }
+    }
+    if (neededSubjects.size === 0) {
+      return Promise.resolve(null);
+    }
+    const run = ensureSubjectsLoaded(Array.from(neededSubjects))
+      .then(() => {
+        const result = applyHistoryBackfill(allQuestions);
+        if (result && (result.updatedCount > 0 || result.mergedCount > 0)) {
+          renderSubjects();
+          if (selectedSubjectId) renderSetupUnitStats();
+        }
+        return result;
+      })
+      .catch((err) => {
+        console.warn('旧履歴の単元補完ロードに失敗しました:', err);
+        return null;
+      });
+    legacyHistoryBackfillPromise = run;
+    return run;
+  }
+
   function syncReferenceContext() {
     if (typeof window === 'undefined' || !window.Reference) return;
     if (!manifestMode) {
@@ -799,6 +893,19 @@ window.App = (function () {
           }
         }
         loadedSubjects.add(subjectId);
+        const loadedList = questionsBySubject.get(subjectId) || [];
+        if (
+          loadedList.length > 0 &&
+          typeof Storage !== 'undefined' &&
+          typeof Storage.hasHistoryMissingUnitId === 'function' &&
+          Storage.hasHistoryMissingUnitId()
+        ) {
+          const bf = applyHistoryBackfill(loadedList);
+          if (bf && (bf.updatedCount > 0 || bf.mergedCount > 0)) {
+            renderSubjects();
+            if (selectedSubjectId === subjectId) renderSetupUnitStats();
+          }
+        }
         if (subjects.length > 0 && subjects.every(s => loadedSubjects.has(s.id))) {
           allSubjectsLoaded = true;
           if (typeof Storage.pruneOrphanWrongAnswers === 'function') {
@@ -806,7 +913,7 @@ window.App = (function () {
           }
           updateWrongCountUI();
         }
-        return questionsBySubject.get(subjectId) || [];
+        return loadedList;
       } finally {
         inFlightSubjectLoads.delete(subjectId);
       }
@@ -887,6 +994,8 @@ window.App = (function () {
             window.Reference.setData(referenceData, () => allQuestions);
           }
         }
+        // 新規ユーザー・unitId完備ユーザーには追加fetchを発生させない
+        scheduleLegacyHistoryBackfill();
         return;
       }
 
@@ -947,6 +1056,7 @@ window.App = (function () {
         if (s && s.id) loadedSubjects.add(s.id);
       }
       if (allQuestions.length > 0) {
+        applyHistoryBackfill(allQuestions);
         const validIds = getValidQuestionIdSet();
         if (typeof Storage.pruneOrphanWrongAnswers === 'function') {
           Storage.pruneOrphanWrongAnswers(validIds);
@@ -1176,6 +1286,8 @@ window.App = (function () {
       const units = Array.isArray(s.units) ? s.units : [];
       let subjAnswered = 0;
       let subjTotalQ = 0;
+      let subjUnitAttempts = 0;
+      let subjUnitCorrect = 0;
 
       const unitItemsHtml = units.map(u => {
         const ust = unitStats[u.id] || {
@@ -1186,20 +1298,28 @@ window.App = (function () {
           totalQuestions: 0,
           completionRate: 0
         };
-        subjAnswered += Number.isFinite(ust.answeredQuestions) ? ust.answeredQuestions : 0;
-        subjTotalQ += Number.isFinite(ust.totalQuestions) ? ust.totalQuestions : 0;
+        const unitAnswered = Number.isFinite(ust.answeredQuestions) ? ust.answeredQuestions : 0;
+        const unitTotalQ = Number.isFinite(ust.totalQuestions) ? ust.totalQuestions : 0;
+        const unitAttempts = Number.isFinite(ust.attempts) ? ust.attempts : 0;
+        const unitCorrect = Number.isFinite(ust.correct) ? ust.correct : 0;
+        subjAnswered += unitAnswered;
+        subjTotalQ += unitTotalQ;
+        subjUnitAttempts += unitAttempts;
+        subjUnitCorrect += unitCorrect;
         const hasUnitRate = ust.rate !== null && Number.isFinite(ust.rate);
         const safeUnitRate = hasUnitRate ? Math.min(100, Math.max(0, Math.round(ust.rate))) : null;
         const rateText = hasUnitRate ? ('正答率 ' + safeUnitRate + '%') : '正答率 —';
         const rateTitle = hasUnitRate
-          ? ('正答率 ' + safeUnitRate + '%（' + (ust.correct || 0) + '/' + (ust.attempts || 0) + '問正解）')
+          ? ('正答率 ' + safeUnitRate + '%（' + unitCorrect + '/' + unitAttempts + '問正解）')
           : '正答率（未学習）';
-        const compRate = Number.isFinite(ust.completionRate) ? Math.min(100, Math.max(0, ust.completionRate)) : 0;
-        const compVis = getCompletionVisual(compRate);
+        const compRate = Number.isFinite(ust.completionRate)
+          ? Math.min(100, Math.max(0, ust.completionRate))
+          : calcCompletionRate(unitAnswered, unitTotalQ);
+        const compVis = getCompletionVisual(compRate, unitAnswered, unitTotalQ);
         const compText = '完了率 ' + compVis.pct + '%';
-        const compTitle = '完了率 ' + compVis.pct + '%（' + (ust.answeredQuestions || 0) + '/' + (ust.totalQuestions || 0) + '問）';
+        const compTitle = '完了率 ' + compVis.pct + '%（' + unitAnswered + '/' + unitTotalQ + '問）';
         const unitRateStateClass = hasUnitRate ? 'has-attempts' : 'is-unstudied';
-        return '<div class="unit-progress-item ' + compVis.stateClass + '">' +
+        return '<div class="unit-progress-item ' + compVis.stateClass + '" data-unit-id="' + escapeAttr(String(u.id || '')) + '" data-answered="' + unitAnswered + '" data-total="' + unitTotalQ + '" data-attempts="' + unitAttempts + '" data-correct="' + unitCorrect + '">' +
           '<div class="unit-progress-header">' +
             '<span class="unit-progress-name">' + escapeHtml(u.name) + '</span>' +
             '<span class="unit-progress-metrics">' +
@@ -1225,7 +1345,7 @@ window.App = (function () {
       }).join('');
 
       const effectiveTotal = subjTotalQ > 0 ? subjTotalQ : qCount;
-      const subjCompletion = effectiveTotal > 0 ? Math.min(100, Math.round((subjAnswered / effectiveTotal) * 100)) : 0;
+      const subjCompletion = calcCompletionRate(subjAnswered, effectiveTotal);
       const unitDetailsHtml = units.length > 0
         ? '<details class="subject-unit-progress" onclick="event.stopPropagation()">' +
             '<summary onclick="event.stopPropagation()"><span>単元別の正答率・完了率 (' + units.length + '単元)</span><span class="unit-toggle-chevron" aria-hidden="true">▾</span></summary>' +
@@ -1234,15 +1354,19 @@ window.App = (function () {
         : '';
 
       const safeIdAttr = escapeAttr(String(s.id || ''));
-      const subjCompVis = getCompletionVisual(subjCompletion);
-      const hasSubjAttempts = st.total > 0;
+      const subjCompVis = getCompletionVisual(subjCompletion, subjAnswered, effectiveTotal);
+      // 500件上限で履歴から溢れた古い回答も単元進捗ストア側の累計で反映する
+      const effectiveAttempts = subjUnitAttempts > st.total ? subjUnitAttempts : st.total;
+      const effectiveCorrect = subjUnitAttempts > st.total ? subjUnitCorrect : (st.correct || 0);
+      const effectiveRate = effectiveAttempts > 0 ? Math.round((effectiveCorrect / effectiveAttempts) * 100) : safeRate;
+      const hasSubjAttempts = effectiveAttempts > 0;
       const rateStatClass = hasSubjAttempts ? 'subject-stat-rate has-attempts' : 'subject-stat-rate is-unstudied';
-      const subjRateLabel = hasSubjAttempts ? ('正答率 ' + safeRate + '%') : '正答率 —';
+      const subjRateLabel = hasSubjAttempts ? ('正答率 ' + effectiveRate + '%') : '正答率 —';
       const subjRateTitle = hasSubjAttempts
-        ? ('正答率 ' + safeRate + '%（' + (st.correct || 0) + '/' + st.total + '問正解）')
+        ? ('正答率 ' + effectiveRate + '%（' + effectiveCorrect + '/' + effectiveAttempts + '問正解）')
         : '正答率（未学習）';
       const subjCompTitle = '完了率 ' + subjCompVis.pct + '%（' + subjAnswered + '/' + effectiveTotal + '問回答済み）';
-      return '<div class="card subject-card" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
+      return '<div class="card subject-card" data-subject-id="' + safeIdAttr + '" data-answered="' + subjAnswered + '" data-total="' + effectiveTotal + '" data-attempts="' + effectiveAttempts + '" data-correct="' + effectiveCorrect + '" style="--subject-color:' + color + '" onclick="App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
         '<button type="button" class="subject-card-trigger" onclick="event.stopPropagation();App.openSubjectSetup(\'' + safeIdAttr + '\')">' +
           '<div class="subject-icon" aria-hidden="true" style="--subject-color:' + color + '">' + emoji + '</div>' +
           '<div class="subject-name">' + escapeHtml(s.name) + '</div>' +
@@ -1264,6 +1388,7 @@ window.App = (function () {
   function renderCategoryFilter(active) {
     const cats = [...new Set(subjects.map(s => s.category))];
     const el = document.getElementById('category-filter');
+    if (!el) return;
     el.innerHTML = '<button type="button" class="category-btn' + (!active ? ' active' : '') + '" aria-pressed="' + (!active ? 'true' : 'false') + '" onclick="App.filterCategory(null)">すべて</button>' +
       cats.map(c => {
         const isActive = active === c;
@@ -1782,87 +1907,96 @@ window.App = (function () {
     }
 
     if (unitStatsHint) {
-      const subj = subjects.find(s => s.id === selectedSubjectId);
-      const unitSelectEl = document.getElementById('setup-unit');
-      const unitId = unitSelectEl ? unitSelectEl.value : 'all';
-      const unitStatsMap = typeof Storage.getUnitStats === 'function'
-        ? Storage.getUnitStats(allQuestions, effectiveUnitTotalsMap)
-        : {};
-      let hintLabel = '単元';
-      let attempts = 0;
-      let correct = 0;
-      let answeredQuestions = 0;
-      let totalQuestions = 0;
-      let rate = null;
-      let completionRate = 0;
-
-      if (unitId && unitId !== 'all') {
-        const unitObj = subj && Array.isArray(subj.units) ? subj.units.find(u => u.id === unitId) : null;
-        hintLabel = unitObj ? unitObj.name : unitId;
-        const ust = unitStatsMap[unitId];
-        if (ust) {
-          attempts = ust.attempts || 0;
-          correct = ust.correct || 0;
-          answeredQuestions = ust.answeredQuestions || 0;
-          totalQuestions = ust.totalQuestions || 0;
-          rate = ust.rate;
-          completionRate = Number.isFinite(ust.completionRate) ? ust.completionRate : 0;
-        } else {
-          const subjPool = questionsBySubject.get(selectedSubjectId) || [];
-          totalQuestions = subjLoading && manifestData && manifestData.unitTotals
-            ? (manifestData.unitTotals[unitId] || 0)
-            : subjPool.filter(q => q.unitId === unitId).length;
-        }
-      } else {
-        hintLabel = '全単元';
-        const units = subj && Array.isArray(subj.units) ? subj.units : [];
-        for (let i = 0; i < units.length; i++) {
-          const ust = unitStatsMap[units[i].id];
-          if (ust) {
-            attempts += ust.attempts || 0;
-            correct += ust.correct || 0;
-            answeredQuestions += ust.answeredQuestions || 0;
-            totalQuestions += ust.totalQuestions || 0;
-          }
-        }
-        if (totalQuestions === 0) {
-          totalQuestions = subjLoading && manifestData && manifestData.subjectCounts
-            ? (manifestData.subjectCounts[selectedSubjectId] || 0)
-            : (questionsBySubject.get(selectedSubjectId) || []).length;
-        }
-        rate = attempts > 0 ? Math.round((correct / attempts) * 100) : null;
-        completionRate = totalQuestions > 0 ? Math.min(100, Math.round((answeredQuestions / totalQuestions) * 100)) : 0;
-      }
-
-      const hasSetupRate = rate !== null && Number.isFinite(rate);
-      const safeSetupRate = hasSetupRate ? Math.min(100, Math.max(0, Math.round(rate))) : null;
-      const safeRateText = hasSetupRate ? (safeSetupRate + '%') : '—（未学習）';
-      const setupRateStateClass = hasSetupRate ? 'has-attempts' : 'is-unstudied';
-      const safeCompRate = Number.isFinite(completionRate) ? Math.min(100, Math.max(0, completionRate)) : 0;
-      const setupCompVis = getCompletionVisual(safeCompRate);
-      unitStatsHint.innerHTML =
-        '<div class="setup-unit-stats-row">' +
-          '<span class="setup-unit-stats-title">' + escapeHtml(hintLabel) + '</span>' +
-          '<span class="setup-unit-stats-metrics">' +
-            '<span class="setup-unit-rate ' + setupRateStateClass + '" title="' + (hasSetupRate ? ('正答率 ' + safeSetupRate + '%（' + correct + '/' + attempts + '問正解）') : '正答率（未学習）') + '">' + iconSvg('target') + ' 正答率 <strong>' + safeRateText + '</strong></span>' +
-            '<span class="setup-unit-comp ' + setupCompVis.stateClass + '" title="完了率 ' + setupCompVis.pct + '%（' + answeredQuestions + '/' + totalQuestions + '問）">' + iconSvg(setupCompVis.iconName) + ' 完了率 <strong>' + setupCompVis.pct + '%</strong><span class="setup-unit-comp-fraction">（' + answeredQuestions + '/' + totalQuestions + '問）</span></span>' +
-          '</span>' +
-        '</div>' +
-        '<div class="unit-progress-bars" aria-hidden="true">' +
-          '<div class="unit-progress-track unit-progress-track--rate">' +
-            '<span class="unit-progress-track-label">正答率</span>' +
-            '<div class="unit-progress-bar unit-progress-bar--rate ' + setupRateStateClass + '">' +
-              '<div class="unit-progress-fill unit-progress-fill--rate" style="width:' + (hasSetupRate ? safeSetupRate : 0) + '%"></div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="unit-progress-track unit-progress-track--comp">' +
-            '<span class="unit-progress-track-label">完了率</span>' +
-            '<div class="unit-progress-bar unit-progress-bar--comp ' + setupCompVis.stateClass + '">' +
-              '<div class="unit-progress-fill unit-progress-fill--comp" style="width:' + setupCompVis.pct + '%"></div>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
+      renderSetupUnitStats();
     }
+  }
+
+  function renderSetupUnitStats() {
+    const unitStatsHint = typeof document !== 'undefined' ? document.getElementById('setup-unit-stats') : null;
+    if (!unitStatsHint || !selectedSubjectId) return;
+    const subjLoading = !isSubjectLoaded(selectedSubjectId);
+    const subj = subjects.find(s => s.id === selectedSubjectId);
+    const unitSelectEl = document.getElementById('setup-unit');
+    const unitId = unitSelectEl ? unitSelectEl.value : 'all';
+    const unitStatsMap = typeof Storage.getUnitStats === 'function'
+      ? Storage.getUnitStats(allQuestions, effectiveUnitTotalsMap)
+      : {};
+    let hintLabel = '単元';
+    let attempts = 0;
+    let correct = 0;
+    let answeredQuestions = 0;
+    let totalQuestions = 0;
+    let rate = null;
+    let completionRate = 0;
+
+    if (unitId && unitId !== 'all') {
+      const unitObj = subj && Array.isArray(subj.units) ? subj.units.find(u => u.id === unitId) : null;
+      hintLabel = unitObj ? unitObj.name : unitId;
+      const ust = unitStatsMap[unitId];
+      if (ust) {
+        attempts = ust.attempts || 0;
+        correct = ust.correct || 0;
+        answeredQuestions = ust.answeredQuestions || 0;
+        totalQuestions = ust.totalQuestions || 0;
+        rate = ust.rate;
+        completionRate = Number.isFinite(ust.completionRate)
+          ? ust.completionRate
+          : calcCompletionRate(answeredQuestions, totalQuestions);
+      } else {
+        const subjPool = questionsBySubject.get(selectedSubjectId) || [];
+        totalQuestions = subjLoading && manifestData && manifestData.unitTotals
+          ? (manifestData.unitTotals[unitId] || 0)
+          : subjPool.filter(q => q.unitId === unitId).length;
+      }
+    } else {
+      hintLabel = '全単元';
+      const units = subj && Array.isArray(subj.units) ? subj.units : [];
+      for (let i = 0; i < units.length; i++) {
+        const ust = unitStatsMap[units[i].id];
+        if (ust) {
+          attempts += ust.attempts || 0;
+          correct += ust.correct || 0;
+          answeredQuestions += ust.answeredQuestions || 0;
+          totalQuestions += ust.totalQuestions || 0;
+        }
+      }
+      if (totalQuestions === 0) {
+        totalQuestions = subjLoading && manifestData && manifestData.subjectCounts
+          ? (manifestData.subjectCounts[selectedSubjectId] || 0)
+          : (questionsBySubject.get(selectedSubjectId) || []).length;
+      }
+      rate = attempts > 0 ? Math.round((correct / attempts) * 100) : null;
+      completionRate = calcCompletionRate(answeredQuestions, totalQuestions);
+    }
+
+    const hasSetupRate = rate !== null && Number.isFinite(rate);
+    const safeSetupRate = hasSetupRate ? Math.min(100, Math.max(0, Math.round(rate))) : null;
+    const safeRateText = hasSetupRate ? (safeSetupRate + '%') : '—（未学習）';
+    const setupRateStateClass = hasSetupRate ? 'has-attempts' : 'is-unstudied';
+    const safeCompRate = Number.isFinite(completionRate) ? Math.min(100, Math.max(0, completionRate)) : 0;
+    const setupCompVis = getCompletionVisual(safeCompRate, answeredQuestions, totalQuestions);
+    unitStatsHint.innerHTML =
+      '<div class="setup-unit-stats-row" data-unit-id="' + escapeAttr(String(unitId || 'all')) + '" data-answered="' + answeredQuestions + '" data-total="' + totalQuestions + '" data-attempts="' + attempts + '" data-correct="' + correct + '">' +
+        '<span class="setup-unit-stats-title">' + escapeHtml(hintLabel) + '</span>' +
+        '<span class="setup-unit-stats-metrics">' +
+          '<span class="setup-unit-rate ' + setupRateStateClass + '" title="' + (hasSetupRate ? ('正答率 ' + safeSetupRate + '%（' + correct + '/' + attempts + '問正解）') : '正答率（未学習）') + '">' + iconSvg('target') + ' 正答率 <strong>' + safeRateText + '</strong></span>' +
+          '<span class="setup-unit-comp ' + setupCompVis.stateClass + '" title="完了率 ' + setupCompVis.pct + '%（' + answeredQuestions + '/' + totalQuestions + '問）">' + iconSvg(setupCompVis.iconName) + ' 完了率 <strong>' + setupCompVis.pct + '%</strong><span class="setup-unit-comp-fraction">（' + answeredQuestions + '/' + totalQuestions + '問）</span></span>' +
+        '</span>' +
+      '</div>' +
+      '<div class="unit-progress-bars" aria-hidden="true">' +
+        '<div class="unit-progress-track unit-progress-track--rate">' +
+          '<span class="unit-progress-track-label">正答率</span>' +
+          '<div class="unit-progress-bar unit-progress-bar--rate ' + setupRateStateClass + '">' +
+            '<div class="unit-progress-fill unit-progress-fill--rate" style="width:' + (hasSetupRate ? safeSetupRate : 0) + '%"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="unit-progress-track unit-progress-track--comp">' +
+          '<span class="unit-progress-track-label">完了率</span>' +
+          '<div class="unit-progress-bar unit-progress-bar--comp ' + setupCompVis.stateClass + '">' +
+            '<div class="unit-progress-fill unit-progress-fill--comp" style="width:' + setupCompVis.pct + '%"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
   }
 
   // === クイズエンジン ===
@@ -3425,13 +3559,26 @@ window.App = (function () {
         formatDisplayText(userAnswer, q.subjectId) === formatDisplayText(q.answer, q.subjectId);
     }
 
+    const resolvedQ = q.id != null ? questionById.get(q.id) : null;
+    const resolvedSubjectId = q.subjectId || (resolvedQ && resolvedQ.subjectId) || resolveSubjectIdFromQuestionId(q.id) || '';
+    const resolvedUnitId = q.unitId || (resolvedQ && resolvedQ.unitId) || '';
     currentQuiz.answers.push({ questionId: q.id, userAnswer, correct: isCorrect });
-    Storage.addHistoryEntry({ subjectId: q.subjectId, unitId: q.unitId || '', questionId: q.id, correct: isCorrect, type: q.type });
+    Storage.addHistoryEntry({
+      subjectId: resolvedSubjectId,
+      unitId: resolvedUnitId,
+      questionId: q.id,
+      correct: isCorrect,
+      type: q.type
+    });
     if (typeof Storage.recordSrsResult === 'function') {
-      Storage.recordSrsResult(q.id, q.subjectId, isCorrect);
+      Storage.recordSrsResult(q.id, resolvedSubjectId, isCorrect);
     }
-    if (!isCorrect) { Storage.addWrongAnswer(q.id, q.subjectId); } else { Storage.removeWrongAnswer(q.id); }
+    if (!isCorrect) { Storage.addWrongAnswer(q.id, resolvedSubjectId); } else { Storage.removeWrongAnswer(q.id); }
     updateWrongCountUI();
+    renderSubjects();
+    if (selectedSubjectId && resolvedSubjectId === selectedSubjectId) {
+      renderSetupUnitStats();
+    }
 
     showFeedback(q, isCorrect, userAnswer);
   }
@@ -3515,6 +3662,8 @@ window.App = (function () {
     const correct = currentQuiz.answers.filter(a => a.correct).length;
     const score = total > 0 ? Math.round(correct / total * 100) : 0;
 
+    renderSubjects();
+    if (selectedSubjectId) renderSetupUnitStats();
     UI.navigateTo('results', {
       onEnter: () => {
         document.getElementById('result-circle').style.setProperty('--score', score);
@@ -3999,6 +4148,12 @@ window.App = (function () {
           }
         }
         rebuildEffectiveUnitTotals();
+        if (allQuestions.length > 0) {
+          applyHistoryBackfill(allQuestions);
+        }
+        if (manifestMode && !allSubjectsLoaded) {
+          scheduleLegacyHistoryBackfill();
+        }
         if (allSubjectsLoaded && allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
           Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
         }
@@ -4119,11 +4274,13 @@ window.App = (function () {
   document.addEventListener('DOMContentLoaded', init);
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('storage', (e) => {
-      if (!e || !e.key || e.key === 'quizApp_wrongAnswers' || e.key === 'quizApp_srs' || e.key === 'quizApp_history') {
+      if (!e || !e.key || e.key === 'quizApp_wrongAnswers' || e.key === 'quizApp_srs' || e.key === 'quizApp_history' || e.key === 'quizApp_unitProgress' || e.key === 'quizApp_unitProgressMeta') {
         if (allSubjectsLoaded && allQuestions.length > 0 && typeof Storage.pruneOrphanWrongAnswers === 'function') {
           Storage.pruneOrphanWrongAnswers(getValidQuestionIdSet());
         }
         renderHome();
+        renderSubjects();
+        if (selectedSubjectId) renderSetupUnitStats();
       }
     });
   }
@@ -4842,6 +4999,7 @@ ${query}
     removeGenQuestion, renderFirebaseStatus,
     updateAppQuizData,
     ensureSubjectLoaded, ensureSubjectsLoaded, ensureAllSubjectsLoaded, isSubjectLoaded,
+    whenHistoryBackfilled: () => legacyHistoryBackfillPromise || Promise.resolve(null),
     getManifest: () => manifestData,
     FEATURE_FLAGS, GEMINI_AI_CONFIG
   };

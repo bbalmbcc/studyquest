@@ -205,7 +205,7 @@ test('data/ref_supp_math3.json と数学Ⅲ項目が存在せず、math-exp-* �
 
   const refs = JSON.parse(assertNoBom('data/references.json'));
   const refItems = Array.isArray(refs.items) ? refs.items : [];
-  assert.strictEqual(refItems.length, 127, `references.json は127件であること（実際: ${refItems.length}）`);
+  assert.strictEqual(refItems.length, 158, `references.json は158件であること（実際: ${refItems.length}）`);
   for (const it of refItems) {
     assert(!String(it.id || '').startsWith('math-exp-iii-'), `references.json に数Ⅲ項目 ${it.id} が残らないこと`);
     assert.notStrictEqual(it.subjectName, '数学Ⅲ', `references.json に subjectName=数学Ⅲ が残らないこと`);

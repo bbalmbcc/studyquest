@@ -5256,4 +5256,95 @@ button.card:not(:disabled):active,
   fill: var(--diag-text);
 }
 
+/* === SWARM: worker-diagram-overhaul === */
+:root, [data-theme="light"] {
+  --diag-axis: #334155;
+  --diag-grid: #CBD5E1;
+  --diag-curve: #0369A1;
+  --diag-accent: #6D28D9;
+  --diag-warn: #B45309;
+  --diag-ok: #047857;
+  --diag-bad: #BE123C;
+  --diag-text: #0F172A;
+  --diag-text-sub: #334155;
+  --diag-halo: #FFFFFF;
+  --diag-pill-bg: #F8FAFC;
+  --diag-pill-border: #94A3B8;
+}
+
+[data-theme="dark"] {
+  --diag-axis: #CBD5E1;
+  --diag-grid: #1E3A6E;
+  --diag-curve: #38BDF8;
+  --diag-accent: #C084FC;
+  --diag-warn: #FBBF24;
+  --diag-ok: #34D399;
+  --diag-bad: #FB7185;
+  --diag-text: #F8FAFC;
+  --diag-text-sub: #CBD5E1;
+  --diag-halo: #07142E;
+  --diag-pill-bg: #0F2147;
+  --diag-pill-border: #3B6CB8;
+}
+
+.ref-diagram-frame {
+  padding: 10px;
+  background: var(--diag-halo);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-theme="dark"] .ref-diagram-frame {
+  background: var(--diag-halo);
+  border-color: var(--diag-pill-border);
+}
+
+.ref-diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+}
+
+.ref-diagram-svg text {
+  font-family: var(--font-main, 'Noto Sans JP', 'Hiragino Sans', 'Meiryo', sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.ref-diagram-svg .svg-halo {
+  paint-order: stroke fill;
+  stroke: var(--diag-halo);
+  stroke-width: 4.5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ref-diagram-svg .svg-vec-halo-line {
+  stroke: var(--diag-halo);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ref-diagram-svg .svg-label-pill-rect {
+  fill: var(--diag-pill-bg);
+  stroke: var(--diag-pill-border);
+  stroke-width: 1.25;
+}
+
+.ref-diagram-svg .svg-label-pill-text {
+  fill: var(--diag-text);
+}
+
+@media (max-width: 520px) {
+  .ref-diagram-frame {
+    padding: 6px;
+  }
+  .ref-diagram-svg {
+    min-width: 440px;
+    max-height: 360px;
+  }
+}
+
+
 

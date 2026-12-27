@@ -93,6 +93,38 @@ ALLOWED_DIAGRAM_IDS: frozenset[str] = frozenset({
     "exp2-diag-jp-keigo-map",
     "exp2-diag-chem-electrolysis",
     "exp2-diag-chem-equilibrium",
+    # 歴史総合・世界史探究 拡充（勢力図・陸海路マップ）
+    "hist2-map-ancient-silkroad",
+    "hist2-map-islam-mongol",
+    "hist2-map-age-of-sail",
+    "hist2-map-imperialism-routes",
+    "hist2-map-world-wars",
+    "hist2-map-coldwar-blocs",
+    "hist2-map-eurasia-comparison",
+    "hist2-map-east-asia-modern",
+    # 公共・生物基礎・情報Ⅰ 拡充
+    "cbi-diag-fx-trade-flow",
+    "cbi-diag-lorenz-gini",
+    "cbi-diag-un-organs",
+    "cbi-diag-cell-cycle-dna",
+    "cbi-diag-oxygen-dissociation",
+    "cbi-diag-biome-climate-map",
+    "cbi-diag-crypto-signature",
+    "cbi-diag-huffman-parity",
+    "cbi-diag-monte-carlo",
+    # 数学ⅠAⅡBC 完全網羅＆図解セット
+    "math-comp-diag-geom-tricks",
+    "math-comp-diag-polyhedron-space",
+    "math-comp-diag-exp-log-graphs",
+    "math-comp-diag-boxplot-outlier",
+    "math-comp-diag-regression",
+    "math-comp-diag-venn-logic",
+    "math-comp-diag-two-circles",
+    "math-comp-diag-trig-graphs",
+    "math-comp-diag-exp-log-ineq",
+    "math-comp-diag-hypothesis-test",
+    "math-comp-diag-space-sphere",
+    "math-comp-diag-polar-curves",
 })
 
 VEC_TOKEN_RE = re.compile(r"\[\[vec:([A-Za-z0-9_′'+-]+)\]\]")
@@ -1017,9 +1049,13 @@ def build_references() -> dict[str, Any]:
     from generators.ref_existing_expand import get_existing_expansion_specs
     from generators.ref_bio_info import get_bio_info_reference_specs
     from generators.ref_social import get_social_reference_specs
+    from generators.ref_history_expand import get_history_expansion_specs
+    from generators.ref_cbi_expand import get_cbi_expansion_specs
+    from generators.ref_math_complete import get_math_complete_specs, get_math_complete_enrichments
 
     all_questions, _ = load_all_questions()
     enrichments = get_math_proof_enrichments()
+    math_comp_enrichments = get_math_complete_enrichments()
     specs = (
         build_reference_specs()
         + get_math_extension_specs()
@@ -1030,6 +1066,9 @@ def build_references() -> dict[str, Any]:
         + get_existing_expansion_specs()
         + get_bio_info_reference_specs()
         + get_social_reference_specs()
+        + get_history_expansion_specs()
+        + get_cbi_expansion_specs()
+        + get_math_complete_specs()
     )
     items: list[dict[str, Any]] = []
 
@@ -1041,17 +1080,23 @@ def build_references() -> dict[str, Any]:
         # 既存数学項目への追加公式・証明統合および新規数学項目の証明データ引き継ぎ
         base_formulas = [dict(f) for f in (spec.get("formulas") or [])]
         merged_proofs = [dict(p) for p in (spec.get("proofs") or [])]
-        enr = enrichments.get(spec.get("id", ""))
-        if isinstance(enr, dict):
-            seen_labels = {f.get("label") for f in base_formulas if isinstance(f, dict)}
-            seen_exprs = {f.get("expr") for f in base_formulas if isinstance(f, dict)}
-            for ef in enr.get("extraFormulas") or []:
-                if isinstance(ef, dict) and ef.get("label") not in seen_labels and ef.get("expr") not in seen_exprs:
-                    base_formulas.append(dict(ef))
-                    seen_labels.add(ef.get("label"))
-                    seen_exprs.add(ef.get("expr"))
-            if enr.get("proofs"):
-                merged_proofs.extend(dict(p) for p in enr["proofs"])
+        for enr in (enrichments.get(spec.get("id", "")), math_comp_enrichments.get(spec.get("id", ""))):
+            if isinstance(enr, dict):
+                if not item.get("diagramId") and enr.get("diagramId"):
+                    item["diagramId"] = enr["diagramId"]
+                seen_labels = {f.get("label") for f in base_formulas if isinstance(f, dict)}
+                seen_exprs = {f.get("expr") for f in base_formulas if isinstance(f, dict)}
+                for ef in enr.get("extraFormulas") or []:
+                    if isinstance(ef, dict) and ef.get("label") not in seen_labels and ef.get("expr") not in seen_exprs:
+                        base_formulas.append(dict(ef))
+                        seen_labels.add(ef.get("label"))
+                        seen_exprs.add(ef.get("expr"))
+                if enr.get("proofs"):
+                    seen_proof_titles = {p.get("title") for p in merged_proofs if isinstance(p, dict)}
+                    for pr in enr["proofs"]:
+                        if isinstance(pr, dict) and pr.get("title") not in seen_proof_titles:
+                            merged_proofs.append(dict(pr))
+                            seen_proof_titles.add(pr.get("title"))
         item["formulas"] = base_formulas
         if merged_proofs:
             item["proofs"] = merged_proofs
