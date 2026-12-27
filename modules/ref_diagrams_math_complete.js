@@ -444,7 +444,8 @@
       halo(34, py(my) + 4, 'ȳ', { fill: D.ok, size: 12.5 }) +
       halo(px(pts[2][0]) - 26, py(pts[2][1]) + 10, '残差 eᵢ', { fill: D.bad, size: 12 }) +
       halo(px(pts[5][0]) + 28, py(pts[5][1]) + 4, '残差 eᵢ', { fill: D.bad, size: 12 }) +
-      halo(px(mx) - 2, py(my) - 18, '重心 (x̄, ȳ)', { fill: D.ok, size: 12 }) +
+      '<line x1="158" y1="90" x2="' + (px(mx) - 6).toFixed(1) + '" y2="' + (py(my) - 4).toFixed(1) + '" stroke="' + D.ok + '" stroke-width="1.3" stroke-dasharray="3,2"/>' +
+      halo(116, 94, '重心 (x̄, ȳ)', { fill: D.ok, size: 12 }) +
       halo(318, py(a * 7.2 + b) - 22, 'y = ax + b', { fill: D.warn, size: 12.5 }) +
       halo(354, 260, 'x', { fill: D.axis, size: 12 }) +
       halo(38, 66, 'y', { fill: D.axis, size: 12 }) +

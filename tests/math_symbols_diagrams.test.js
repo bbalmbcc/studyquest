@@ -95,6 +95,9 @@ function loadRefContext() {
     'modules/ref_diagrams_social.js',
     'modules/ref_diagrams_bio_info.js',
     'modules/ref_diagrams_extra.js',
+    'modules/ref_diagrams_history_maps.js',
+    'modules/ref_diagrams_cbi_extra.js',
+    'modules/ref_diagrams_math_complete.js',
     'modules/reference.js'
   ]) {
     const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');

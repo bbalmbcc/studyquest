@@ -181,7 +181,7 @@ test('generators/ref_math_complete.py --check が PASS し、数Ⅲ除外・非�
     const base = byId.get(tid);
     assert(base, `enrichment target ${tid} が存在`);
     if (enr.diagramId) {
-      assert(!base.diagramId, `${tid} の既存 diagramId (${base.diagramId}) を上書きしないこと`);
+      assert(!base.diagramId || base.diagramId === enr.diagramId, `${tid} の既存 diagramId (${base.diagramId}) を上書きしないこと`);
     }
   }
 

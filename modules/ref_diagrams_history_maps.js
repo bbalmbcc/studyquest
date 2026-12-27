@@ -661,8 +661,8 @@
         cityDot(131.9, 43.1, proj, C.accent, 3.6) +
         cityDot(37.6, 55.8, proj, C.accent, 3.5) +
       '</g>' +
-      haloText(92, 170, 'パナマ運河', { fill: C.warn, size: 12, weight: 800 }) +
-      haloText(92, 186, '（1914年）', { fill: C.sub, size: 12, weight: 600 }) +
+      haloText(104, 184, 'パナマ運河', { fill: C.warn, size: 12, weight: 800 }) +
+      haloText(104, 200, '（1914年）', { fill: C.sub, size: 12, weight: 600 }) +
       haloText(324, 108, 'スエズ運河', { fill: C.ok, size: 12, weight: 800 }) +
       haloText(396, 86, 'シベリア鉄道', { fill: C.accent, size: 12, weight: 800 }) +
       haloText(214, 152, '仏領', { fill: C.curve, size: 12, weight: 700 }) +
@@ -741,7 +741,7 @@
         cityDot(13.4, 52.5, pEu, C.bad, 3.4) +
       '</g>' +
       labelPill(lx + lw / 2, 54, '欧州戦線（枢軸 vs 連合）', { border: C.bad, fill: C.text }) +
-      haloText(78, 114, 'ノルマンディー', { fill: C.ok, size: 12, weight: 700 }) +
+      haloText(78, 94, 'ノルマンディー', { fill: C.ok, size: 12, weight: 700 }) +
       haloText(120, 152, '枢軸圏', { fill: C.bad, size: 12, weight: 800 }) +
       haloText(224, 108, '東部戦線', { fill: C.warn, size: 12, weight: 700 }) +
       haloText(202, 180, 'スターリングラード', { fill: C.warn, size: 12, weight: 700 }) +
@@ -829,7 +829,7 @@
       '</g>' +
       labelPill(74, 88, 'NATO圏', { border: C.curve, fill: C.curve }) +
       labelPill(368, 84, 'ワルシャワ条約・ソ連圏', { border: C.bad, fill: C.bad }) +
-      haloText(88, 152, 'キューバ', { fill: C.bad, size: 12, weight: 700 }) +
+      haloText(96, 162, 'キューバ', { fill: C.bad, size: 12, weight: 700 }) +
       haloText(228, 76, '鉄のカーテン', { fill: C.text, size: 12, weight: 700 }) +
       haloText(302, 148, 'スエズ危機', { fill: C.ok, size: 12, weight: 700 }) +
       haloText(390, 162, 'インド', { fill: C.ok, size: 12, weight: 700 }) +
@@ -974,13 +974,13 @@
         cityDot(130.9, 33.9, proj, C.curve, 3.5) +
         cityDot(139.7, 35.7, proj, C.curve, 3.6) +
       '</g>' +
-      haloText(164, 124, '北京（辛丑条約）', { fill: C.text, size: 12, weight: 700 }) +
+      haloText(142, 120, '北京（辛丑条約）', { fill: C.text, size: 12, weight: 700 }) +
       haloText(286, 86, '満州・東清鉄道', { fill: C.accent, size: 12, weight: 700 }) +
       haloText(314, 128, '奉天', { fill: C.bad, size: 12, weight: 700 }) +
       haloText(238, 150, '旅順・大連', { fill: C.bad, size: 12, weight: 700 }) +
       haloText(334, 160, '韓国併合', { fill: C.bad, size: 12, weight: 700 }) +
       haloText(186, 184, '南京条約', { fill: C.ok, size: 12, weight: 700 }) +
-      haloText(168, 250, '香港割譲', { fill: C.ok, size: 12, weight: 700 }) +
+      haloText(168, 260, '香港割譲', { fill: C.ok, size: 12, weight: 700 }) +
       haloText(286, 232, '台湾割譲', { fill: C.bad, size: 12, weight: 700 }) +
       haloText(392, 186, '下関', { fill: C.curve, size: 12, weight: 700 }) +
       haloText(482, 166, '東京', { fill: C.curve, size: 12, weight: 700 }) +

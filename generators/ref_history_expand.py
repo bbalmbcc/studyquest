@@ -816,6 +816,8 @@ def validate_history_expansion() -> tuple[list[str], list[dict[str, Any]]]:
     if OUTPUT_PATH.exists():
         existing_data = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
         for it in existing_data.get("items", []):
+            if str(it.get("id", "")).startswith("hist2-"):
+                continue
             if it.get("id"):
                 existing_ids.add(it["id"])
             if it.get("title"):

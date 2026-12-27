@@ -144,8 +144,8 @@ function loadPythonHistoryDump() {
     '  "specs": rh.get_history_expansion_specs(),',
     '  "resolved": resolved,',
     '  "diagram_ids": sorted(rh.HISTORY_EXP_DIAGRAM_IDS),',
-    '  "existing_ids": sorted(set([it["id"] for it in existing.get("items", [])] + [it["id"] for it in rs.get_social_reference_specs()])),',
-    '  "existing_titles": sorted(set([it["title"] for it in existing.get("items", [])] + [it["title"] for it in rs.get_social_reference_specs()]))',
+    '  "existing_ids": sorted(set([it["id"] for it in existing.get("items", []) if not str(it.get("id", "")).startswith("hist2-")] + [it["id"] for it in rs.get_social_reference_specs()])),',
+    '  "existing_titles": sorted(set([it["title"] for it in existing.get("items", []) if not str(it.get("id", "")).startswith("hist2-")] + [it["title"] for it in rs.get_social_reference_specs()]))',
     '}',
     'print(json.dumps(payload, ensure_ascii=False))'
   ].join('\n');

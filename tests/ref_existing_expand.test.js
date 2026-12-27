@@ -124,7 +124,7 @@ test('generators/ref_existing_expand.py --check が正常終了すること', ()
 test('get_existing_expansion_specs() が既存項目と非重複・数Ⅲゼロ・各分野3件(計12件)であること', () => {
   const refsData = JSON.parse(assertNoBom('data/references.json'));
   const allItems = Array.isArray(refsData.items) ? refsData.items : [];
-  assert.strictEqual(allItems.length, 127, 'data/references.json は統合後127件であること');
+  assert.strictEqual(allItems.length, 158, 'data/references.json は統合後158件であること');
   const existingItems = allItems.filter(it => !String(it.id || '').startsWith('exp2-'));
 
   const existingIds = new Set(existingItems.map(it => it.id));

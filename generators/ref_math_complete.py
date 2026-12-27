@@ -795,12 +795,49 @@ def validate_math_complete() -> tuple[list[str], dict[str, Any]]:
     enrichments = get_math_complete_enrichments()
     all_questions, valid_ids = load_all_questions()
 
-    existing_items: list[dict[str, Any]] = []
+    from generators.build_references import build_reference_specs
+    from generators.ref_math_ext import get_math_extension_specs
+    from generators.ref_math_expand import get_math_expansion_specs, get_math_proof_enrichments
+    from generators.ref_existing_expand import get_existing_expansion_specs
+
+    # 統合前後いずれの状態でも検証できるよう、既存数学カードは math_complete 適用前スペックから構築する
+    prev_proof_enr = get_math_proof_enrichments()
+    base_items: list[dict[str, Any]] = []
+    for sp in (
+        build_reference_specs()
+        + get_math_extension_specs()
+        + get_math_expansion_specs()
+        + get_existing_expansion_specs()
+    ):
+        if sp.get("category") != "math":
+            continue
+        it_copy = dict(sp)
+        formulas = [dict(f) for f in (sp.get("formulas") or [])]
+        proofs = [dict(p) for p in (sp.get("proofs") or [])]
+        pe = prev_proof_enr.get(sp.get("id", ""))
+        if isinstance(pe, dict):
+            seen_l = {f.get("label") for f in formulas if isinstance(f, dict)}
+            seen_e = {f.get("expr") for f in formulas if isinstance(f, dict)}
+            for ef in pe.get("extraFormulas") or []:
+                if isinstance(ef, dict) and ef.get("label") not in seen_l and ef.get("expr") not in seen_e:
+                    formulas.append(dict(ef))
+                    seen_l.add(ef.get("label"))
+                    seen_e.add(ef.get("expr"))
+            if pe.get("proofs"):
+                proofs.extend(dict(p) for p in pe["proofs"])
+        it_copy["formulas"] = formulas
+        if proofs:
+            it_copy["proofs"] = proofs
+        base_items.append(it_copy)
+
+    existing_by_id = {it["id"]: it for it in base_items if isinstance(it, dict) and it.get("id")}
+    existing_titles = {it.get("title") for it in base_items if isinstance(it, dict)}
     if OUTPUT_PATH.exists():
         ref_data = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
-        existing_items = list(ref_data.get("items") or [])
-    existing_by_id = {it["id"]: it for it in existing_items if isinstance(it, dict) and it.get("id")}
-    existing_titles = {it.get("title") for it in existing_items if isinstance(it, dict)}
+        for it in ref_data.get("items") or []:
+            if isinstance(it, dict) and not str(it.get("id", "")).startswith("math-comp-"):
+                if it.get("title"):
+                    existing_titles.add(it["title"])
 
     # 1. JS モジュール側の図解 ID と整合チェック
     if not DIAGRAMS_JS_PATH.exists():

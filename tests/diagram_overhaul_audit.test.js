@@ -44,7 +44,10 @@ function loadAllDiagrams() {
     'modules/ref_diagrams.js',
     'modules/ref_diagrams_social.js',
     'modules/ref_diagrams_bio_info.js',
-    'modules/ref_diagrams_extra.js'
+    'modules/ref_diagrams_extra.js',
+    'modules/ref_diagrams_history_maps.js',
+    'modules/ref_diagrams_cbi_extra.js',
+    'modules/ref_diagrams_math_complete.js'
   ]) {
     vm.runInContext(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'), ctx, { filename: rel });
   }
@@ -128,15 +131,15 @@ const DIAG_VARS = [
 ];
 
 // ---------------------------------------------------------------------------
-// 1. 全 36 図解の登録整合・XML 整形式・禁止文字ゼロ
+// 1. 全 65 図解の登録整合・XML 整形式・禁止文字ゼロ
 // ---------------------------------------------------------------------------
-test('全 36 図解が RefDiagrams に登録され、references.json と完全一致し XML 整形式・禁止文字ゼロであること', () => {
+test('全 65 図解が RefDiagrams に登録され、references.json と完全一致し XML 整形式・禁止文字ゼロであること', () => {
   const RD = loadAllDiagrams();
   const refJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data/references.json'), 'utf8'));
   const expectedIds = [...new Set(refJson.items.map(it => it.diagramId).filter(Boolean))].sort();
   const actualIds = RD.listDiagramIds().slice().sort();
 
-  assert.strictEqual(actualIds.length, 36, `全36図解が登録されていること (got ${actualIds.length})`);
+  assert.strictEqual(actualIds.length, 65, `全65図解が登録されていること (got ${actualIds.length})`);
   assert.deepStrictEqual(actualIds, expectedIds, 'references.json の全 diagramId と完全一致すること');
 
   const svgDict = {};
@@ -171,9 +174,9 @@ test('全 36 図解が RefDiagrams に登録され、references.json と完全�
 });
 
 // ---------------------------------------------------------------------------
-// 2. 全 36 図解の最小フォントサイズ >= 12px & viewBox 余白検証
+// 2. 全 65 図解の最小フォントサイズ >= 12px & viewBox 余白検証
 // ---------------------------------------------------------------------------
-test('全 36 図解のすべての <text> が font-size >= 12px かつ viewBox 余白内に収まること', () => {
+test('全 65 図解のすべての <text> が font-size >= 12px かつ viewBox 余白内に収まること', () => {
   const RD = loadAllDiagrams();
   const failures = [];
 
@@ -190,8 +193,11 @@ test('全 36 図解のすべての <text> が font-size >= 12px かつ viewBox �
     for (const m of svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
       const attrs = m[1];
       const raw = decodeXml(m[2]);
-      const x = Number((attrs.match(/\bx="([^"]+)"/) || [])[1]);
-      const y = Number((attrs.match(/\by="([^"]+)"/) || [])[1]);
+      const rotMatch = attrs.match(/transform="translate\(\s*([^,\s]+)[,\s]+([^)\s]+)\s*\)\s*rotate\(-90\)"/);
+      const rawX = (attrs.match(/\bx="([^"]+)"/) || [])[1];
+      const rawY = (attrs.match(/\by="([^"]+)"/) || [])[1];
+      const x = rawX !== undefined ? Number(rawX) : (rotMatch ? Number(rotMatch[1]) : NaN);
+      const y = rawY !== undefined ? Number(rawY) : (rotMatch ? Number(rotMatch[2]) : NaN);
       const fsMatch = attrs.match(/font-size="([^"]+)"/);
       const fsPx = fsMatch ? Number(fsMatch[1]) : 0;
       const anchor = (attrs.match(/text-anchor="([^"]+)"/) || [])[1] || 'start';
@@ -205,12 +211,20 @@ test('全 36 図解のすべての <text> が font-size >= 12px かつ viewBox �
       }
 
       const tw = estWidth(raw, fsPx);
-      let x1 = x;
-      let x2 = x + tw;
-      if (anchor === 'middle') { x1 = x - tw / 2; x2 = x + tw / 2; }
-      else if (anchor === 'end') { x1 = x - tw; x2 = x; }
-      const y1 = y - fsPx * 0.85;
-      const y2 = y + fsPx * 0.25;
+      let x1, x2, y1, y2;
+      if (rotMatch) {
+        x1 = x - fsPx * 0.85;
+        x2 = x + fsPx * 0.25;
+        y1 = anchor === 'middle' ? y - tw / 2 : (anchor === 'end' ? y : y - tw);
+        y2 = anchor === 'middle' ? y + tw / 2 : (anchor === 'end' ? y + tw : y);
+      } else {
+        x1 = x;
+        x2 = x + tw;
+        if (anchor === 'middle') { x1 = x - tw / 2; x2 = x + tw / 2; }
+        else if (anchor === 'end') { x1 = x - tw; x2 = x; }
+        y1 = y - fsPx * 0.85;
+        y2 = y + fsPx * 0.25;
+      }
 
       if (x1 < 2 || x2 > W - 2 || y1 < 2 || y2 > H - 2) {
         failures.push(`${id}: "${raw}" bbox [${x1.toFixed(1)}..${x2.toFixed(1)}, ${y1.toFixed(1)}..${y2.toFixed(1)}] が viewBox (${W}x${H}) 逸脱`);
