@@ -5,6 +5,8 @@
 window.Storage = (function () {
   const KEYS = {
     HISTORY: 'quizApp_history',
+    UNIT_PROGRESS: 'quizApp_unitProgress',
+    UNIT_PROGRESS_META: 'quizApp_unitProgressMeta',
     SETTINGS: 'quizApp_settings',
     CUSTOM_QUESTIONS: 'quizApp_customQuestions',
     WRONG_ANSWERS: 'quizApp_wrongAnswers',
@@ -18,11 +20,16 @@ window.Storage = (function () {
   const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30];
 
   let _historyVersion = 0;
+  let _unitProgressVersion = 0;
+  let _entrySeq = 0;
   let _historyCache = { raw: undefined, version: -1, list: null };
   let _questionIndexCache = { ref: null, len: -1, first: null, last: null, questionToUnit: null, unitCounts: null };
   let _unitStatsCache = {
     rawHistory: undefined,
+    rawUnitProgress: undefined,
+    rawUnitProgressMeta: undefined,
     historyVersion: -1,
+    unitProgressVersion: -1,
     qRef: null,
     qLen: -1,
     qFirst: null,
@@ -40,12 +47,17 @@ window.Storage = (function () {
     }
   }
 
+  function _invalidateUnitProgressCache() {
+    _unitProgressVersion++;
+    _unitStatsCache.result = null;
+  }
+
   function _invalidateHistoryCache() {
     _historyVersion++;
     _historyCache.raw = undefined;
     _historyCache.version = -1;
     _historyCache.list = null;
-    _unitStatsCache.result = null;
+    _invalidateUnitProgressCache();
   }
 
   function _get(key) {
@@ -94,20 +106,315 @@ window.Storage = (function () {
     return _getHistoryInternal().slice();
   }
 
+  // --- 永続単元進捗ストア（500件上限で消えない累計進捗） ---
+  /**
+   * 回答済み問題数と総問題数から完了率（0〜100）を算出する
+   * 1問でも回答済みなら 1%〜99%、全問完了時のみ 100% を返す
+   */
+  function calcCompletionRate(answeredCount, totalQuestions) {
+    const answered = Math.max(0, Number(answeredCount) || 0);
+    const total = Math.max(0, Number(totalQuestions) || 0);
+    if (answered === 0 || total === 0) return 0;
+    if (answered >= total) return 100;
+    return Math.min(99, Math.max(1, Math.round((answered / total) * 100)));
+  }
+
+  function _computeHistoryEntryKeys(history) {
+    const list = Array.isArray(history) ? history : [];
+    const keys = new Array(list.length);
+    const fpCounts = Object.create(null);
+    // unshift による先頭挿入でも旧エントリの連番が変わらないよう古い順に走査する
+    for (let i = list.length - 1; i >= 0; i--) {
+      const entry = list[i];
+      if (!entry || typeof entry !== 'object') {
+        keys[i] = '';
+        continue;
+      }
+      if (typeof entry.id === 'string' && entry.id.length > 0) {
+        keys[i] = 'id:' + entry.id;
+        continue;
+      }
+      // unitId はバックフィル前後で変化するため指紋キーに含めない
+      const qKey = entry.questionId != null && entry.questionId !== '' ? String(entry.questionId) : '';
+      const base = 'fp:' + (Number(entry.timestamp) || 0) + '|' + (entry.subjectId || '') + '|' + qKey + '|' + (entry.correct ? 1 : 0) + '|' + (entry.type || '');
+      const seq = fpCounts[base] || 0;
+      fpCounts[base] = seq + 1;
+      keys[i] = base + '|' + seq;
+    }
+    return keys;
+  }
+
+  function _sanitizeUnitProgress(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    const keys = Object.keys(raw);
+    for (let i = 0; i < keys.length; i++) {
+      const unitId = keys[i];
+      if (!unitId) continue;
+      const item = raw[unitId];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const attempts = Math.max(0, Math.floor(Number(item.attempts) || 0));
+      const correct = Math.max(0, Math.min(attempts, Math.floor(Number(item.correct) || 0)));
+      const seen = new Set();
+      const answeredIds = [];
+      if (Array.isArray(item.answeredIds)) {
+        for (let j = 0; j < item.answeredIds.length; j++) {
+          const rawId = item.answeredIds[j];
+          if (rawId === null || rawId === undefined || rawId === '') continue;
+          const qid = String(rawId);
+          if (!seen.has(qid)) {
+            seen.add(qid);
+            answeredIds.push(qid);
+          }
+        }
+      }
+      out[unitId] = { attempts, correct, answeredIds };
+    }
+    return out;
+  }
+
+  function _sanitizeUnitProgressMeta(raw) {
+    const seen = new Set();
+    const syncedKeys = [];
+    if (raw && typeof raw === 'object' && Array.isArray(raw.syncedKeys)) {
+      for (let i = 0; i < raw.syncedKeys.length; i++) {
+        const k = raw.syncedKeys[i];
+        if (typeof k === 'string' && k.length > 0 && !seen.has(k)) {
+          seen.add(k);
+          syncedKeys.push(k);
+        }
+      }
+    }
+    return { syncedKeys };
+  }
+
+  function _applyEntryToUnitProgress(progressMap, entry, unitId) {
+    if (!unitId || typeof unitId !== 'string') return;
+    if (!Object.prototype.hasOwnProperty.call(progressMap, unitId)) {
+      progressMap[unitId] = { attempts: 0, correct: 0, answeredIds: [] };
+    }
+    const bucket = progressMap[unitId];
+    bucket.attempts++;
+    if (entry && entry.correct) bucket.correct++;
+    const qKey = entry && entry.questionId != null && entry.questionId !== '' ? String(entry.questionId) : '';
+    if (qKey && !bucket.answeredIds.includes(qKey)) {
+      bucket.answeredIds.push(qKey);
+    }
+  }
+
+  function _cloneUnitProgressMap(progressMap) {
+    const copy = {};
+    const keys = Object.keys(progressMap);
+    for (let i = 0; i < keys.length; i++) {
+      const uid = keys[i];
+      const item = progressMap[uid];
+      copy[uid] = {
+        attempts: item.attempts,
+        correct: item.correct,
+        answeredIds: item.answeredIds.slice()
+      };
+    }
+    return copy;
+  }
+
+  function _readParsedJson(raw) {
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      console.error('Storage read error:', e);
+      return null;
+    }
+  }
+
+  function _ensureUnitProgressSynced(historyOverride) {
+    const history = Array.isArray(historyOverride) ? historyOverride : _getHistoryInternal();
+    const rawProgress = _getRawStorageItem(KEYS.UNIT_PROGRESS);
+    const rawMeta = _getRawStorageItem(KEYS.UNIT_PROGRESS_META);
+    const entryKeys = _computeHistoryEntryKeys(history);
+
+    // 初回移行または旧バックアップ取り込み後: quizApp_history の全 unitId 付きエントリを取り込む
+    if (rawProgress === null) {
+      const progress = {};
+      const syncedSet = new Set();
+      for (let i = 0; i < history.length; i++) {
+        const entry = history[i];
+        if (!entry || typeof entry !== 'object') continue;
+        const unitId = typeof entry.unitId === 'string' && entry.unitId.length > 0 ? entry.unitId : '';
+        if (!unitId) continue;
+        _applyEntryToUnitProgress(progress, entry, unitId);
+        if (entryKeys[i]) syncedSet.add(entryKeys[i]);
+      }
+      _set(KEYS.UNIT_PROGRESS, progress);
+      _set(KEYS.UNIT_PROGRESS_META, { syncedKeys: Array.from(syncedSet) });
+      _invalidateUnitProgressCache();
+      return { progress, syncedSet };
+    }
+
+    const progress = _sanitizeUnitProgress(_readParsedJson(rawProgress));
+    // unitProgress のみ手動設定されている場合は既存履歴の二重カウントを防ぐためメタを補完する
+    if (rawMeta === null) {
+      const syncedSet = new Set();
+      for (let i = 0; i < history.length; i++) {
+        const entry = history[i];
+        if (!entry || typeof entry !== 'object') continue;
+        const unitId = typeof entry.unitId === 'string' && entry.unitId.length > 0 ? entry.unitId : '';
+        if (unitId && entryKeys[i]) syncedSet.add(entryKeys[i]);
+      }
+      _set(KEYS.UNIT_PROGRESS_META, { syncedKeys: Array.from(syncedSet) });
+      _invalidateUnitProgressCache();
+      return { progress, syncedSet };
+    }
+
+    const meta = _sanitizeUnitProgressMeta(_readParsedJson(rawMeta));
+    const syncedSet = new Set(meta.syncedKeys);
+    let changed = false;
+    // 外部からの localStorage 直接更新等で未反映の unitId 付き履歴が増えた場合のみ取り込む
+    for (let i = 0; i < history.length; i++) {
+      const entry = history[i];
+      if (!entry || typeof entry !== 'object') continue;
+      const unitId = typeof entry.unitId === 'string' && entry.unitId.length > 0 ? entry.unitId : '';
+      const key = entryKeys[i];
+      if (!unitId || (key && syncedSet.has(key))) continue;
+      _applyEntryToUnitProgress(progress, entry, unitId);
+      if (key) syncedSet.add(key);
+      changed = true;
+    }
+    if (changed) {
+      _set(KEYS.UNIT_PROGRESS, progress);
+      _set(KEYS.UNIT_PROGRESS_META, { syncedKeys: Array.from(syncedSet) });
+      _invalidateUnitProgressCache();
+    }
+    return { progress, syncedSet };
+  }
+
+  function getUnitProgress() {
+    const state = _ensureUnitProgressSynced();
+    return _cloneUnitProgressMap(state.progress);
+  }
+
+  function hasHistoryMissingUnitId() {
+    const history = _getHistoryInternal();
+    for (let i = 0; i < history.length; i++) {
+      const entry = history[i];
+      if (!entry || typeof entry !== 'object') continue;
+      const qKey = entry.questionId != null && entry.questionId !== '' ? String(entry.questionId) : '';
+      if (!qKey) continue;
+      if (typeof entry.unitId !== 'string' || entry.unitId.length === 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function _lookupUnitIdFromMap(mapObj, qKey) {
+    if (!mapObj || !qKey) return '';
+    if (mapObj instanceof Map) {
+      const val = mapObj.get(qKey);
+      return typeof val === 'string' && val.length > 0 ? val : '';
+    }
+    if (Object.prototype.hasOwnProperty.call(mapObj, qKey)) {
+      const val = mapObj[qKey];
+      return typeof val === 'string' && val.length > 0 ? val : '';
+    }
+    return '';
+  }
+
+  /**
+   * 遅延ロード後に旧履歴の欠落 unitId を補完し、永続単元進捗ストアへ反映する
+   * @param {Object<string, string>|Map<string, string>} questionToUnitMap
+   * @returns {{updatedCount:number, mergedCount:number, updatedUnitIds:string[]}}
+   */
+  function backfillHistoryUnitIds(questionToUnitMap) {
+    if (!questionToUnitMap || typeof questionToUnitMap !== 'object') {
+      return { updatedCount: 0, mergedCount: 0, updatedUnitIds: [] };
+    }
+    const history = getHistory();
+    if (history.length === 0) {
+      return { updatedCount: 0, mergedCount: 0, updatedUnitIds: [] };
+    }
+    const state = _ensureUnitProgressSynced(history);
+    const entryKeys = _computeHistoryEntryKeys(history);
+    const updatedUnitIdSet = new Set();
+    let historyChanged = false;
+    let progressChanged = false;
+    let updatedCount = 0;
+    let mergedCount = 0;
+
+    for (let i = 0; i < history.length; i++) {
+      const entry = history[i];
+      if (!entry || typeof entry !== 'object') continue;
+      const qKey = entry.questionId != null && entry.questionId !== '' ? String(entry.questionId) : '';
+      let unitId = typeof entry.unitId === 'string' && entry.unitId.length > 0 ? entry.unitId : '';
+      if (!unitId && qKey) {
+        const mapped = _lookupUnitIdFromMap(questionToUnitMap, qKey);
+        if (mapped) {
+          history[i] = Object.assign({}, entry, { unitId: mapped });
+          unitId = mapped;
+          historyChanged = true;
+          updatedCount++;
+          updatedUnitIdSet.add(mapped);
+        }
+      }
+      const key = entryKeys[i];
+      if (unitId && (!key || !state.syncedSet.has(key))) {
+        _applyEntryToUnitProgress(state.progress, history[i], unitId);
+        if (key) state.syncedSet.add(key);
+        progressChanged = true;
+        mergedCount++;
+        updatedUnitIdSet.add(unitId);
+      }
+    }
+
+    if (historyChanged) {
+      _set(KEYS.HISTORY, history);
+    }
+    if (progressChanged) {
+      _set(KEYS.UNIT_PROGRESS, state.progress);
+      _set(KEYS.UNIT_PROGRESS_META, { syncedKeys: Array.from(state.syncedSet) });
+    }
+    if (historyChanged || progressChanged) {
+      _invalidateHistoryCache();
+    }
+    return {
+      updatedCount,
+      mergedCount,
+      updatedUnitIds: Array.from(updatedUnitIdSet)
+    };
+  }
+
   function addHistoryEntry(entry) {
     const history = getHistory();
-    entry.timestamp = Date.now();
-    entry.id = 'h_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+    // 500件上限で切り捨てる前に既存履歴の単元進捗を永続ストアへ退避しておく
+    const state = _ensureUnitProgressSynced(history);
+    const ts = Date.now();
+    entry.timestamp = ts;
+    entry.id = 'h_' + ts + '_' + (++_entrySeq) + '_' + Math.random().toString(36).slice(2, 7);
     history.unshift(entry);
-    // 最大500件保持
+    // 最大500件保持（単元進捗は quizApp_unitProgress に永続保持される）
     if (history.length > 500) history.length = 500;
+    const nextKeys = _computeHistoryEntryKeys(history);
+    const nextKeySet = new Set(nextKeys.filter(Boolean));
+    const trimmedSynced = new Set();
+    state.syncedSet.forEach(k => {
+      if (nextKeySet.has(k)) trimmedSynced.add(k);
+    });
+    const unitId = typeof entry.unitId === 'string' && entry.unitId.length > 0 ? entry.unitId : '';
+    if (unitId) {
+      _applyEntryToUnitProgress(state.progress, entry, unitId);
+      trimmedSynced.add('id:' + entry.id);
+    }
     _set(KEYS.HISTORY, history);
+    _set(KEYS.UNIT_PROGRESS, state.progress);
+    _set(KEYS.UNIT_PROGRESS_META, { syncedKeys: Array.from(trimmedSynced) });
     _invalidateHistoryCache();
     return entry;
   }
 
   function clearHistory() {
     _set(KEYS.HISTORY, []);
+    _set(KEYS.UNIT_PROGRESS, {});
+    _set(KEYS.UNIT_PROGRESS_META, { syncedKeys: [] });
     _invalidateHistoryCache();
   }
 
@@ -217,6 +524,8 @@ window.Storage = (function () {
   function getUnitStats(allQuestions, unitTotalsMap) {
     const questions = Array.isArray(allQuestions) ? allQuestions : [];
     const rawHistory = _getRawStorageItem(KEYS.HISTORY);
+    const rawUnitProgress = _getRawStorageItem(KEYS.UNIT_PROGRESS);
+    const rawUnitProgressMeta = _getRawStorageItem(KEYS.UNIT_PROGRESS_META);
     const qLen = questions.length;
     const qFirst = qLen > 0 ? questions[0] : null;
     const qLast = qLen > 0 ? questions[qLen - 1] : null;
@@ -229,7 +538,10 @@ window.Storage = (function () {
     if (
       _unitStatsCache.result !== null &&
       _unitStatsCache.rawHistory === rawHistory &&
+      _unitStatsCache.rawUnitProgress === rawUnitProgress &&
+      _unitStatsCache.rawUnitProgressMeta === rawUnitProgressMeta &&
       _unitStatsCache.historyVersion === _historyVersion &&
+      _unitStatsCache.unitProgressVersion === _unitProgressVersion &&
       _unitStatsCache.qRef === questions &&
       _unitStatsCache.qLen === qLen &&
       _unitStatsCache.qFirst === qFirst &&
@@ -241,6 +553,8 @@ window.Storage = (function () {
     }
 
     const history = _getHistoryInternal();
+    const state = _ensureUnitProgressSynced(history);
+    const entryKeys = _computeHistoryEntryKeys(history);
     const qIdx = _getQuestionUnitIndex(questions);
     const questionToUnit = qIdx.questionToUnit;
     const loadedUnitCounts = qIdx.unitCounts;
@@ -294,9 +608,26 @@ window.Storage = (function () {
       }
     }
 
+    // 永続単元進捗ストアをベースとして反映（500件上限で溢れた履歴も保持）
+    const persistedUnits = Object.keys(state.progress);
+    for (let i = 0; i < persistedUnits.length; i++) {
+      const uid = persistedUnits[i];
+      const p = state.progress[uid];
+      if (!p) continue;
+      const unitStat = ensureUnit(uid);
+      unitStat.attempts += p.attempts;
+      unitStat.correct += p.correct;
+      for (let j = 0; j < p.answeredIds.length; j++) {
+        answeredSets[uid].add(p.answeredIds[j]);
+      }
+    }
+
+    // まだ永続ストアへ未反映の旧履歴（unitId 欠落エントリ等）をロード済み問題索引で補完集計
     for (let i = 0; i < history.length; i++) {
       const entry = history[i];
       if (!entry || typeof entry !== 'object') continue;
+      const key = entryKeys[i];
+      if (key && state.syncedSet.has(key)) continue;
       const qKey = entry.questionId != null && entry.questionId !== '' ? String(entry.questionId) : '';
       const mappedUnitId = qKey && Object.prototype.hasOwnProperty.call(questionToUnit, qKey)
         ? questionToUnit[qKey]
@@ -318,14 +649,16 @@ window.Storage = (function () {
       const answeredCount = answeredSets[uid].size;
       u.answeredQuestions = answeredCount;
       u.rate = u.attempts > 0 ? Math.round((u.correct / u.attempts) * 100) : null;
-      u.completionRate = u.totalQuestions > 0
-        ? Math.min(100, Math.round((answeredCount / u.totalQuestions) * 100))
-        : 0;
+      u.completionRate = calcCompletionRate(answeredCount, u.totalQuestions);
     }
 
+    // 初回移行で localStorage に書き込んだ直後の値をキャッシュキーに保持し、2回目以降を即時ヒットさせる
     _unitStatsCache = {
-      rawHistory,
+      rawHistory: _getRawStorageItem(KEYS.HISTORY),
+      rawUnitProgress: _getRawStorageItem(KEYS.UNIT_PROGRESS),
+      rawUnitProgressMeta: _getRawStorageItem(KEYS.UNIT_PROGRESS_META),
       historyVersion: _historyVersion,
+      unitProgressVersion: _unitProgressVersion,
       qRef: questions,
       qLen,
       qFirst,
@@ -684,6 +1017,7 @@ window.Storage = (function () {
   function exportData() {
     return {
       history: getHistory(),
+      unitProgress: getUnitProgress(),
       settings: getSettings(),
       customQuestions: getCustomQuestions(),
       wrongAnswers: getWrongAnswers(),
@@ -696,9 +1030,35 @@ window.Storage = (function () {
 
   function importData(data) {
     if (!data || typeof data !== 'object') return false;
-    if (data.history) {
+    const hasHistory = Array.isArray(data.history);
+    const hasUnitProgress = Boolean(
+      data.unitProgress && typeof data.unitProgress === 'object' && !Array.isArray(data.unitProgress)
+    );
+    if (hasHistory) {
       _set(KEYS.HISTORY, data.history);
+    }
+    if (hasUnitProgress) {
+      const sanitized = _sanitizeUnitProgress(data.unitProgress);
+      const refHistory = hasHistory ? data.history : _getHistoryInternal();
+      const refKeys = _computeHistoryEntryKeys(refHistory);
+      const syncedSet = new Set();
+      for (let i = 0; i < refHistory.length; i++) {
+        const entry = refHistory[i];
+        if (!entry || typeof entry !== 'object') continue;
+        const unitId = typeof entry.unitId === 'string' && entry.unitId.length > 0 ? entry.unitId : '';
+        if (unitId && refKeys[i]) syncedSet.add(refKeys[i]);
+      }
+      _set(KEYS.UNIT_PROGRESS, sanitized);
+      _set(KEYS.UNIT_PROGRESS_META, { syncedKeys: Array.from(syncedSet) });
       _invalidateHistoryCache();
+    } else if (hasHistory) {
+      // 旧バックアップJSON（unitProgress無し）取り込み時は既存進捗を破棄して履歴から再構築する
+      try {
+        localStorage.removeItem(KEYS.UNIT_PROGRESS);
+        localStorage.removeItem(KEYS.UNIT_PROGRESS_META);
+      } catch (e) {}
+      _invalidateHistoryCache();
+      _ensureUnitProgressSynced(data.history);
     }
     if (data.settings) _set(KEYS.SETTINGS, data.settings);
     if (data.customQuestions) _set(KEYS.CUSTOM_QUESTIONS, data.customQuestions);
@@ -730,6 +1090,7 @@ window.Storage = (function () {
   return {
     SRS_INTERVAL_DAYS,
     getHistory, addHistoryEntry, clearHistory,
+    getUnitProgress, hasHistoryMissingUnitId, backfillHistoryUnitIds, calcCompletionRate,
     getStats, getSubjectStats, getUnitStats,
     getWrongAnswers, addWrongAnswer, removeWrongAnswer, getWrongQuestionIds,
     getValidWrongQuestionIds, pruneOrphanWrongAnswers,
