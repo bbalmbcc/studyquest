@@ -1,7 +1,7 @@
 /**
  * Reference Diagrams Bio & Info Module
  * 生物基礎・情報Ⅰまとめタブ用 レスポンシブ・高コントラスト SVG 図解生成
- * ライト（Ocean Glass）・ダーク（Abyss）両テーマの CSS 変数（--diag-* + 既存フォールバック）に追従する。
+ * 全テキスト 12px 以上・Light（Ocean Glass）・Dark（Abyss）両テーマの --diag-* CSS 変数に追従する。
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -22,7 +22,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
   'use strict';
 
-  // Light / Dark 両テーマ対応トークン（--diag-* が未定義でも style.css 既存変数へ安全にフォールバック）
+  // Light / Dark 両テーマ対応トークン（--diag-* を優先し未定義時は style.css 既存変数へフォールバック）
   var D = {
     axis: 'var(--diag-axis, var(--text-sub))',
     grid: 'var(--diag-grid, var(--border-color))',
@@ -38,7 +38,7 @@
     pillBorder: 'var(--diag-pill-border, var(--border-color))'
   };
 
-  var FONT_FAMILY = "system-ui, -apple-system, 'Hiragino Sans', 'Meiryo', 'Noto Sans JP', sans-serif";
+  var FONT_FAMILY = "var(--font-main, 'Noto Sans JP', 'Hiragino Sans', 'Meiryo', sans-serif)";
 
   function escapeXml(str) {
     return String(str == null ? '' : str)
@@ -72,7 +72,7 @@
   }
 
   function wrapSvg(id, ariaLabel, body, vb) {
-    var viewBox = vb || '0 0 460 240';
+    var viewBox = vb || '0 0 580 316';
     return (
       '<svg class="ref-diagram-svg" viewBox="' + viewBox + '" width="100%" preserveAspectRatio="xMidYMid meet" ' +
       'style="font-family:' + FONT_FAMILY + ';" role="img" aria-label="' + escapeXml(ariaLabel) + '" xmlns="http://www.w3.org/2000/svg">' +
@@ -83,13 +83,13 @@
   }
 
   function pillBox(x, y, w, h, label, strokeColor, textColor, fontSize) {
-    var fs = fontSize || 11;
+    var fs = Math.max(12, fontSize || 12);
     var cx = (x + w / 2).toFixed(1);
     var cy = (y + h / 2 + fs * 0.35).toFixed(1);
     return (
       '<g>' +
-        '<rect class="svg-label-pill" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" ' +
-        'fill="' + D.pillBg + '" stroke="' + (strokeColor || D.pillBorder) + '" stroke-width="1.3"/>' +
+        '<rect class="svg-label-pill" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="7" ' +
+        'fill="' + D.pillBg + '" stroke="' + (strokeColor || D.pillBorder) + '" stroke-width="1.35"/>' +
         '<text x="' + cx + '" y="' + cy + '" fill="' + (textColor || D.text) + '" font-size="' + fs + '" font-weight="700" text-anchor="middle">' +
         escapeXml(label) + '</text>' +
       '</g>'
@@ -97,10 +97,11 @@
   }
 
   function haloText(x, y, label, fillColor, fontSize, anchor, weight) {
+    var fs = Math.max(12, fontSize || 12);
     return (
       '<text class="svg-halo" x="' + x + '" y="' + y + '" fill="' + (fillColor || D.text) + '" ' +
-      'stroke="' + D.halo + '" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill" ' +
-      'font-size="' + (fontSize || 10.5) + '" font-weight="' + (weight || 700) + '" text-anchor="' + (anchor || 'middle') + '">' +
+      'stroke="' + D.halo + '" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke fill" ' +
+      'font-size="' + fs + '" font-weight="' + (weight || 700) + '" text-anchor="' + (anchor || 'middle') + '">' +
       escapeXml(label) + '</text>'
     );
   }
@@ -110,54 +111,54 @@
     var id = 'bio-atp-metabolism';
     var body =
       // 左: 同化（光合成）
-      '<rect x="14" y="18" width="128" height="196" rx="10" fill="' + D.ok + '" fill-opacity="0.08" stroke="' + D.ok + '" stroke-width="1.5"/>' +
-      pillBox(26, 26, 104, 24, '同化（光合成）', D.ok, D.ok, 11) +
-      '<text x="78" y="68" fill="' + D.warn + '" font-size="10.5" font-weight="700" text-anchor="middle">光エネルギー吸収</text>' +
-      '<text x="78" y="88" fill="' + D.text + '" font-size="11.5" font-weight="700" text-anchor="middle">CO₂ + H₂O</text>' +
-      '<line x1="78" y1="95" x2="78" y2="115" stroke="' + D.ok + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-ok)"/>' +
-      pillBox(33, 120, 90, 22, '葉緑体', D.pillBorder, D.text, 10.5) +
-      '<line x1="78" y1="145" x2="78" y2="165" stroke="' + D.ok + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-ok)"/>' +
-      '<text x="78" y="182" fill="' + D.ok + '" font-size="11.5" font-weight="700" text-anchor="middle">有機物 + O₂</text>' +
-      '<text x="78" y="201" fill="' + D.sub + '" font-size="10" font-weight="600" text-anchor="middle">エネルギーを蓄える</text>' +
+      '<rect x="18" y="20" width="160" height="240" rx="11" fill="' + D.ok + '" fill-opacity="0.09" stroke="' + D.ok + '" stroke-width="1.6"/>' +
+      pillBox(30, 30, 136, 28, '同化（光合成）', D.ok, D.ok, 12.5) +
+      '<text x="98" y="82" fill="' + D.warn + '" font-size="12" font-weight="700" text-anchor="middle">光エネルギー吸収</text>' +
+      '<text x="98" y="108" fill="' + D.text + '" font-size="13.5" font-weight="700" text-anchor="middle">CO₂ + H₂O</text>' +
+      '<line x1="98" y1="118" x2="98" y2="142" stroke="' + D.ok + '" stroke-width="2" marker-end="url(#arr-' + id + '-ok)"/>' +
+      pillBox(46, 148, 104, 28, '葉緑体', D.pillBorder, D.text, 12) +
+      '<line x1="98" y1="180" x2="98" y2="202" stroke="' + D.ok + '" stroke-width="2" marker-end="url(#arr-' + id + '-ok)"/>' +
+      '<text x="98" y="224" fill="' + D.ok + '" font-size="13.5" font-weight="700" text-anchor="middle">有機物 + O₂</text>' +
+      '<text x="98" y="246" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">エネルギーを蓄える</text>' +
 
       // 中央: ATP ⇄ ADP + Pᵢ サイクル
-      '<rect x="172" y="22" width="116" height="44" rx="8" fill="' + D.pillBg + '" stroke="' + D.warn + '" stroke-width="1.8"/>' +
-      '<text x="230" y="42" fill="' + D.warn + '" font-size="13" font-weight="800" text-anchor="middle">ATP</text>' +
-      '<text x="230" y="58" fill="' + D.sub + '" font-size="9.5" font-weight="600" text-anchor="middle">高エネルギーリン酸結合</text>' +
+      '<rect x="210" y="26" width="160" height="58" rx="9" fill="' + D.pillBg + '" stroke="' + D.warn + '" stroke-width="1.9"/>' +
+      '<text x="290" y="50" fill="' + D.warn + '" font-size="15" font-weight="800" text-anchor="middle">ATP</text>' +
+      '<text x="290" y="72" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">高エネルギーリン酸結合</text>' +
 
-      '<rect x="172" y="170" width="116" height="44" rx="8" fill="' + D.pillBg + '" stroke="' + D.axis + '" stroke-width="1.6"/>' +
-      '<text x="230" y="190" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">ADP + Pᵢ</text>' +
-      '<text x="230" y="206" fill="' + D.sub + '" font-size="9.5" font-weight="600" text-anchor="middle">リン酸 1分子が遊離</text>' +
+      '<rect x="210" y="198" width="160" height="58" rx="9" fill="' + D.pillBg + '" stroke="' + D.axis + '" stroke-width="1.7"/>' +
+      '<text x="290" y="222" fill="' + D.text + '" font-size="13.5" font-weight="700" text-anchor="middle">ADP + Pᵢ</text>' +
+      '<text x="290" y="244" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">リン酸1分子が遊離</text>' +
 
-      // 左側サイクル矢印（ATP → ADP + Pᵢ：エネルギー放出）
-      '<path d="M 198 68 C 184 102, 184 134, 198 166" fill="none" stroke="' + D.warn + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-warn)"/>' +
-      haloText(190, 113, '放出', D.warn, 10.5, 'middle', 700) +
-      haloText(190, 128, '生命活動', D.sub, 9.5, 'middle', 600) +
+      // 左側サイクル矢印（放出）
+      '<path d="M 244 86 C 224 126, 224 156, 244 194" fill="none" stroke="' + D.warn + '" stroke-width="2.4" marker-end="url(#arr-' + id + '-warn)"/>' +
+      haloText(234, 134, '放出', D.warn, 12, 'middle', 700) +
+      haloText(234, 154, '生命活動', D.sub, 12, 'middle', 600) +
 
-      // 右側サイクル矢印（ADP + Pᵢ → ATP：呼吸エネルギーで合成）
-      '<path d="M 262 168 C 276 134, 276 102, 262 70" fill="none" stroke="' + D.curve + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-curve)"/>' +
-      haloText(270, 113, '合成', D.curve, 10.5, 'middle', 700) +
-      haloText(270, 128, '結合形成', D.sub, 9.5, 'middle', 600) +
+      // 右側サイクル矢印（合成）
+      '<path d="M 336 196 C 356 156, 356 126, 336 88" fill="none" stroke="' + D.curve + '" stroke-width="2.4" marker-end="url(#arr-' + id + '-curve)"/>' +
+      haloText(346, 134, '合成', D.curve, 12, 'middle', 700) +
+      haloText(346, 154, '結合形成', D.sub, 12, 'middle', 600) +
 
       // 右: 異化（呼吸）
-      '<rect x="318" y="18" width="128" height="196" rx="10" fill="' + D.curve + '" fill-opacity="0.08" stroke="' + D.curve + '" stroke-width="1.5"/>' +
-      pillBox(330, 26, 104, 24, '異化（呼吸）', D.curve, D.curve, 11) +
-      '<text x="382" y="68" fill="' + D.text + '" font-size="11.5" font-weight="700" text-anchor="middle">有機物 + O₂</text>' +
-      '<line x1="382" y1="75" x2="382" y2="95" stroke="' + D.curve + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-curve)"/>' +
-      pillBox(329, 100, 106, 22, 'ミトコンドリア', D.pillBorder, D.text, 10.5) +
-      '<line x1="382" y1="125" x2="382" y2="145" stroke="' + D.curve + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-curve)"/>' +
-      '<text x="382" y="162" fill="' + D.sub + '" font-size="11.5" font-weight="700" text-anchor="middle">CO₂ + H₂O</text>' +
-      '<text x="382" y="184" fill="' + D.curve + '" font-size="10.5" font-weight="700" text-anchor="middle">エネルギー放出</text>' +
-      '<text x="382" y="201" fill="' + D.sub + '" font-size="10" font-weight="600" text-anchor="middle">ATP を再合成</text>' +
+      '<rect x="402" y="20" width="160" height="240" rx="11" fill="' + D.curve + '" fill-opacity="0.09" stroke="' + D.curve + '" stroke-width="1.6"/>' +
+      pillBox(414, 30, 136, 28, '異化（呼吸）', D.curve, D.curve, 12.5) +
+      '<text x="482" y="82" fill="' + D.text + '" font-size="13.5" font-weight="700" text-anchor="middle">有機物 + O₂</text>' +
+      '<line x1="482" y1="92" x2="482" y2="116" stroke="' + D.curve + '" stroke-width="2" marker-end="url(#arr-' + id + '-curve)"/>' +
+      pillBox(416, 122, 132, 28, 'ミトコンドリア', D.pillBorder, D.text, 12) +
+      '<line x1="482" y1="154" x2="482" y2="178" stroke="' + D.curve + '" stroke-width="2" marker-end="url(#arr-' + id + '-curve)"/>' +
+      '<text x="482" y="200" fill="' + D.sub + '" font-size="13.5" font-weight="700" text-anchor="middle">CO₂ + H₂O</text>' +
+      '<text x="482" y="224" fill="' + D.curve + '" font-size="12" font-weight="700" text-anchor="middle">エネルギー放出</text>' +
+      '<text x="482" y="246" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">ATP を再合成</text>' +
 
-      // 呼吸 → ATP合成、ATP放出 → 生命活動 接続矢印
-      '<line x1="316" y1="146" x2="274" y2="146" stroke="' + D.curve + '" stroke-width="1.6" stroke-dasharray="3 2" marker-end="url(#arr-' + id + '-curve)"/>' +
-      '<line x1="186" y1="146" x2="144" y2="146" stroke="' + D.warn + '" stroke-width="1.6" stroke-dasharray="3 2" marker-end="url(#arr-' + id + '-warn)"/>' +
+      // 接続矢印
+      '<line x1="400" y1="176" x2="348" y2="176" stroke="' + D.curve + '" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-' + id + '-curve)"/>' +
+      '<line x1="232" y1="176" x2="180" y2="176" stroke="' + D.warn + '" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-' + id + '-warn)"/>' +
 
       // 下部まとめバー
-      pillBox(14, 222, 432, 22, 'ATP はエネルギーの通貨：異化で得たエネルギーを仲介し、運動・物質輸送・同化へ供給', D.pillBorder, D.text, 10);
+      pillBox(18, 272, 544, 30, 'ATP はエネルギーの通貨：異化で合成し、運動・物質輸送・同化へ供給', D.pillBorder, D.text, 12);
 
-    return wrapSvg(id, 'ATPとエネルギー代謝（同化・光合成と異化・呼吸）の循環図', body, '0 0 460 250');
+    return wrapSvg(id, 'ATPとエネルギー代謝（同化・光合成と異化・呼吸）の循環図', body, '0 0 580 318');
   }
 
   // 2. 生物基礎: セントラルドグマ（複製・転写・翻訳）
@@ -165,47 +166,47 @@
     var id = 'bio-central-dogma';
     var body =
       // 核と細胞質の区画
-      '<rect x="14" y="14" width="258" height="178" rx="10" fill="' + D.curve + '" fill-opacity="0.06" stroke="' + D.axis + '" stroke-width="1.4" stroke-dasharray="5 3"/>' +
-      pillBox(22, 20, 54, 20, '核 内', D.pillBorder, D.sub, 10) +
-      '<rect x="288" y="14" width="158" height="178" rx="10" fill="' + D.warn + '" fill-opacity="0.06" stroke="' + D.grid + '" stroke-width="1.4"/>' +
-      pillBox(296, 20, 64, 20, '細胞質', D.pillBorder, D.sub, 10) +
+      '<rect x="18" y="18" width="322" height="222" rx="11" fill="' + D.curve + '" fill-opacity="0.07" stroke="' + D.axis + '" stroke-width="1.5" stroke-dasharray="5 3"/>' +
+      pillBox(30, 28, 72, 26, '核 内', D.pillBorder, D.sub, 12) +
+      '<rect x="360" y="18" width="202" height="222" rx="11" fill="' + D.warn + '" fill-opacity="0.07" stroke="' + D.grid + '" stroke-width="1.5"/>' +
+      pillBox(372, 28, 86, 26, '細胞質', D.pillBorder, D.sub, 12) +
 
       // DNA 複製ループ
-      '<path d="M 52 90 C 52 56, 104 56, 104 88" fill="none" stroke="' + D.curve + '" stroke-width="2" marker-end="url(#arr-' + id + '-curve)"/>' +
-      haloText(82, 56, '複製（S期）', D.curve, 10.5, 'middle', 700) +
+      '<path d="M 62 110 C 62 66, 130 66, 130 108" fill="none" stroke="' + D.curve + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-curve)"/>' +
+      haloText(96, 66, '複製（S期）', D.curve, 12, 'middle', 700) +
 
       // DNA ボックス
-      '<rect x="26" y="92" width="104" height="58" rx="8" fill="' + D.pillBg + '" stroke="' + D.curve + '" stroke-width="1.8"/>' +
-      '<text x="78" y="112" fill="' + D.curve + '" font-size="12" font-weight="800" text-anchor="middle">DNA（2本鎖）</text>' +
-      '<text x="78" y="129" fill="' + D.text + '" font-size="10" font-weight="600" text-anchor="middle">塩基対 A-T / G-C</text>' +
-      '<text x="78" y="143" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">糖：デオキシリボース</text>' +
+      '<rect x="30" y="112" width="138" height="86" rx="9" fill="' + D.pillBg + '" stroke="' + D.curve + '" stroke-width="1.9"/>' +
+      '<text x="99" y="138" fill="' + D.curve + '" font-size="13.5" font-weight="800" text-anchor="middle">DNA（2本鎖）</text>' +
+      '<text x="99" y="162" fill="' + D.text + '" font-size="12" font-weight="600" text-anchor="middle">A-T / G-C 塩基対</text>' +
+      '<text x="99" y="184" fill="' + D.sub + '" font-size="12" text-anchor="middle">デオキシリボース</text>' +
 
       // 転写矢印
-      '<line x1="132" y1="121" x2="168" y2="121" stroke="' + D.ok + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-ok)"/>' +
-      haloText(150, 109, '転写', D.ok, 11, 'middle', 700) +
+      '<line x1="170" y1="155" x2="206" y2="155" stroke="' + D.ok + '" stroke-width="2.4" marker-end="url(#arr-' + id + '-ok)"/>' +
+      haloText(188, 138, '転写', D.ok, 12.5, 'middle', 700) +
 
       // mRNA ボックス
-      '<rect x="170" y="92" width="92" height="58" rx="8" fill="' + D.pillBg + '" stroke="' + D.ok + '" stroke-width="1.8"/>' +
-      '<text x="216" y="112" fill="' + D.ok + '" font-size="11.5" font-weight="800" text-anchor="middle">mRNA</text>' +
-      '<text x="216" y="129" fill="' + D.text + '" font-size="10" font-weight="600" text-anchor="middle">1本鎖（A-U）</text>' +
-      '<text x="216" y="143" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">コドン（3塩基）</text>' +
+      '<rect x="208" y="112" width="118" height="86" rx="9" fill="' + D.pillBg + '" stroke="' + D.ok + '" stroke-width="1.9"/>' +
+      '<text x="267" y="138" fill="' + D.ok + '" font-size="13.5" font-weight="800" text-anchor="middle">mRNA</text>' +
+      '<text x="267" y="162" fill="' + D.text + '" font-size="12" font-weight="600" text-anchor="middle">1本鎖（A-U）</text>' +
+      '<text x="267" y="184" fill="' + D.sub + '" font-size="12" text-anchor="middle">コドン 3塩基</text>' +
 
       // 翻訳矢印（核膜孔通過）
-      '<line x1="264" y1="121" x2="310" y2="121" stroke="' + D.warn + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-warn)"/>' +
-      haloText(286, 106, '核膜孔', D.sub, 9.5, 'middle', 700) +
-      haloText(286, 138, '翻訳', D.warn, 11, 'middle', 700) +
+      '<line x1="328" y1="155" x2="380" y2="155" stroke="' + D.warn + '" stroke-width="2.4" marker-end="url(#arr-' + id + '-warn)"/>' +
+      haloText(354, 134, '核膜孔', D.sub, 12, 'middle', 700) +
+      haloText(354, 180, '翻訳', D.warn, 12.5, 'middle', 700) +
 
       // リボソーム・タンパク質ボックス
-      '<rect x="312" y="82" width="122" height="78" rx="8" fill="' + D.pillBg + '" stroke="' + D.warn + '" stroke-width="1.8"/>' +
-      '<text x="373" y="102" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">リボソーム・tRNA</text>' +
-      '<text x="373" y="120" fill="' + D.sub + '" font-size="9.5" font-weight="600" text-anchor="middle">アンチコドンが結合</text>' +
-      '<line x1="330" y1="128" x2="416" y2="128" stroke="' + D.grid + '" stroke-width="1"/>' +
-      '<text x="373" y="146" fill="' + D.warn + '" font-size="12" font-weight="800" text-anchor="middle">タンパク質</text>' +
+      '<rect x="382" y="96" width="166" height="114" rx="9" fill="' + D.pillBg + '" stroke="' + D.warn + '" stroke-width="1.9"/>' +
+      '<text x="465" y="124" fill="' + D.text + '" font-size="12.5" font-weight="700" text-anchor="middle">リボソーム・tRNA</text>' +
+      '<text x="465" y="150" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">アンチコドンが結合</text>' +
+      '<line x1="398" y1="164" x2="532" y2="164" stroke="' + D.grid + '" stroke-width="1.2"/>' +
+      '<text x="465" y="192" fill="' + D.warn + '" font-size="14" font-weight="800" text-anchor="middle">タンパク質</text>' +
 
       // 下部要点ピル
-      pillBox(14, 202, 432, 24, '遺伝情報の一方向の流れ（DNA → mRNA → アミノ酸配列）：3塩基 1組で 1つのアミノ酸を指定', D.pillBorder, D.text, 10);
+      pillBox(18, 254, 544, 30, '遺伝情報の一方向流（DNA → mRNA → タンパク質）：3塩基で1アミノ酸を指定', D.pillBorder, D.text, 12);
 
-    return wrapSvg(id, 'セントラルドグマ（DNA複製・転写・翻訳）の仕組み図', body, '0 0 460 238');
+    return wrapSvg(id, 'セントラルドグマ（DNA複製・転写・翻訳）の仕組み図', body, '0 0 580 302');
   }
 
   // 3. 生物基礎: 血糖量調節のフィードバック経路
@@ -213,58 +214,58 @@
     var id = 'bio-glucose-feedback';
     var body =
       // 中央基準ボックス
-      '<rect class="svg-label-pill" x="154" y="102" width="152" height="44" rx="8" fill="' + D.pillBg + '" stroke="' + D.curve + '" stroke-width="2"/>' +
-      '<text x="230" y="121" fill="' + D.curve + '" font-size="11.5" font-weight="800" text-anchor="middle">正常血糖値 約 0.1%</text>' +
-      '<text x="230" y="137" fill="' + D.sub + '" font-size="9.5" font-weight="600" text-anchor="middle">恒常性（ホメオスタシス）</text>' +
+      '<rect class="svg-label-pill" x="196" y="126" width="198" height="60" rx="9" fill="' + D.pillBg + '" stroke="' + D.curve + '" stroke-width="2.1"/>' +
+      '<text x="295" y="152" fill="' + D.curve + '" font-size="13.5" font-weight="800" text-anchor="middle">正常血糖値 約 0.1%</text>' +
+      '<text x="295" y="174" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">恒常性（ホメオスタシス）</text>' +
 
       // 上段: 高血糖（低下方向）
-      '<rect x="16" y="20" width="110" height="48" rx="8" fill="' + D.bad + '" fill-opacity="0.08" stroke="' + D.bad + '" stroke-width="1.5"/>' +
-      '<text x="71" y="40" fill="' + D.bad + '" font-size="11" font-weight="700" text-anchor="middle">高血糖（食後）</text>' +
-      '<text x="71" y="57" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">視床下部・副交感神経</text>' +
+      '<rect x="18" y="20" width="152" height="64" rx="9" fill="' + D.bad + '" fill-opacity="0.09" stroke="' + D.bad + '" stroke-width="1.6"/>' +
+      '<text x="94" y="46" fill="' + D.bad + '" font-size="12.5" font-weight="700" text-anchor="middle">高血糖（食後）</text>' +
+      '<text x="94" y="69" fill="' + D.sub + '" font-size="12" text-anchor="middle">視床下部・副交感</text>' +
 
-      '<line x1="128" y1="44" x2="162" y2="44" stroke="' + D.ok + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-ok)"/>' +
+      '<line x1="172" y1="52" x2="206" y2="52" stroke="' + D.ok + '" stroke-width="2" marker-end="url(#arr-' + id + '-ok)"/>' +
 
-      '<rect class="svg-label-pill" x="164" y="20" width="124" height="48" rx="8" fill="' + D.pillBg + '" stroke="' + D.ok + '" stroke-width="1.6"/>' +
-      '<text x="226" y="40" fill="' + D.ok + '" font-size="11" font-weight="700" text-anchor="middle">すい臓 B細胞</text>' +
-      '<text x="226" y="57" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">インスリン分泌</text>' +
+      '<rect class="svg-label-pill" x="208" y="20" width="174" height="64" rx="9" fill="' + D.pillBg + '" stroke="' + D.ok + '" stroke-width="1.7"/>' +
+      '<text x="295" y="46" fill="' + D.ok + '" font-size="12.5" font-weight="700" text-anchor="middle">すい臓 B細胞</text>' +
+      '<text x="295" y="69" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">インスリン分泌</text>' +
 
-      '<line x1="290" y1="44" x2="322" y2="44" stroke="' + D.ok + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-ok)"/>' +
+      '<line x1="384" y1="52" x2="416" y2="52" stroke="' + D.ok + '" stroke-width="2" marker-end="url(#arr-' + id + '-ok)"/>' +
 
-      '<rect x="324" y="20" width="122" height="48" rx="8" fill="' + D.ok + '" fill-opacity="0.08" stroke="' + D.ok + '" stroke-width="1.5"/>' +
-      '<text x="385" y="40" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">肝臓・筋肉へ貯蔵</text>' +
-      '<text x="385" y="57" fill="' + D.ok + '" font-size="9.5" font-weight="700" text-anchor="middle">グリコーゲン合成</text>' +
+      '<rect x="418" y="20" width="154" height="64" rx="9" fill="' + D.ok + '" fill-opacity="0.09" stroke="' + D.ok + '" stroke-width="1.6"/>' +
+      '<text x="495" y="46" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">肝臓・筋肉へ貯蔵</text>' +
+      '<text x="495" y="69" fill="' + D.ok + '" font-size="12" font-weight="700" text-anchor="middle">グリコーゲン合成</text>' +
 
       // 下段: 低血糖（上昇方向）
-      '<rect x="16" y="182" width="110" height="48" rx="8" fill="' + D.warn + '" fill-opacity="0.08" stroke="' + D.warn + '" stroke-width="1.5"/>' +
-      '<text x="71" y="202" fill="' + D.warn + '" font-size="11" font-weight="700" text-anchor="middle">低血糖（空腹時）</text>' +
-      '<text x="71" y="219" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">視床下部・交感神経</text>' +
+      '<rect x="18" y="226" width="152" height="68" rx="9" fill="' + D.warn + '" fill-opacity="0.09" stroke="' + D.warn + '" stroke-width="1.6"/>' +
+      '<text x="94" y="253" fill="' + D.warn + '" font-size="12.5" font-weight="700" text-anchor="middle">低血糖（空腹時）</text>' +
+      '<text x="94" y="276" fill="' + D.sub + '" font-size="12" text-anchor="middle">視床下部・交感神経</text>' +
 
-      '<line x1="128" y1="206" x2="156" y2="206" stroke="' + D.warn + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-warn)"/>' +
+      '<line x1="172" y1="260" x2="198" y2="260" stroke="' + D.warn + '" stroke-width="2" marker-end="url(#arr-' + id + '-warn)"/>' +
 
-      '<rect class="svg-label-pill" x="158" y="176" width="136" height="58" rx="8" fill="' + D.pillBg + '" stroke="' + D.warn + '" stroke-width="1.6"/>' +
-      '<text x="226" y="195" fill="' + D.warn + '" font-size="10.5" font-weight="700" text-anchor="middle">すい臓 A細胞・副腎</text>' +
-      '<text x="226" y="211" fill="' + D.text + '" font-size="10" font-weight="700" text-anchor="middle">グルカゴン・アドレナリン</text>' +
-      '<text x="226" y="226" fill="' + D.sub + '" font-size="9" text-anchor="middle">糖質コルチコイドも協調</text>' +
+      '<rect class="svg-label-pill" x="200" y="220" width="190" height="80" rx="9" fill="' + D.pillBg + '" stroke="' + D.warn + '" stroke-width="1.7"/>' +
+      '<text x="295" y="244" fill="' + D.warn + '" font-size="12" font-weight="700" text-anchor="middle">すい臓 A細胞・副腎</text>' +
+      '<text x="295" y="266" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">グルカゴン・アドレナリン</text>' +
+      '<text x="295" y="288" fill="' + D.sub + '" font-size="12" text-anchor="middle">糖質コルチコイド協調</text>' +
 
-      '<line x1="296" y1="206" x2="322" y2="206" stroke="' + D.warn + '" stroke-width="1.8" marker-end="url(#arr-' + id + '-warn)"/>' +
+      '<line x1="392" y1="260" x2="416" y2="260" stroke="' + D.warn + '" stroke-width="2" marker-end="url(#arr-' + id + '-warn)"/>' +
 
-      '<rect x="324" y="182" width="122" height="48" rx="8" fill="' + D.warn + '" fill-opacity="0.08" stroke="' + D.warn + '" stroke-width="1.5"/>' +
-      '<text x="385" y="202" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">肝臓で分解促進</text>' +
-      '<text x="385" y="219" fill="' + D.warn + '" font-size="9.5" font-weight="700" text-anchor="middle">グリコーゲン → 糖</text>' +
+      '<rect x="418" y="226" width="154" height="68" rx="9" fill="' + D.warn + '" fill-opacity="0.09" stroke="' + D.warn + '" stroke-width="1.6"/>' +
+      '<text x="495" y="253" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">肝臓で分解促進</text>' +
+      '<text x="495" y="276" fill="' + D.warn + '" font-size="12" font-weight="700" text-anchor="middle">グリコーゲン → 糖</text>' +
 
-      // 左側：変動矢印（中央 → 上/下）
-      '<path d="M 154 114 L 71 114 L 71 70" fill="none" stroke="' + D.bad + '" stroke-width="1.7" marker-end="url(#arr-' + id + '-bad)"/>' +
-      haloText(112, 108, '上昇', D.bad, 10, 'middle', 700) +
-      '<path d="M 154 134 L 71 134 L 71 180" fill="none" stroke="' + D.warn + '" stroke-width="1.7" marker-end="url(#arr-' + id + '-warn)"/>' +
-      haloText(112, 148, '低下', D.warn, 10, 'middle', 700) +
+      // 左側：変動矢印
+      '<path d="M 196 142 L 94 142 L 94 86" fill="none" stroke="' + D.bad + '" stroke-width="2" marker-end="url(#arr-' + id + '-bad)"/>' +
+      haloText(142, 134, '上昇', D.bad, 12, 'middle', 700) +
+      '<path d="M 196 170 L 94 170 L 94 224" fill="none" stroke="' + D.warn + '" stroke-width="2" marker-end="url(#arr-' + id + '-warn)"/>' +
+      haloText(142, 190, '低下', D.warn, 12, 'middle', 700) +
 
-      // 右側：負のフィードバック帰還矢印（上/下 → 中央）
-      '<path d="M 385 70 L 385 114 L 308 114" fill="none" stroke="' + D.ok + '" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-' + id + '-ok)"/>' +
-      haloText(348, 108, '低下（負のFB）', D.ok, 9.5, 'middle', 700) +
-      '<path d="M 385 180 L 385 134 L 308 134" fill="none" stroke="' + D.warn + '" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-' + id + '-warn)"/>' +
-      haloText(348, 148, '上昇（負のFB）', D.warn, 9.5, 'middle', 700);
+      // 右側：負のフィードバック帰還矢印
+      '<path d="M 495 86 L 495 142 L 396 142" fill="none" stroke="' + D.ok + '" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arr-' + id + '-ok)"/>' +
+      haloText(448, 134, '低下 (負FB)', D.ok, 12, 'middle', 700) +
+      '<path d="M 495 224 L 495 170 L 396 170" fill="none" stroke="' + D.warn + '" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arr-' + id + '-warn)"/>' +
+      haloText(448, 190, '上昇 (負FB)', D.warn, 12, 'middle', 700);
 
-    return wrapSvg(id, '血糖量調節（インスリン・グルカゴン・アドレナリン）と負のフィードバック図', body, '0 0 460 250');
+    return wrapSvg(id, '血糖量調節（インスリン・グルカゴン・アドレナリン）と負のフィードバック図', body, '0 0 590 318');
   }
 
   // 4. 生物基礎: 自然免疫と獲得免疫（体液性・細胞性免疫）
@@ -272,203 +273,201 @@
     var id = 'bio-immune-pathway';
     var body =
       // 左: 自然免疫
-      '<rect x="14" y="20" width="122" height="204" rx="10" fill="' + D.curve + '" fill-opacity="0.08" stroke="' + D.curve + '" stroke-width="1.5"/>' +
-      pillBox(24, 28, 102, 24, '自然免疫', D.curve, D.curve, 11) +
-      '<text x="75" y="72" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">1. 物理・化学防御</text>' +
-      '<text x="75" y="88" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">皮膚・粘膜・リゾチーム</text>' +
-      '<line x1="26" y1="100" x2="124" y2="100" stroke="' + D.grid + '" stroke-width="1"/>' +
-      '<text x="75" y="120" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">2. 食作用（非特異）</text>' +
-      '<text x="75" y="138" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">好中球</text>' +
-      '<text x="75" y="154" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">マクロファージ</text>' +
-      '<text x="75" y="170" fill="' + D.curve + '" font-size="10" font-weight="700" text-anchor="middle">樹状細胞</text>' +
-      '<text x="75" y="208" fill="' + D.sub + '" font-size="9" text-anchor="middle">侵入直後から即応</text>' +
+      '<rect x="18" y="22" width="166" height="266" rx="11" fill="' + D.curve + '" fill-opacity="0.09" stroke="' + D.curve + '" stroke-width="1.6"/>' +
+      pillBox(30, 32, 142, 28, '自然免疫', D.curve, D.curve, 12.5) +
+      '<text x="101" y="88" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">1. 物理・化学防御</text>' +
+      '<text x="101" y="110" fill="' + D.sub + '" font-size="12" text-anchor="middle">皮膚・粘膜・酵素</text>' +
+      '<line x1="34" y1="126" x2="168" y2="126" stroke="' + D.grid + '" stroke-width="1.2"/>' +
+      '<text x="101" y="152" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">2. 食作用（非特異）</text>' +
+      '<text x="101" y="178" fill="' + D.sub + '" font-size="12" text-anchor="middle">好中球</text>' +
+      '<text x="101" y="200" fill="' + D.sub + '" font-size="12" text-anchor="middle">マクロファージ</text>' +
+      '<text x="101" y="224" fill="' + D.curve + '" font-size="12" font-weight="700" text-anchor="middle">樹状細胞</text>' +
+      '<text x="101" y="266" fill="' + D.sub + '" font-size="12" text-anchor="middle">侵入直後に即応</text>' +
 
       // 抗原提示矢印
-      '<line x1="138" y1="122" x2="182" y2="122" stroke="' + D.curve + '" stroke-width="2" marker-end="url(#arr-' + id + '-curve)"/>' +
-      haloText(160, 108, '抗原提示', D.curve, 9.5, 'middle', 700) +
+      '<line x1="186" y1="156" x2="232" y2="156" stroke="' + D.curve + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-curve)"/>' +
+      haloText(209, 138, '抗原提示', D.curve, 12, 'middle', 700) +
 
-      // 中央: ヘルパーT細胞（司令塔）
-      '<rect x="184" y="88" width="90" height="68" rx="8" fill="' + D.pillBg + '" stroke="' + D.accent + '" stroke-width="1.8"/>' +
-      '<text x="229" y="110" fill="' + D.accent + '" font-size="11" font-weight="800" text-anchor="middle">ヘルパー</text>' +
-      '<text x="229" y="126" fill="' + D.accent + '" font-size="11" font-weight="800" text-anchor="middle">T細胞</text>' +
-      '<text x="229" y="145" fill="' + D.sub + '" font-size="9.5" font-weight="600" text-anchor="middle">免疫の司令塔</text>' +
+      // 中央: ヘルパーT細胞
+      '<rect x="234" y="108" width="114" height="96" rx="9" fill="' + D.pillBg + '" stroke="' + D.accent + '" stroke-width="1.9"/>' +
+      '<text x="291" y="138" fill="' + D.accent + '" font-size="13" font-weight="800" text-anchor="middle">ヘルパー</text>' +
+      '<text x="291" y="160" fill="' + D.accent + '" font-size="13" font-weight="800" text-anchor="middle">T細胞</text>' +
+      '<text x="291" y="186" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">免疫の司令塔</text>' +
 
       // 分岐矢印
-      '<path d="M 274 110 L 306 68" fill="none" stroke="' + D.ok + '" stroke-width="2" marker-end="url(#arr-' + id + '-ok)"/>' +
-      '<path d="M 274 134 L 306 176" fill="none" stroke="' + D.warn + '" stroke-width="2" marker-end="url(#arr-' + id + '-warn)"/>' +
+      '<path d="M 348 140 L 382 86" fill="none" stroke="' + D.ok + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-ok)"/>' +
+      '<path d="M 348 172 L 382 226" fill="none" stroke="' + D.warn + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-warn)"/>' +
 
       // 右上: 体液性免疫
-      '<rect x="308" y="20" width="138" height="96" rx="10" fill="' + D.ok + '" fill-opacity="0.08" stroke="' + D.ok + '" stroke-width="1.5"/>' +
-      pillBox(322, 27, 110, 22, '体液性免疫', D.ok, D.ok, 10.5) +
-      '<text x="377" y="66" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">B細胞 → 抗体産生細胞</text>' +
-      '<text x="377" y="84" fill="' + D.ok + '" font-size="10.5" font-weight="700" text-anchor="middle">抗体で抗原を無毒化</text>' +
-      '<text x="377" y="102" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">記憶細胞（二次応答が速い）</text>' +
+      '<rect x="384" y="22" width="188" height="124" rx="11" fill="' + D.ok + '" fill-opacity="0.09" stroke="' + D.ok + '" stroke-width="1.6"/>' +
+      pillBox(404, 32, 148, 28, '体液性免疫', D.ok, D.ok, 12.5) +
+      '<text x="478" y="84" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">B細胞 → 抗体産生細胞</text>' +
+      '<text x="478" y="108" fill="' + D.ok + '" font-size="12" font-weight="700" text-anchor="middle">抗体で抗原を無毒化</text>' +
+      '<text x="478" y="132" fill="' + D.sub + '" font-size="12" text-anchor="middle">記憶細胞（二次応答）</text>' +
 
       // 右下: 細胞性免疫
-      '<rect x="308" y="128" width="138" height="96" rx="10" fill="' + D.warn + '" fill-opacity="0.08" stroke="' + D.warn + '" stroke-width="1.5"/>' +
-      pillBox(322, 135, 110, 22, '細胞性免疫', D.warn, D.warn, 10.5) +
-      '<text x="377" y="174" fill="' + D.text + '" font-size="10.5" font-weight="700" text-anchor="middle">キラーT細胞が活性化</text>' +
-      '<text x="377" y="192" fill="' + D.warn + '" font-size="10.5" font-weight="700" text-anchor="middle">感染細胞を直接破壊</text>' +
-      '<text x="377" y="210" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">拒絶反応にも関与</text>';
+      '<rect x="384" y="164" width="188" height="124" rx="11" fill="' + D.warn + '" fill-opacity="0.09" stroke="' + D.warn + '" stroke-width="1.6"/>' +
+      pillBox(404, 174, 148, 28, '細胞性免疫', D.warn, D.warn, 12.5) +
+      '<text x="478" y="226" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">キラーT細胞が活性化</text>' +
+      '<text x="478" y="250" fill="' + D.warn + '" font-size="12" font-weight="700" text-anchor="middle">感染細胞を直接破壊</text>' +
+      '<text x="478" y="274" fill="' + D.sub + '" font-size="12" text-anchor="middle">拒絶反応にも関与</text>';
 
-    return wrapSvg(id, '自然免疫と獲得免疫（体液性免疫・細胞性免疫）の経路図', body, '0 0 460 242');
+    return wrapSvg(id, '自然免疫と獲得免疫（体液性免疫・細胞性免疫）の経路図', body, '0 0 590 310');
   }
 
   // 5. 情報Ⅰ: 論理回路（半加算器 XOR + AND）と真理値表
   function svgInfoLogicHalfAdder() {
     var id = 'info-logic-half-adder';
     var body =
-      // タイトルピル（左側回路）
-      pillBox(14, 14, 144, 22, '半加算器（Half Adder）', D.curve, D.curve, 10.5) +
+      // タイトルピル
+      pillBox(18, 18, 196, 28, '半加算器（Half Adder）', D.curve, D.curve, 12) +
 
       // 入力端子 A, B
-      '<text x="26" y="68" fill="' + D.text + '" font-size="12" font-weight="800">A</text>' +
-      '<text x="26" y="160" fill="' + D.text + '" font-size="12" font-weight="800">B</text>' +
+      '<text x="30" y="92" fill="' + D.text + '" font-size="14" font-weight="800">A</text>' +
+      '<text x="30" y="204" fill="' + D.text + '" font-size="14" font-weight="800">B</text>' +
 
-      // 配線: A は (42,64) → XOR上入力(122,64), 分岐(66,64) → 下へ(66,146) → AND上入力(118,146)
-      '<line x1="42" y1="64" x2="122" y2="64" stroke="' + D.curve + '" stroke-width="1.9"/>' +
-      '<circle cx="66" cy="64" r="3.2" fill="' + D.curve + '"/>' +
-      '<path d="M 66 64 L 66 146 L 118 146" fill="none" stroke="' + D.curve + '" stroke-width="1.9"/>' +
+      // 配線
+      '<line x1="48" y1="86" x2="146" y2="86" stroke="' + D.curve + '" stroke-width="2.1"/>' +
+      '<circle cx="78" cy="86" r="3.8" fill="' + D.curve + '"/>' +
+      '<path d="M 78 86 L 78 184 L 142 184" fill="none" stroke="' + D.curve + '" stroke-width="2.1"/>' +
 
-      // 配線: B は (42,162) → AND下入力(118,162), 分岐(86,162) → 上へ(86,78) → XOR下入力(122,78)
-      '<line x1="42" y1="162" x2="118" y2="162" stroke="' + D.warn + '" stroke-width="1.9"/>' +
-      '<circle cx="86" cy="162" r="3.2" fill="' + D.warn + '"/>' +
-      '<path d="M 86 162 L 86 151 A 5 5 0 0 1 86 141 L 86 78 L 122 78" fill="none" stroke="' + D.warn + '" stroke-width="1.9"/>' +
+      '<line x1="48" y1="204" x2="142" y2="204" stroke="' + D.warn + '" stroke-width="2.1"/>' +
+      '<circle cx="102" cy="204" r="3.8" fill="' + D.warn + '"/>' +
+      '<path d="M 102 204 L 102 190 A 6 6 0 0 1 102 178 L 102 104 L 146 104" fill="none" stroke="' + D.warn + '" stroke-width="2.1"/>' +
 
-      // XOR ゲート (x=118..176, y=50..92)
-      '<path d="M 114 50 Q 124 71 114 92" fill="none" stroke="' + D.text + '" stroke-width="1.9"/>' +
-      '<path d="M 121 50 Q 131 71 121 92 Q 155 92 174 71 Q 155 50 121 50 Z" fill="' + D.pillBg + '" stroke="' + D.ok + '" stroke-width="1.9"/>' +
-      '<text x="145" y="75" fill="' + D.ok + '" font-size="10.5" font-weight="800" text-anchor="middle">XOR</text>' +
+      // XOR ゲート
+      '<path d="M 136 68 Q 148 95 136 122" fill="none" stroke="' + D.text + '" stroke-width="2.1"/>' +
+      '<path d="M 145 68 Q 157 95 145 122 Q 186 122 208 95 Q 186 68 145 68 Z" fill="' + D.pillBg + '" stroke="' + D.ok + '" stroke-width="2.1"/>' +
+      '<text x="174" y="100" fill="' + D.ok + '" font-size="12" font-weight="800" text-anchor="middle">XOR</text>' +
 
-      // AND ゲート (x=118..174, y=134..174)
-      '<path d="M 118 134 L 146 134 A 20 20 0 0 1 146 174 L 118 174 Z" fill="' + D.pillBg + '" stroke="' + D.curve + '" stroke-width="1.9"/>' +
-      '<text x="142" y="158" fill="' + D.curve + '" font-size="10.5" font-weight="800" text-anchor="middle">AND</text>' +
+      // AND ゲート
+      '<path d="M 142 170 L 176 170 A 24 24 0 0 1 176 218 L 142 218 Z" fill="' + D.pillBg + '" stroke="' + D.curve + '" stroke-width="2.1"/>' +
+      '<text x="170" y="199" fill="' + D.curve + '" font-size="12" font-weight="800" text-anchor="middle">AND</text>' +
 
       // 出力配線 + ピル
-      '<line x1="174" y1="71" x2="202" y2="71" stroke="' + D.ok + '" stroke-width="2" marker-end="url(#arr-' + id + '-ok)"/>' +
-      pillBox(204, 57, 62, 28, 'S（和）', D.ok, D.ok, 11) +
+      '<line x1="208" y1="95" x2="238" y2="95" stroke="' + D.ok + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-ok)"/>' +
+      pillBox(242, 78, 86, 34, 'S（和）', D.ok, D.ok, 12) +
 
-      '<line x1="166" y1="154" x2="202" y2="154" stroke="' + D.curve + '" stroke-width="2" marker-end="url(#arr-' + id + '-curve)"/>' +
-      pillBox(204, 140, 62, 28, 'C（桁上）', D.curve, D.curve, 10.5) +
+      '<line x1="200" y1="194" x2="238" y2="194" stroke="' + D.curve + '" stroke-width="2.2" marker-end="url(#arr-' + id + '-curve)"/>' +
+      pillBox(242, 177, 86, 34, 'C(桁上)', D.curve, D.curve, 12) +
 
       // 式まとめ（左下）
-      pillBox(14, 198, 258, 26, 'S = A ⊕ B（排他的論理和） C = A · B（論理積）', D.pillBorder, D.text, 9.5) +
+      pillBox(18, 254, 316, 32, 'S = A ⊕ B（XOR）　C = A · B（AND）', D.pillBorder, D.text, 12) +
 
       // 右側: 真理値表
-      '<rect x="282" y="16" width="164" height="162" rx="8" fill="' + D.pillBg + '" stroke="' + D.grid + '" stroke-width="1.4"/>' +
-      '<rect x="282" y="16" width="164" height="30" rx="8" fill="' + D.curve + '" fill-opacity="0.12"/>' +
-      '<line x1="282" y1="46" x2="446" y2="46" stroke="' + D.axis + '" stroke-width="1.2"/>' +
+      '<rect x="352" y="20" width="212" height="214" rx="9" fill="' + D.pillBg + '" stroke="' + D.grid + '" stroke-width="1.5"/>' +
+      '<rect x="352" y="20" width="212" height="38" rx="9" fill="' + D.curve + '" fill-opacity="0.12"/>' +
+      '<line x1="352" y1="58" x2="564" y2="58" stroke="' + D.axis + '" stroke-width="1.3"/>' +
       // 列区切り
-      '<line x1="316" y1="16" x2="316" y2="178" stroke="' + D.grid + '" stroke-width="1"/>' +
-      '<line x1="350" y1="16" x2="350" y2="178" stroke="' + D.grid + '" stroke-width="1"/>' +
-      '<line x1="398" y1="16" x2="398" y2="178" stroke="' + D.grid + '" stroke-width="1"/>' +
+      '<line x1="396" y1="20" x2="396" y2="234" stroke="' + D.grid + '" stroke-width="1.1"/>' +
+      '<line x1="440" y1="20" x2="440" y2="234" stroke="' + D.grid + '" stroke-width="1.1"/>' +
+      '<line x1="504" y1="20" x2="504" y2="234" stroke="' + D.grid + '" stroke-width="1.1"/>' +
       // ヘッダ
-      '<text x="299" y="35" fill="' + D.text + '" font-size="11" font-weight="800" text-anchor="middle">A</text>' +
-      '<text x="333" y="35" fill="' + D.text + '" font-size="11" font-weight="800" text-anchor="middle">B</text>' +
-      '<text x="374" y="35" fill="' + D.curve + '" font-size="10.5" font-weight="800" text-anchor="middle">C(桁上)</text>' +
-      '<text x="422" y="35" fill="' + D.ok + '" font-size="10.5" font-weight="800" text-anchor="middle">S(和)</text>' +
-      // 行1: 0 0 0 0
-      '<line x1="282" y1="79" x2="446" y2="79" stroke="' + D.grid + '" stroke-width="1"/>' +
-      '<text x="299" y="67" fill="' + D.text + '" font-size="11" text-anchor="middle">0</text>' +
-      '<text x="333" y="67" fill="' + D.text + '" font-size="11" text-anchor="middle">0</text>' +
-      '<text x="374" y="67" fill="' + D.sub + '" font-size="11" font-weight="700" text-anchor="middle">0</text>' +
-      '<text x="422" y="67" fill="' + D.sub + '" font-size="11" font-weight="700" text-anchor="middle">0</text>' +
-      // 行2: 0 1 0 1
-      '<line x1="282" y1="112" x2="446" y2="112" stroke="' + D.grid + '" stroke-width="1"/>' +
-      '<text x="299" y="100" fill="' + D.text + '" font-size="11" text-anchor="middle">0</text>' +
-      '<text x="333" y="100" fill="' + D.text + '" font-size="11" text-anchor="middle">1</text>' +
-      '<text x="374" y="100" fill="' + D.sub + '" font-size="11" font-weight="700" text-anchor="middle">0</text>' +
-      '<text x="422" y="100" fill="' + D.ok + '" font-size="11" font-weight="800" text-anchor="middle">1</text>' +
-      // 行3: 1 0 0 1
-      '<line x1="282" y1="145" x2="446" y2="145" stroke="' + D.grid + '" stroke-width="1"/>' +
-      '<text x="299" y="133" fill="' + D.text + '" font-size="11" text-anchor="middle">1</text>' +
-      '<text x="333" y="133" fill="' + D.text + '" font-size="11" text-anchor="middle">0</text>' +
-      '<text x="374" y="133" fill="' + D.sub + '" font-size="11" font-weight="700" text-anchor="middle">0</text>' +
-      '<text x="422" y="133" fill="' + D.ok + '" font-size="11" font-weight="800" text-anchor="middle">1</text>' +
-      // 行4: 1 1 1 0（桁上がりハイライト）
-      '<rect x="283" y="146" width="162" height="31" rx="6" fill="' + D.warn + '" fill-opacity="0.12"/>' +
-      '<text x="299" y="166" fill="' + D.text + '" font-size="11" font-weight="700" text-anchor="middle">1</text>' +
-      '<text x="333" y="166" fill="' + D.text + '" font-size="11" font-weight="700" text-anchor="middle">1</text>' +
-      '<text x="374" y="166" fill="' + D.warn + '" font-size="11" font-weight="800" text-anchor="middle">1</text>' +
-      '<text x="422" y="166" fill="' + D.text + '" font-size="11" font-weight="700" text-anchor="middle">0</text>' +
+      '<text x="374" y="44" fill="' + D.text + '" font-size="12.5" font-weight="800" text-anchor="middle">A</text>' +
+      '<text x="418" y="44" fill="' + D.text + '" font-size="12.5" font-weight="800" text-anchor="middle">B</text>' +
+      '<text x="472" y="44" fill="' + D.curve + '" font-size="12" font-weight="800" text-anchor="middle">C(桁上)</text>' +
+      '<text x="534" y="44" fill="' + D.ok + '" font-size="12" font-weight="800" text-anchor="middle">S(和)</text>' +
+      // 行1
+      '<line x1="352" y1="102" x2="564" y2="102" stroke="' + D.grid + '" stroke-width="1.1"/>' +
+      '<text x="374" y="85" fill="' + D.text + '" font-size="12.5" text-anchor="middle">0</text>' +
+      '<text x="418" y="85" fill="' + D.text + '" font-size="12.5" text-anchor="middle">0</text>' +
+      '<text x="472" y="85" fill="' + D.sub + '" font-size="12.5" font-weight="700" text-anchor="middle">0</text>' +
+      '<text x="534" y="85" fill="' + D.sub + '" font-size="12.5" font-weight="700" text-anchor="middle">0</text>' +
+      // 行2
+      '<line x1="352" y1="146" x2="564" y2="146" stroke="' + D.grid + '" stroke-width="1.1"/>' +
+      '<text x="374" y="129" fill="' + D.text + '" font-size="12.5" text-anchor="middle">0</text>' +
+      '<text x="418" y="129" fill="' + D.text + '" font-size="12.5" text-anchor="middle">1</text>' +
+      '<text x="472" y="129" fill="' + D.sub + '" font-size="12.5" font-weight="700" text-anchor="middle">0</text>' +
+      '<text x="534" y="129" fill="' + D.ok + '" font-size="12.5" font-weight="800" text-anchor="middle">1</text>' +
+      // 行3
+      '<line x1="352" y1="190" x2="564" y2="190" stroke="' + D.grid + '" stroke-width="1.1"/>' +
+      '<text x="374" y="173" fill="' + D.text + '" font-size="12.5" text-anchor="middle">1</text>' +
+      '<text x="418" y="173" fill="' + D.text + '" font-size="12.5" text-anchor="middle">0</text>' +
+      '<text x="472" y="173" fill="' + D.sub + '" font-size="12.5" font-weight="700" text-anchor="middle">0</text>' +
+      '<text x="534" y="173" fill="' + D.ok + '" font-size="12.5" font-weight="800" text-anchor="middle">1</text>' +
+      // 行4: 桁上がりハイライト
+      '<rect x="353" y="191" width="210" height="42" rx="7" fill="' + D.warn + '" fill-opacity="0.14"/>' +
+      '<text x="374" y="217" fill="' + D.text + '" font-size="12.5" font-weight="700" text-anchor="middle">1</text>' +
+      '<text x="418" y="217" fill="' + D.text + '" font-size="12.5" font-weight="700" text-anchor="middle">1</text>' +
+      '<text x="472" y="217" fill="' + D.warn + '" font-size="12.5" font-weight="800" text-anchor="middle">1</text>' +
+      '<text x="534" y="217" fill="' + D.text + '" font-size="12.5" font-weight="700" text-anchor="middle">0</text>' +
 
-      pillBox(282, 198, 164, 26, '1 + 1 = 10₂（C=1, S=0）', D.warn, D.warn, 10.5);
+      pillBox(352, 254, 212, 32, '1 + 1 = 10₂（C=1, S=0）', D.warn, D.warn, 12);
 
-    return wrapSvg(id, '半加算器（XORとANDの論理回路）と真理値表', body, '0 0 460 240');
+    return wrapSvg(id, '半加算器（XORとANDの論理回路）と真理値表', body, '0 0 582 306');
   }
 
   // 6. 情報Ⅰ: TCP/IP 4階層モデルとカプセル化
   function svgInfoTcpIpLayers() {
     var id = 'info-tcpip-layers';
     var layers = [
-      { y: 18, num: '4', name: 'アプリケーション層', proto: 'HTTP・HTTPS・DNS・SMTP', packet: 'データ', color: D.ok },
-      { y: 70, num: '3', name: 'トランスポート層', proto: 'TCP・UDP｜ポート番号', packet: 'TCP + データ', color: D.curve },
-      { y: 122, num: '2', name: 'インターネット層', proto: 'IP｜IPアドレス・ルータ', packet: 'IP + TCP + データ', color: D.warn },
-      { y: 174, num: '1', name: 'NWインタフェース層', proto: 'Ethernet・Wi-Fi｜MAC', packet: 'MAC + IP + TCP + データ', color: D.accent }
+      { y: 20, num: '4', name: 'アプリケーション層', proto: 'HTTP・HTTPS・DNS・SMTP', packet: 'データ', color: D.ok },
+      { y: 86, num: '3', name: 'トランスポート層', proto: 'TCP・UDP｜ポート番号', packet: 'TCP + データ', color: D.curve },
+      { y: 152, num: '2', name: 'インターネット層', proto: 'IP｜IPアドレス・ルータ', packet: 'IP + TCP + データ', color: D.warn },
+      { y: 218, num: '1', name: 'NWインタフェース層', proto: 'Ethernet・Wi-Fi｜MAC', packet: 'MAC + IP + TCP + データ', color: D.accent }
     ];
     var body = '';
     for (var i = 0; i < layers.length; i++) {
       var l = layers[i];
       body +=
-        '<rect x="14" y="' + l.y + '" width="246" height="42" rx="8" fill="' + l.color + '" fill-opacity="0.08" stroke="' + l.color + '" stroke-width="1.5"/>' +
-        '<rect x="14" y="' + l.y + '" width="6" height="42" rx="3" fill="' + l.color + '"/>' +
-        '<text x="30" y="' + (l.y + 18) + '" fill="' + l.color + '" font-size="11" font-weight="800">' + l.num + '. ' + escapeXml(l.name) + '</text>' +
-        '<text x="30" y="' + (l.y + 34) + '" fill="' + D.text + '" font-size="10" font-weight="600">' + escapeXml(l.proto) + '</text>' +
-        '<line x1="262" y1="' + (l.y + 21) + '" x2="286" y2="' + (l.y + 21) + '" stroke="' + D.axis + '" stroke-width="1.5" marker-end="url(#arr-' + id + '-axis)"/>' +
-        pillBox(288, l.y + 6, 158, 30, l.packet, l.color, D.text, 10);
+        '<rect x="18" y="' + l.y + '" width="302" height="54" rx="9" fill="' + l.color + '" fill-opacity="0.09" stroke="' + l.color + '" stroke-width="1.6"/>' +
+        '<rect x="18" y="' + l.y + '" width="7" height="54" rx="3.5" fill="' + l.color + '"/>' +
+        '<text x="36" y="' + (l.y + 23) + '" fill="' + l.color + '" font-size="13" font-weight="800">' + l.num + '. ' + escapeXml(l.name) + '</text>' +
+        '<text x="36" y="' + (l.y + 44) + '" fill="' + D.text + '" font-size="12" font-weight="600">' + escapeXml(l.proto) + '</text>' +
+        '<line x1="322" y1="' + (l.y + 27) + '" x2="352" y2="' + (l.y + 27) + '" stroke="' + D.axis + '" stroke-width="1.7" marker-end="url(#arr-' + id + '-axis)"/>' +
+        pillBox(356, l.y + 9, 206, 36, l.packet, l.color, D.text, 12);
       if (i < layers.length - 1) {
-        body += '<line x1="367" y1="' + (l.y + 37) + '" x2="367" y2="' + (l.y + 56) + '" stroke="' + D.axis + '" stroke-width="1.4" marker-end="url(#arr-' + id + '-axis)"/>';
+        body += '<line x1="459" y1="' + (l.y + 47) + '" x2="459" y2="' + (l.y + 71) + '" stroke="' + D.axis + '" stroke-width="1.6" marker-end="url(#arr-' + id + '-axis)"/>';
       }
     }
-    body += pillBox(14, 224, 432, 22, '送信時は上から下へヘッダを付与（カプセル化）、受信時は下から上へ取り除く', D.pillBorder, D.text, 10);
-    return wrapSvg(id, 'TCP/IP 4階層モデルとカプセル化の構造図', body, '0 0 460 254');
+    body += pillBox(18, 286, 544, 30, '送信時は上から下へヘッダを付与（カプセル化）、受信時は下から上へ解除', D.pillBorder, D.text, 12);
+    return wrapSvg(id, 'TCP/IP 4階層モデルとカプセル化の構造図', body, '0 0 580 332');
   }
 
   // 7. 情報Ⅰ: 二分探索トレース図（探索値 23）
   function svgInfoBinarySearch() {
     var id = 'info-binary-search';
     var arr = [3, 7, 11, 15, 19, 23, 29, 34, 41];
-    var cellW = 34;
-    var gap = 4;
-    var startX = 16;
+    var cellW = 43;
+    var gap = 5;
+    var startX = 18;
 
     function drawRow(y, lo, hi, mid, statusColor, stepLabel, noteText) {
-      var out = '<text x="16" y="' + (y - 6) + '" fill="' + D.text + '" font-size="10" font-weight="700">' + escapeXml(stepLabel) + '</text>';
+      var out = '<text x="18" y="' + (y - 9) + '" fill="' + D.text + '" font-size="12" font-weight="700">' + escapeXml(stepLabel) + '</text>';
       for (var i = 0; i < arr.length; i++) {
         var cx = startX + i * (cellW + gap);
         var inRange = i >= lo && i <= hi;
         var isMid = i === mid;
         var fill = isMid ? statusColor : D.pillBg;
-        var fillOp = isMid ? '0.16' : '1';
+        var fillOp = isMid ? '0.18' : '1';
         var stroke = isMid ? statusColor : (inRange ? D.axis : D.grid);
-        var sw = isMid ? '2' : '1.1';
-        var op = inRange ? '1' : '0.32';
+        var sw = isMid ? '2.2' : '1.2';
+        var op = inRange ? '1' : '0.35';
         out +=
           '<g opacity="' + op + '">' +
-            '<rect x="' + cx + '" y="' + y + '" width="' + cellW + '" height="26" rx="5" fill="' + fill + '" fill-opacity="' + fillOp + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>' +
-            '<text x="' + (cx + cellW / 2) + '" y="' + (y + 17) + '" fill="' + (isMid ? statusColor : D.text) + '" font-size="11" font-weight="' + (isMid ? 800 : 600) + '" text-anchor="middle">' + arr[i] + '</text>' +
+            '<rect x="' + cx + '" y="' + y + '" width="' + cellW + '" height="34" rx="6" fill="' + fill + '" fill-opacity="' + fillOp + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>' +
+            '<text x="' + (cx + cellW / 2) + '" y="' + (y + 22) + '" fill="' + (isMid ? statusColor : D.text) + '" font-size="12.5" font-weight="' + (isMid ? 800 : 600) + '" text-anchor="middle">' + arr[i] + '</text>' +
           '</g>';
       }
-      out += pillBox(362, y, 84, 26, noteText, statusColor, statusColor, 9.5);
+      out += pillBox(462, y, 108, 34, noteText, statusColor, statusColor, 12);
       return out;
     }
 
     var body =
-      pillBox(16, 10, 146, 22, '探索値 key = 23（昇順）', D.warn, D.warn, 10.5) +
-      '<text x="176" y="25" fill="' + D.sub + '" font-size="10" font-weight="600">添字 0 〜 8（データ数 N = 9）</text>';
+      pillBox(18, 14, 198, 28, '探索値 key = 23（昇順）', D.warn, D.warn, 12) +
+      '<text x="232" y="33" fill="' + D.sub + '" font-size="12" font-weight="600">添字 0〜8（データ数 N = 9）</text>';
 
-    // 添字行
     for (var idx = 0; idx < arr.length; idx++) {
       var ix = startX + idx * (cellW + gap) + cellW / 2;
-      body += '<text x="' + ix + '" y="47" fill="' + D.sub + '" font-size="9.5" text-anchor="middle">' + idx + '</text>';
+      body += '<text x="' + ix + '" y="62" fill="' + D.sub + '" font-size="12" font-weight="600" text-anchor="middle">' + idx + '</text>';
     }
 
-    body += drawRow(74, 0, 8, 4, D.curve, '1回目: left=0, right=8 → mid=4 (19 < 23)', '右半分へ');
-    body += drawRow(128, 5, 8, 6, D.warn, '2回目: left=5, right=8 → mid=6 (29 > 23)', '左半分へ');
-    body += drawRow(182, 5, 5, 5, D.ok, '3回目: left=5, right=5 → mid=5 (23 = 23)', '発見！');
-    body += pillBox(16, 222, 430, 22, '毎回範囲を半減：最大比較回数は ⌈log₂ N⌉ 回（N=1000 で最大約 10回）', D.pillBorder, D.text, 10);
+    body += drawRow(94, 0, 8, 4, D.curve, '1回目: left=0, right=8 → mid=4 (19 < 23)', '右半分へ');
+    body += drawRow(164, 5, 8, 6, D.warn, '2回目: left=5, right=8 → mid=6 (29 > 23)', '左半分へ');
+    body += drawRow(234, 5, 5, 5, D.ok, '3回目: left=5, right=5 → mid=5 (23 = 23)', '発見');
+    body += pillBox(18, 286, 552, 30, '毎回範囲を半減：最大比較回数は ⌈log₂ N⌉ 回（N=1000 で最大約10回）', D.pillBorder, D.text, 12);
 
-    return wrapSvg(id, '二分探索アルゴリズムの配列トレース図（探索値23）', body, '0 0 460 254');
+    return wrapSvg(id, '二分探索アルゴリズムの配列トレース図（探索値23）', body, '0 0 588 332');
   }
 
   // 8. 情報Ⅰ: 散布図・相関係数 r と回帰直線
@@ -476,41 +475,40 @@
     var id = 'info-correlation-regression';
 
     function scatterPanel(ox, title, rText, color, pts, linePts) {
-      var gx = ox + 16;
-      var gy = 148;
-      var w = 104;
-      var h = 94;
+      var gx = ox + 22;
+      var gy = 186;
+      var w = 128;
+      var h = 112;
       var out =
-        '<rect x="' + ox + '" y="16" width="136" height="154" rx="8" fill="' + D.pillBg + '" stroke="' + D.grid + '" stroke-width="1.3"/>' +
-        '<text x="' + (ox + 68) + '" y="35" fill="' + color + '" font-size="11" font-weight="800" text-anchor="middle">' + escapeXml(title) + '</text>' +
-        '<text x="' + (ox + 68) + '" y="50" fill="' + D.sub + '" font-size="10" font-weight="700" text-anchor="middle">' + escapeXml(rText) + '</text>' +
-        // 座標軸
-        '<line x1="' + gx + '" y1="' + gy + '" x2="' + (gx + w) + '" y2="' + gy + '" stroke="' + D.axis + '" stroke-width="1.3" marker-end="url(#arr-' + id + '-axis)"/>' +
-        '<line x1="' + gx + '" y1="' + gy + '" x2="' + gx + '" y2="' + (gy - h) + '" stroke="' + D.axis + '" stroke-width="1.3" marker-end="url(#arr-' + id + '-axis)"/>';
+        '<rect x="' + ox + '" y="18" width="172" height="190" rx="10" fill="' + D.pillBg + '" stroke="' + D.grid + '" stroke-width="1.4"/>' +
+        '<text x="' + (ox + 86) + '" y="42" fill="' + color + '" font-size="13" font-weight="800" text-anchor="middle">' + escapeXml(title) + '</text>' +
+        '<text x="' + (ox + 86) + '" y="62" fill="' + D.sub + '" font-size="12" font-weight="700" text-anchor="middle">' + escapeXml(rText) + '</text>' +
+        '<line x1="' + gx + '" y1="' + gy + '" x2="' + (gx + w) + '" y2="' + gy + '" stroke="' + D.axis + '" stroke-width="1.5" marker-end="url(#arr-' + id + '-axis)"/>' +
+        '<line x1="' + gx + '" y1="' + gy + '" x2="' + gx + '" y2="' + (gy - h) + '" stroke="' + D.axis + '" stroke-width="1.5" marker-end="url(#arr-' + id + '-axis)"/>';
       if (linePts) {
-        out += '<line x1="' + (gx + linePts[0]) + '" y1="' + (gy - linePts[1]) + '" x2="' + (gx + linePts[2]) + '" y2="' + (gy - linePts[3]) + '" stroke="' + color + '" stroke-width="2" stroke-dasharray="4 2"/>';
+        out += '<line x1="' + (gx + linePts[0]) + '" y1="' + (gy - linePts[1]) + '" x2="' + (gx + linePts[2]) + '" y2="' + (gy - linePts[3]) + '" stroke="' + color + '" stroke-width="2.2" stroke-dasharray="4 2"/>';
       }
       for (var i = 0; i < pts.length; i++) {
-        out += '<circle cx="' + (gx + pts[i][0]) + '" cy="' + (gy - pts[i][1]) + '" r="3.2" fill="' + color + '"/>';
+        out += '<circle cx="' + (gx + pts[i][0]) + '" cy="' + (gy - pts[i][1]) + '" r="3.8" fill="' + color + '"/>';
       }
       return out;
     }
 
     var body =
-      scatterPanel(14, '強い正の相関', 'r ≈ +0.90', D.ok,
-        [[14, 14], [24, 26], [33, 28], [44, 42], [53, 46], [62, 58], [72, 62], [82, 74], [91, 82]],
-        [10, 10, 96, 84]) +
-      scatterPanel(162, '相関なし', 'r ≈ 0.00', D.axis,
-        [[18, 66], [26, 22], [38, 48], [47, 78], [55, 24], [65, 56], [76, 18], [84, 72], [92, 42]],
+      scatterPanel(18, '強い正の相関', 'r ≈ +0.90', D.ok,
+        [[18, 16], [30, 30], [42, 34], [54, 50], [66, 56], [78, 70], [90, 74], [102, 88], [114, 98]],
+        [12, 12, 118, 100]) +
+      scatterPanel(204, '相関なし', 'r ≈ 0.00', D.axis,
+        [[22, 80], [34, 26], [48, 56], [58, 92], [68, 28], [82, 66], [96, 22], [106, 86], [116, 50]],
         null) +
-      scatterPanel(310, '強い負の相関', 'r ≈ −0.90', D.bad,
-        [[14, 80], [23, 68], [34, 65], [43, 50], [54, 46], [64, 34], [73, 30], [83, 18], [92, 14]],
-        [10, 84, 96, 10]) +
-      '<rect class="svg-label-pill" x="14" y="180" width="432" height="44" rx="8" fill="' + D.pillBg + '" stroke="' + D.pillBorder + '" stroke-width="1.3"/>' +
-      '<text x="230" y="198" fill="' + D.text + '" font-size="10" font-weight="700" text-anchor="middle">相関係数 r = s_xy ÷ (s_x · s_y) （−1 ≦ r ≦ 1） ｜ 回帰直線の傾き a = s_xy ÷ s_x²</text>' +
-      '<text x="230" y="216" fill="' + D.warn + '" font-size="10" font-weight="700" text-anchor="middle">注意：r は直線関係のみ測り、外れ値に影響される（相関関係 ≠ 因果関係）</text>';
+      scatterPanel(390, '強い負の相関', 'r ≈ −0.90', D.bad,
+        [[18, 94], [30, 82], [42, 76], [54, 60], [66, 54], [78, 40], [90, 34], [102, 22], [114, 16]],
+        [12, 100, 118, 12]) +
+      '<rect class="svg-label-pill" x="18" y="224" width="544" height="62" rx="9" fill="' + D.pillBg + '" stroke="' + D.pillBorder + '" stroke-width="1.4"/>' +
+      '<text x="290" y="249" fill="' + D.text + '" font-size="12" font-weight="700" text-anchor="middle">相関係数 r = s_xy ÷ (s_x · s_y)（−1≦r≦1）｜回帰直線の傾き a = s_xy ÷ s_x²</text>' +
+      '<text x="290" y="274" fill="' + D.warn + '" font-size="12" font-weight="700" text-anchor="middle">注意：r は直線関係のみ測り、外れ値に影響される（相関 ≠ 因果）</text>';
 
-    return wrapSvg(id, '散布図・相関係数r・回帰直線の関係図', body, '0 0 460 236');
+    return wrapSvg(id, '散布図・相関係数r・回帰直線の関係図', body, '0 0 580 306');
   }
 
   var DIAGRAMS = {
